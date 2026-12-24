@@ -19,5 +19,13 @@ $('check').onclick = async () => {
   try { const r = (await fetch('/check', {method:'POST'})).body.getReader(), d = new TextDecoder(); for (;;) { const {done, value} = await r.read(); if (done) break; out.textContent += d.decode(value, {stream:true}); } } catch { out.textContent += '\nThe check stopped.'; }
   b.disabled = false;
 };
+/* Updates: the same button looks for a new version, and installs it once there is one. */
+const showVersion = a => {
+  const wait = a.percent !== null; $('version').hidden = false; $('update').disabled = wait; $('update').textContent = a.new ? `Update to ${a.new.version}` : 'Look for updates';
+  $('version').firstElementChild.textContent = a.error || (wait ? a.percent < 100 ? `Downloading, ${a.percent}%` : 'Closing to install it…' : a.new ? a.new.notes.join(' ') : `Version ${a.version}${a.asked ? ', the newest one.' : '.'}`); $('update').value = a.new ? 'get' : 'look'; return a;
+};
+const version = what => ask('update', {what}).then(showVersion).catch(() => {});
+$('update').onclick = async () => { let a = await version($('update').value); while (a && a.percent !== null) { await new Promise(r => setTimeout(r, 300)); a = await version(); } };
+version(); setTimeout(version, 5000);
 const load = () => fetch('/state').then(r => r.json()).then(a => { show(a); if (!a.filled && !a.now) $('login').open = false; });
 load();

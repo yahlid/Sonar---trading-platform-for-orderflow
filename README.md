@@ -4,16 +4,19 @@ An order-flow charting app that runs on your own computer. It has its own design
 affiliated with any other charting product or with Rithmic. It is view-only and cannot place orders.
 
 ## Install on Windows
-Open **Tidemark Setup.exe** and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs no Python,
+Download **Tidemark.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs no Python,
 no browser and no administrator password.
 
 - **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
 - **Data** at the top opens the start page: simulated market, live data, and your Rithmic login with a check of the connection.
 - Your recordings, journal and login are in the folder `%LOCALAPPDATA%\Tidemark` (*Open my folder* on the start page). They stay when you update or uninstall.
-- **To update**, close Tidemark and open the new setup file. **To remove it**, use *Installed apps* in the Windows settings.
+- **To update**, press **Update** at the top. It appears when there is a new version. Tidemark downloads it, checks that it is the right file, closes for a moment and opens again. Nothing is installed until you press it.
+  To go back to an older version, install that one from the [list of releases](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases).
+- **To remove it**, use *Installed apps* in the Windows settings.
 - Pictures, spreadsheets and workspaces you save go to your Downloads folder. If something goes wrong, `tidemark.log` in your folder says why.
 
-The setup file is made on GitHub from the code here: *Actions*, *Windows program*, the newest green run, *Tidemark Setup*. Every time, it is installed on a Windows machine there and tried out.
+**Making a new version**: raise the number in `version.json`, write what is new there, and push. GitHub builds the setup file, installs it on a Windows machine, clicks through it and updates it.
+Only if all of that works does it become a release, and every installed Tidemark then offers it.
 
 ## Or start it in a browser
 This works on a Mac too, and needs Python.

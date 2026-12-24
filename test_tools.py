@@ -1,5 +1,7 @@
-"""python -m unittest  — the connection check, the journal file, and the data for the signal check."""
+"""python -m unittest  — the connection check, the journal file, the data for the signal check, and the installed program with its updates."""
 import asyncio
+import gzip
+import hashlib
 import json
 import socket
 import tempfile
@@ -7,10 +9,13 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
+from aiohttp import web
+from aiohttp.test_utils import TestServer
+
 from check import explain, market_open, read_config, verdict
 from desktop import Program, save
 from record import HOUR, MINUTE, Journal, load, load_marks, pack
-import gzip
+from update import Updates, newest
 
 
 class Connection(unittest.TestCase):
@@ -110,6 +115,73 @@ class Installed(unittest.TestCase):
         self.assertTrue(p.state()["filled"])
         c, cfg = read_config(self.home / "config.ini")
         self.assertEqual([cfg["password"], cfg["user"], c.get("data", "record")], ["hun%ter2 ;x", "you [data]", "yes"])
+
+
+class Updating(unittest.IsolatedAsyncioTestCase):
+    """A pretend GitHub that serves one release."""
+    async def asyncSetUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home, self.file, self.sent = Path(tmp.name), b"setup" * 60000, None
+        (self.home / "version.json").write_text('{"version": "1.9.0", "new": []}')
+        app = web.Application()
+        app.router.add_get("/latest", lambda _: web.json_response(self.release) if self.release else web.Response(status=404))
+        app.router.add_get("/setup.exe", lambda _: web.Response(body=self.file if self.sent is None else self.sent))
+        self.server = TestServer(app)
+        await self.server.start_server()
+        self.addAsyncCleanup(self.server.close)
+        self.release = {"tag_name": "v1.10.0", "body": "- Faster\r\n\r\n- Nicer\n", "assets": [{"name": "notes.txt"}, {
+            "name": "Tidemark.Setup.exe", "size": len(self.file), "digest": "sha256:" + hashlib.sha256(self.file).hexdigest(),
+            "browser_download_url": str(self.server.make_url("/setup.exe"))}]}
+        self.u = Updates(self.home, self.home / "update", str(self.server.make_url("/latest")))
+
+    async def test_downloads_exactly_the_announced_file(self):
+        await self.u.look()
+        self.assertEqual((self.u.state()["new"]["version"], self.u.state()["new"]["notes"]), ("1.10.0", ["Faster", "Nicer"]))
+        self.assertEqual((await self.u.fetch()).read_bytes(), self.file)
+        self.assertIsNone(await self.u.fetch())                 # not twice
+
+    async def test_refuses_a_damaged_or_changed_file(self):
+        for sent in (self.file[:-5] + b"evil!", self.file[:-1], self.file + b"x", b""):
+            self.sent = sent
+            await self.u.look()
+            self.assertIsNone(await self.u.fetch())
+            self.assertIn("damaged", self.u.error)
+            self.assertEqual(list((self.home / "update").iterdir()), [])
+        self.sent = None                                        # and the next try works
+        self.assertTrue(await self.u.fetch())
+
+    async def test_says_nothing_when_there_is_nothing_newer(self):
+        for tag in ("v1.9.0", "v1.8.99", "v0.10.0"):
+            self.release["tag_name"] = tag
+            await self.u.look()
+            self.assertEqual((self.u.new, self.u.error, self.u.asked), (None, "", True))
+        self.release = None
+        await self.u.look()
+        self.assertEqual((self.u.new, self.u.error), (None, ""))
+
+    async def test_no_internet(self):
+        await self.server.close()
+        await self.u.look()
+        self.assertIn("internet", self.u.error)
+        self.assertIsNone(self.u.new)
+
+    def test_only_a_checkable_file_from_github(self):
+        a, good = self.release["assets"][1], "https://github.com/x/y/releases/download/v2/s.exe"
+        with self.assertRaises(ValueError):
+            newest(self.release, "1.0.0")                       # not from GitHub
+        a["browser_download_url"] = good
+        self.assertEqual(newest(self.release, "1.0.0")["url"], good)
+        for k, v in (("digest", None), ("digest", "md5:1"), ("size", 0), ("size", 1 << 40), ("browser_download_url", "https://github.com.evil.example/s.exe"), ("name", "x.zip")):
+            with self.assertRaises(ValueError):
+                newest(self.release | {"assets": [a | {k: v}]}, "1.0.0")
+        with self.assertRaises(ValueError):
+            newest(self.release | {"tag_name": "nightly"}, "1.0.0")
+
+    def test_the_version_file(self):
+        v = json.loads((Path(__file__).parent / "version.json").read_text(encoding="utf-8"))
+        self.assertRegex(v["version"], r"^\d+\.\d+\.\d+$")
+        self.assertTrue(v["new"] and all(isinstance(x, str) and x for x in v["new"]))
 
 
 if __name__ == "__main__":

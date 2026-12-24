@@ -1,9 +1,10 @@
-# Makes "Tidemark Setup.exe" on a Windows machine, then installs it there and clicks through it.
+# Makes "Tidemark Setup.exe" on a Windows machine, installs it there and clicks through it. If all of that works and the number in
+# version.json is new, it becomes a release, and every installed Tidemark offers it as an update.
 name: Windows program
 on:
   push:
     branches: [main]
-    paths: ["**.py", "static/**", "windows/**", "requirements.txt", ".github/workflows/windows.yml", "Start Tidemark (Windows).bat"]
+    paths: ["**.py", "version.json", "static/**", "windows/**", "requirements.txt", ".github/workflows/windows.yml", "Start Tidemark (Windows).bat"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +29,8 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit 1 } }
-          & $iscc /Q windows\setup.iss
+          & $iscc /Q "/DVersion=$((Get-Content version.json | ConvertFrom-Json).version)" windows\setup.iss
+          if ($LASTEXITCODE) { exit 1 }
           Get-Item "dist\Tidemark Setup.exe" | Select-Object Name, Length
       - name: Install it and try it
         run: python windows/try_it.py
@@ -41,3 +43,25 @@ jobs:
         with:
           name: Tidemark Setup
           path: dist/Tidemark Setup.exe
+  release:
+    needs: windows
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tidemark Setup
+          path: dist
+      - name: Release it, if the number is new
+        run: |
+          v=$(jq -r .version version.json)
+          if gh release view "v$v" > /dev/null 2>&1; then echo "Version $v is out already"; exit 0; fi
+          jq -r '.new[] | "- " + .' version.json > notes.md
+          gh release create "v$v" "dist/Tidemark Setup.exe" --target "$GITHUB_SHA" --title "Tidemark $v" --notes-file notes.md
