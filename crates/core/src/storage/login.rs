@@ -10,7 +10,7 @@ use super::ini::Ini;
 use super::Problem;
 use crate::feeds::rithmic::Reach;
 
-const EXAMPLE: &str = include_str!("../../../../config.example.ini");
+const EXAMPLE: &str = include_str!("config.example.ini");
 const NOTE: &str = "; Your Rithmic login. Never share this file.\n";
 
 /// Has no Debug on purpose, so the password cannot end up in a log.

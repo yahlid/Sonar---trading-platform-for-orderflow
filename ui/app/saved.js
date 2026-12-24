@@ -1,0 +1,87 @@
+/* Loads and saves your settings. */
+
+import { cleanAlerts, cleanPrices } from '../alerts/alerts.js';
+import { FRAMES, cleanTab, goodZone, starter, strip, tab } from './workspaces.js';
+import { clamp } from '../common/math.js';
+import { store } from '../common/store.js';
+import { cleanDrawings, cleanTools } from '../drawings/saved.js';
+import { cleanBook, cleanLimits } from '../journal/trades.js';
+import { KINDS } from '../market/order-events.js';
+import { cleanInds, cleanOptions } from '../options.js';
+import { charts, setSettings, settings } from '../state.js';
+import { cleanStudy } from '../study/measure.js';
+import { cleanTheme, deskTheme, newDesign, newLook } from '../theme/theme.js';
+
+export function loadState() {
+  const raw = store.get('state', null),
+    g = {
+      tab: 0,
+      bigBy: {},
+      impact: 'Medium',
+      country: 'USD',
+      sync: true,
+      zone: 'local',
+      frames: ['15s', '1m', '5m', '15m', '1h'],
+      usual: '',
+      depth: 20,
+      ...(raw || {}),
+    };
+  g.alerts = cleanAlerts(g.alerts);
+  g.prices = cleanPrices(g.prices);
+  if (![10, 20, 40, 60].includes(g.depth)) g.depth = 20;
+  g.events = {
+    kind: ['all', 'main', ...Object.keys(KINDS)].includes(g.events?.kind) ? g.events.kind : 'main',
+    least: Math.max(0, +g.events?.least || 0),
+  };
+  if (typeof g.zone !== 'string' || (g.zone !== 'local' && !goodZone(g.zone))) g.zone = 'local';
+  g.frames = (Array.isArray(g.frames) ? g.frames : []).filter(f => FRAMES.includes(f));
+  g.study = cleanStudy(g.study);
+  g.limits = cleanLimits(g.limits);
+  g.book = cleanBook(g.book);
+  setSettings(g);
+  g.templates = Object.fromEntries(
+    Object.entries(g.templates || {})
+      .slice(0, 60)
+      .map(([k, v]) => [k, { o: cleanOptions(v?.o), inds: strip(cleanInds(v?.inds)) }]),
+  );
+  g.theme = raw?.theme ? cleanTheme(g.design >= 2 ? g.theme : newDesign(g.theme)) : deskTheme();
+  if (g.design !== 3) g.theme = newLook(g.theme);
+  g.design = 3;
+  delete g.style;
+  g.themes = Object.fromEntries(
+    Object.entries(g.themes || {})
+      .slice(0, 60)
+      .map(([k, v]) => [k, cleanTheme(v)]),
+  );
+  g.drawings = cleanDrawings(g.drawings);
+  g.tools = cleanTools(g.tools);
+  if (raw?.tabs?.length) g.tabs = raw.tabs.map(cleanTab);
+  else {
+    // first start, or an upgrade from the single-chart version
+    const o = store.get('options', {}),
+      main = cleanTab({
+        name: 'Main',
+        charts: [{ o, inds: store.get('indicators', []) }],
+        panels: { dom: { on: o.dom ?? true }, tape: { on: o.tape ?? true }, news: { on: o.newsPanel ?? false } },
+      });
+    g.bigBy = o.bigBy || {};
+    g.tabs = [main, starter('Order flow'), starter('Heatmap styles'), starter('Day overview')];
+  }
+  g.tab = clamp(g.tab | 0, 0, g.tabs.length - 1);
+}
+
+let saving = null;
+export function flush() {
+  clearTimeout(saving);
+  saving = null;
+  charts.forEach((c, i) => (tab().charts[i] = { o: c.o, inds: strip(c.s.inds) }));
+  store.set('state', settings);
+}
+
+export function persist() {
+  clearTimeout(saving);
+  saving = setTimeout(flush, 250);
+}
+export function setUpSaved() {
+  addEventListener('pagehide', () => saving && flush());
+}

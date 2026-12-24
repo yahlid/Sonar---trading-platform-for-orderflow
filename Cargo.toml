@@ -1,14 +1,17 @@
 [workspace]
 resolver = "2"
-members = ["crates/core"]
+members = ["app", "crates/core", "crates/server", "tools/rithmic-test"]
+# the test tool can reach the order service, and nothing of that may end up in the app
+default-members = ["app", "crates/core", "crates/server"]
 
 [workspace.package]
-version = "2.0.0"
+version = "1.9.0"
 edition = "2021"
 license = "MIT"
 
 [workspace.dependencies]
 tidemark-core = { path = "crates/core" }
+tidemark-server = { path = "crates/server" }
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

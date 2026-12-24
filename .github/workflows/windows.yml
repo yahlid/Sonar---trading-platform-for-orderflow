@@ -1,29 +1,31 @@
-# Makes "Tidemark Setup.exe" on a Windows machine, installs it there and clicks through it. If all of that works and the number in
-# version.json is new, it becomes a release, and every installed Tidemark offers it as an update.
+# Makes "Tidemark Setup.exe" on a Windows machine, installs it there and clicks through it. On main, if all of that works and the
+# number in version.json is new, it becomes a release, and every installed Tidemark offers it as an update. On other branches it
+# only makes the setup file.
 name: Windows program
 on:
   push:
-    branches: [main]
-    paths: ["**.py", "version.json", "static/**", "windows/**", "requirements.txt", ".github/workflows/windows.yml", "Start Tidemark (Windows).bat"]
+    branches: [main, tauri]
+    paths: ["**.rs", "**.toml", "Cargo.lock", "app/**", "ui/**", "version.json", "windows/**", "tests/windows/**", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       PYTHONUTF8: "1"
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - run: python -m pip install --disable-pip-version-check -r requirements.txt -r windows/requirements.txt playwright pillow
+      - run: rustup toolchain install stable --profile minimal --component clippy
+      - uses: Swatinem/rust-cache@v2
       - name: Unit tests
-        run: python -m unittest
-      - name: Pack the program
-        run: pyinstaller --noconfirm --log-level WARN windows/tidemark.spec
+        run: cargo test --workspace --locked
+      - name: Hints of the compiler
+        run: cargo clippy --workspace --locked -- -D warnings
+      - name: Build the program
+        run: cargo build --release --locked -p tidemark
       - name: Make the setup file
         shell: pwsh
         run: |
@@ -31,9 +33,15 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit 1 } }
           & $iscc /Q "/DVersion=$((Get-Content version.json | ConvertFrom-Json).version)" windows\setup.iss
           if ($LASTEXITCODE) { exit 1 }
-          Get-Item "dist\Tidemark Setup.exe" | Select-Object Name, Length
+          Get-Item "dist\Tidemark Setup.exe", "target\release\tidemark.exe" | Select-Object Name, Length
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --disable-pip-version-check playwright pillow
+      - name: The last version made with Python, to update from
+        run: gh release download v1.3.0 --pattern "*.exe" --dir dist/before
       - name: Install it and try it
-        run: python windows/try_it.py
+        run: python tests/windows/try_it.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

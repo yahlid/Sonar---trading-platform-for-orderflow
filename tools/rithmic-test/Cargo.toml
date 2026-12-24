@@ -1,0 +1,11 @@
+[package]
+name = "rithmic-test"
+description = "For Rithmic's conformance test only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rpassword = "7"
+tidemark-core = { workspace = true, features = ["conformance"] }
+tokio = { workspace = true, features = ["signal"] }

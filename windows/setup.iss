@@ -1,6 +1,6 @@
 ; Makes "Tidemark Setup.exe". Installs for this user only, so Windows asks for no administrator password.
 ; Your own things are in %LOCALAPPDATA%\Tidemark and stay when you update or uninstall.
-; The number comes from version.json:  ISCC /DVersion=1.2.3 windows\setup.iss
+; First: cargo build --release. The number comes from version.json:  ISCC /DVersion=1.2.3 windows\setup.iss
 #ifndef Version
   #error The version is missing
 #endif
@@ -17,7 +17,7 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=Tidemark Setup
-SetupIconFile=tidemark.ico
+SetupIconFile=..\app\icons\icon.ico
 UninstallDisplayIcon={app}\Tidemark.exe
 AppMutex=TidemarkProgram
 WizardStyle=modern
@@ -30,15 +30,17 @@ MinVersion=10.0
 [Tasks]
 Name: desktopicon; Description: "Put an icon on the desktop"
 
+; The files of version 1, which was made with Python
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\_internal"
 
 [Files]
-Source: "..\dist\Tidemark\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
+Source: "..\target\release\tidemark.exe"; DestDir: "{app}"; DestName: "Tidemark.exe"; Flags: ignoreversion
 
+; Windows shows notifications only from programs with this ID in the Start menu (app/src/windows/notify.rs)
 [Icons]
-Name: "{autoprograms}\Tidemark"; Filename: "{app}\Tidemark.exe"
-Name: "{autodesktop}\Tidemark"; Filename: "{app}\Tidemark.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Tidemark"; Filename: "{app}\Tidemark.exe"; AppUserModelID: "Tidemark.Tidemark"
+Name: "{autodesktop}\Tidemark"; Filename: "{app}\Tidemark.exe"; AppUserModelID: "Tidemark.Tidemark"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Tidemark.exe"; Description: "Open Tidemark"; Flags: postinstall nowait skipifsilent

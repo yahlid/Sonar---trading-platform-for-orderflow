@@ -1,11 +1,11 @@
+# your own things
 config.ini
-.venv/
-__pycache__/
 calendar-cache.json
 recordings/
-*.zip
-build/
-dist/
 
+# made by building
 target/
+dist/
 node_modules/
+__pycache__/
+app/gen/

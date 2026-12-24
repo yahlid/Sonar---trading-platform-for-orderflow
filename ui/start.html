@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tidemark</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/ui/style.css"></head>
+<body id="start">
+<main>
+  <h1>Tidemark</h1>
+  <button id="demo" class="choice"><b>Simulated market</b><span>Invented prices, to try everything out. Needs no login.</span></button>
+  <button id="live" class="choice"><b>Live data from Rithmic</b><span id="liveNote"></span></button>
+  <p id="say" role="status"></p>
+  <details id="login"><summary>Rithmic login</summary>
+    <form id="form" autocomplete="off">
+      <p>First ask Lucid whether you may use your own app with R | Protocol API. Rithmic then gives you these. They stay on this PC, in the file config.ini in your folder, and go only to Rithmic when you choose live data or the check.</p>
+      <label>User name<input name="user"></label><label>Password<input name="password" type="password"></label>
+      <label>System name<input name="system_name" placeholder="Rithmic Paper Trading"></label><label>Address<input name="url" placeholder="name.rithmic.com:443"></label>
+      <label>App name<input name="app_name"></label><label>App version<input name="app_version"></label>
+      <div class="group"><button>Save</button><button type="button" id="check">Check the connection</button></div>
+    </form>
+    <pre id="result" hidden></pre>
+  </details>
+  <button id="folder" class="quiet">Open my folder (recordings, journal, login)</button>
+  <p id="version" hidden><span></span> <button id="update" class="quiet"></button></p>
+</main>
+<script src="/ui/start.js"></script>
+</body></html>

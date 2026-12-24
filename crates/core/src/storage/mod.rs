@@ -8,7 +8,7 @@ mod recordings;
 mod saved;
 
 pub use journal::{Change, Journal};
-pub use login::{Login, LoginFile, Options};
+pub use login::{Login, LoginFile, Options, Shown, Typed};
 pub use recorder::{Job, Recorder};
 pub use recordings::{list, load, load_marks, Marks, Recording, Session};
 pub use saved::save;
