@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::Problem;
+use super::{replace, Problem};
 
 pub struct Journal {
     path: PathBuf,
@@ -67,15 +67,11 @@ impl Journal {
     }
 
     fn write(&self, rows: &[Value]) -> Result<(), Problem> {
-        if let Some(folder) = self.path.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        let new = self.path.with_extension("new");
-        fs::write(&new, serde_json::to_vec_pretty(rows).map_err(|e| Problem::Wrong(e.to_string()))?)?;
+        let text = serde_json::to_vec_pretty(rows).map_err(|e| Problem::Wrong(e.to_string()))?;
         if self.path.exists() {
             fs::copy(&self.path, self.path.with_extension("before"))?;
         }
-        Ok(fs::rename(new, &self.path)?)
+        replace(&self.path, &text)
     }
 }
 

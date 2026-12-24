@@ -21,7 +21,7 @@ use tokio::net::TcpListener;
 pub use options::Options;
 pub use program::{Desktop, Kind, Program};
 
-/// The page keeps its settings per address, so always try this one first.
+/// Settings of versions before 2 were kept by the window for this address only, so always try it first.
 pub const PORT: u16 = 8431;
 
 /// Finds a free address. With another program on the first one, it takes one of the next.

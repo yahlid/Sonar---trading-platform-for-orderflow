@@ -1,9 +1,8 @@
 /* The lines and labels at the mouse. */
 
-import { styled } from './candles.js';
 import { AXIS, plusX } from './scale.js';
 import { shownAs } from './status-line.js';
-import { font, rect, seg, text } from '../common/canvas.js';
+import { font, rect, seg, styled, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { clamp } from '../common/math.js';
 import { chart, options } from '../state.js';

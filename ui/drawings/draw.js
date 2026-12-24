@@ -1,9 +1,8 @@
 /* Draws the drawings. */
 
 import { drawPrices } from '../alerts/alerts.js';
-import { styled } from '../chart/candles.js';
 import { heldAt } from '../chart/crosshair.js';
-import { font, seg, text } from '../common/canvas.js';
+import { font, seg, styled, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { DASH } from './fields.js';
 import { box2 } from './geometry.js';

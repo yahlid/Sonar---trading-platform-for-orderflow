@@ -1,16 +1,15 @@
 /* The heatmap view. */
 
 import { drawAbsorbed } from '../chart/absorption.js';
-import { styled } from '../chart/candles.js';
 import { crossLabels, crossLines, heldAt } from '../chart/crosshair.js';
 import { drawEvents, placeEvents } from '../chart/order-events.js';
 import { drawLevels, drawNews, newsLine } from '../chart/overlays.js';
-import { cvdPane } from '../chart/panes.js';
+import { cvdPane } from '../chart/panes/cvd.js';
 import { AXIS, priceMarks, priceScale } from '../chart/scale.js';
 import { drawSplits, splitLines } from '../chart/splits.js';
 import { legend, note, watermark } from '../chart/status-line.js';
 import { gridLines } from '../chart/time-axis.js';
-import { clip, fit, font, onPath, rect, seg, spot, text, upright } from '../common/canvas.js';
+import { clip, fit, font, onPath, rect, seg, spot, styled, text, upright } from '../common/canvas.js';
 import { fmt, short } from '../common/format.js';
 import { clamp, seek } from '../common/math.js';
 import { drawDrawings, drawShared } from '../drawings/draw.js';
@@ -260,7 +259,7 @@ function flowView() {
       pts.push([Math.min(x, X(stop)), deltaTo(t + 1) - deltaTo(s), s]);
       if (t >= stop) break;
     }
-    cvdPane(g, pts, ph + volH, cvdH, pw, ax, W, live && current(), splitLines(X, t0));
+    cvdPane({ g, W, pw, ax, y0: ph + volH, h: cvdH }, pts, live && current(), splitLines(X, t0));
   }
   seg(g, palette.edge, [
     [0, ph + 0.5],

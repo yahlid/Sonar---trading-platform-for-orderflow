@@ -103,3 +103,12 @@ async fn the_journal_and_recordings() {
     assert_eq!(app.get("/recording?of=../x&hour=1").await.0, StatusCode::NOT_FOUND);
     assert_eq!(app.get("/recording?of=x").await.0, StatusCode::BAD_REQUEST);
 }
+
+#[tokio::test]
+async fn settings_are_kept() {
+    let app = app();
+    assert_eq!(app.get("/settings").await.1, "{}");
+    assert_eq!(app.post("/settings?kind=state", r#"{"tab":1}"#).await.0, StatusCode::OK);
+    assert_eq!(app.get("/settings").await.1, r#"{"state":{"tab":1}}"#);
+    assert_eq!(app.post("/settings?kind=login", "{}").await.0, StatusCode::BAD_REQUEST);
+}

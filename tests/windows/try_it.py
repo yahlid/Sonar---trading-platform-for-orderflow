@@ -180,6 +180,7 @@ def first(page):
     until(page, "trades.length === 1")
     page.click("text=I closed it")
     until(page, "trades[0].t2")
+    say((OWN / "settings/state.json").exists(), "the settings are saved in your folder")
     say((OWN / "recordings/journal.json").exists(), "the journal is saved in your folder")
     page.click("#journalButton")
     page.click("#journalSave")
@@ -286,7 +287,7 @@ def version_1(p):
             if page.evaluate("typeof S !== 'undefined' && !!S.last"):
                 break
             page.wait_for_timeout(200)
-        page.evaluate("G.theme.scale = 1.05; G.drawings.NQ = [{k:'hline', p:[{t:1, p:120000}]}]; persist(); flush()")
+        page.evaluate("G.theme.scale = 1.05; G.drawings.NQ = [{id:'a', type:'hline', pts:[{t:1, p:120000}], color:'#ffffff'}]; persist(); flush()")
         page.wait_for_timeout(1500)
         look("0 version 1.3")
     inside(p, change)
@@ -296,6 +297,7 @@ def version_1(p):
 def came_along(page):
     until(page, "s.chart.last")
     say(abs(ask(page, "s.settings.theme.scale") - 1.05) < .001, "settings of version 1.3 are still there")
+    say(ask(page, "s.settings.drawings.NQ?.length") == 1, "and so is the drawing")
     ask(page, "(s.settings.theme.scale = 1, s.settings.drawings = {}, saved.persist(), saved.flush())")
 
 
@@ -356,6 +358,7 @@ def main():
     un = next(EXE.parent.glob("unins*.exe"))
     subprocess.run([str(un), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
     say(bool(wait(lambda: not EXE.exists() and not START.exists(), 30)), "uninstalls")
+    say((OWN / "settings/state.json").exists(), "the settings are saved in your folder")
     say((OWN / "recordings/journal.json").exists(), "your journal stays after uninstalling")
     print((OWN / "tidemark.log").read_text(encoding="utf-8")[-3000:])
     print("\nAll fine" if not failed else f"\n{len(failed)} failed")

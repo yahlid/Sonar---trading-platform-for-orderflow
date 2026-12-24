@@ -72,6 +72,11 @@ impl Program {
         self.engine().map(|e| if e.is_simulated() { Kind::Demo } else { Kind::Live })
     }
 
+    /// The folder where everything of yours is kept.
+    pub fn home(&self) -> &Path {
+        &self.options.folder
+    }
+
     pub fn recordings(&self) -> PathBuf {
         self.options.folder.join("recordings")
     }

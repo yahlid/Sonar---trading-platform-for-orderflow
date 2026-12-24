@@ -4,6 +4,7 @@
 //!   GET  /ws                                    live data
 //!   GET  /recordings  /recording                saved sessions
 //!   GET  /journal            POST /journal      the trades you wrote down
+//!   GET  /settings           POST /settings     how you set up the pages
 //!   GET  /program/state      POST /program/…    the program around the pages
 
 mod files;
@@ -61,6 +62,7 @@ pub fn all(p: Arc<Program>) -> Router {
         .route("/recordings", get(files::recordings))
         .route("/recording", get(files::recording))
         .route("/journal", get(files::journal).post(files::change_journal))
+        .route("/settings", get(files::settings).post(files::change_settings).layer(DefaultBodyLimit::max(16 << 20)))
         .route("/program/state", get(program::state))
         .route("/program/open", post(program::open))
         .route("/program/login", post(program::login))

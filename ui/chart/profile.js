@@ -1,15 +1,13 @@
 /* The volume profile. */
 
-import { styled } from './candles.js';
-import { backAfter } from './panes.js';
 import { evened, growing, putTag, rowSize } from './scale.js';
 import { inParts, shownAs } from './status-line.js';
-import { font, rect, seg, spot, text } from '../common/canvas.js';
+import { font, rect, seg, spot, styled, text } from '../common/canvas.js';
 import { mix } from '../common/colors.js';
 import { short, signed } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { inside } from '../drawings/touch.js';
-import { barInto } from '../market/bars.js';
+import { backAfter, barInto } from '../market/bars.js';
 import { market } from '../market/data.js';
 import { largeOnly, profileNodes, profileRows, valueArea } from '../market/value-area.js';
 import { chart, options } from '../state.js';

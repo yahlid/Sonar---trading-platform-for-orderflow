@@ -213,3 +213,10 @@ export function barInto(prof, b, grp) {
     }
   for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1]);
 }
+
+/* When the price was back at p after bar i: the number of that bar, or null while it has not been. */
+export function backAfter(i, p) {
+  for (let m = i + 1; m < chart.bars.length; m++)
+    if (chart.bars[m].l <= p + 0.5 && chart.bars[m].h >= p - 0.5) return m;
+  return null;
+}

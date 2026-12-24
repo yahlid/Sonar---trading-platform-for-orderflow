@@ -1,7 +1,6 @@
 /* The scale at the bottom. */
 
-import { styled } from './candles.js';
-import { seg } from '../common/canvas.js';
+import { seg, styled } from '../common/canvas.js';
 import { nice, two } from '../common/math.js';
 import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';

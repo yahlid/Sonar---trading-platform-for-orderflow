@@ -1,8 +1,7 @@
 /* The scale at the right: prices, labels, and how much of them is shown. */
 
-import { styled } from './candles.js';
 import { shownAs } from './status-line.js';
-import { font, rect, seg, text } from '../common/canvas.js';
+import { font, rect, seg, styled, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { clamp, nice } from '../common/math.js';
 import { market } from '../market/data.js';

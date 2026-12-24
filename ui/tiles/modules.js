@@ -25,7 +25,7 @@ export const MODULES = {
   journal: { name: 'Journal', w: 300, h: 280 },
   list: { name: 'Indicators', w: 230, h: 300 },
 };
-const MOST = 6; // charts in one workspace
+const MANY = 6; // charts in one workspace
 const VIEW_ICONS = { bars: 'chart', flow: 'heat', tpo: 'tpo' };
 
 /* The size a panel opens with. */
@@ -139,8 +139,8 @@ export const addMenu = () => [
   title('Add'),
   ...Object.entries(VIEWS).map(([v, name]) =>
     entry(name, VIEW_ICONS[v], () => addChart(v), {
-      disabled: charts.length >= MOST,
-      title: charts.length >= MOST ? `At most ${MOST} charts in one workspace` : '',
+      disabled: charts.length >= MANY,
+      title: charts.length >= MANY ? `At most ${MANY} charts in one workspace` : '',
     }),
   ),
   ...Object.entries(MODULES).map(([k, m]) =>

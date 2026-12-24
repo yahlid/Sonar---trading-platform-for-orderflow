@@ -1,6 +1,5 @@
 /* Small helpers for drawing on a canvas. */
 
-import { styled } from '../chart/candles.js';
 import { offLine } from '../drawings/touch.js';
 import { chart, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
@@ -47,6 +46,18 @@ export function seg(g, color, pts, width = 1, dash = []) {
   g.setLineDash([]);
   g.lineWidth = 1;
 }
+
+/* Lines you can choose the look of: solid, dashed or dotted, in any thickness. */
+const PATTERN = [[], [5, 4], [1.5, 3.5]];
+
+export const styled = (g, color, pts, w = 1, d = 0) =>
+  seg(
+    g,
+    color,
+    pts,
+    w,
+    PATTERN[d].map(n => n * Math.max(1, w * 0.7)),
+  );
 
 export function clip(g, x, y, w, h, f) {
   g.save();
