@@ -123,8 +123,8 @@ function arrange() {
   const t = tab(), L = LAYOUTS[t.layout], box = $('charts'), one = t.max !== null && charts[t.max];
   box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' '); box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
   charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.title = one ? 'Show all charts' : 'Enlarge'; c.el.big.ariaPressed = !!one; c.el.big.hidden = charts.length < 2; c.s.dirty = true; });
-  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden && $('sets').hidden ? 0 : 310); const at = t.row.indexOf('charts'); $('charts').style.order = at;
-  for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), on = p.on && room >= p.w; if (on) room -= p.w; e.hidden = !on; e.style.order = i; e.style.width = p.w + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
+  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden && $('sets').hidden ? 0 : 310); const spare = room + 44 + 190 * (one ? 1 : L.cols), at = t.row.indexOf('charts'); $('charts').style.order = at;      // spare: when the charts make themselves small for a panel you just opened
+  for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), must = p.on && k === asked && spare >= 200, on = must || p.on && room >= p.w, wide = must ? Math.min(p.w, spare) : p.w; if (on) room -= wide; e.hidden = !on; e.style.order = i; e.style.width = wide + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
   D.dirty = true; requestAnimationFrame(gutters);
 }
 function gutters() {
@@ -141,7 +141,7 @@ addEventListener('resize', arrange);
 for (const k of Object.keys(PANELS)) {
   const e = $(k), name = e.getAttribute('aria-label'), shift = d => { const r = tab().row, i = r.indexOf(k), j = clamp(i + d, 0, r.length - 1); r.splice(i, 1); r.splice(j, 0, k); persist(); arrange(); };
   $(k + 'Button').onclick = () => {
-    const p = tab().panels[k]; p.on = e.hidden; if (p.on) asked = k; arrange();
+    const p = tab().panels[k]; p.on = e.hidden; if (p.on) asked = k; arrange(); if (p.on && e.hidden && !($('sets').hidden && $('look').hidden)) { closeSettings(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); arrange(); }
     if (p.on && e.hidden) { p.on = false; toast(false, `No room for ${name}`, 'Make the window wider, or show fewer charts.'); }
     persist();
   };
