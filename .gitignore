@@ -1,0 +1,6 @@
+config.ini
+.venv/
+__pycache__/
+calendar-cache.json
+recordings/
+*.zip
