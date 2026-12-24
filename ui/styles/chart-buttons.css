@@ -1,5 +1,51 @@
 /* Buttons on top of a chart. */
 
+.corner {
+  position: absolute;
+  z-index: 2;
+  top: 5px;
+  right: 80px;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--panel);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.corner:not(:has(button:not([hidden]))) {
+  display: none;
+}
+.cell:hover .corner,
+.corner:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  .corner {
+    opacity: 1;
+  }
+}
+.corner button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+.corner button:hover {
+  background: var(--line);
+}
+.corner .grab {
+  cursor: grab;
+  touch-action: none;
+}
+.corner .icon {
+  width: 16px;
+  height: 16px;
+}
+
 .steer {
   position: absolute;
   z-index: 2;
@@ -80,11 +126,11 @@
   font-size: 12px;
   color: var(--dim);
 }
-[data-show="never"] {
+[data-show='never'] {
   display: none;
 }
-[data-show="hover"]:is(.steer, .auto):not(.near, :hover, :focus-within),
-[data-show="hover"] .pane:not(.near, :hover, :focus-within) .tools {
+[data-show='hover']:is(.steer, .auto):not(.near, :hover, :focus-within),
+[data-show='hover'] .pane:not(.near, :hover, :focus-within) .tools {
   opacity: 0;
   pointer-events: none;
 }
@@ -105,6 +151,6 @@
 .leftScale .corner {
   right: 8px;
 }
-.cell canvas[data-at="plus"] {
+.cell canvas[data-at='plus'] {
   cursor: pointer;
 }

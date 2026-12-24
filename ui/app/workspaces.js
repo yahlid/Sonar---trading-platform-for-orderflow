@@ -1,7 +1,6 @@
 /* The workspaces at the bottom. */
 
 import { setStatus } from './connection.js';
-import { arrange, makeCell } from './layout.js';
 import { flush, persist } from './saved.js';
 import { NEXT, syncBar } from './toolbar.js';
 import { $, button } from '../common/dom.js';
@@ -13,24 +12,17 @@ import { engine } from '../indicators/engine.js';
 import { rebuild } from '../market/bars.js';
 import { market } from '../market/data.js';
 import { cleanInds, cleanOptions } from '../options.js';
-import { PANELS } from '../panels/panels.js';
 import { closeCard } from '../settings/card.js';
 import { active, charts, each, newChart, setActive, setCharts, settings, use } from '../state.js';
 import { LOOKS } from '../theme/palettes.js';
+import { arrange } from '../tiles/arrange.js';
+import { makeCell } from '../tiles/cell.js';
+import { MODULES } from '../tiles/modules.js';
+import { ARRANGEMENTS, fromOld, goodTree, withPanels } from '../tiles/presets.js';
 import { cleanTheme } from '../theme/theme.js';
 
 export const VIEWS = { bars: 'Chart', flow: 'Heatmap', tpo: 'TPO' };
 export const FRAMES = ['1s', '5s', '15s', '30s', '1m', '5m', '15m', '30m', '1h', '4h'];
-/* cells: row / column / row end / column end */
-export const LAYOUTS = {
-  one: { name: 'One chart', cols: 1, rows: 1, cells: ['1/1/2/2'] },
-  cols: { name: 'Side by side', cols: 2, rows: 1, cells: ['1/1/2/2', '1/2/2/3'] },
-  rows: { name: 'One above the other', cols: 1, rows: 2, cells: ['1/1/2/2', '2/1/3/2'] },
-  left: { name: 'One large, two small', cols: 2, rows: 2, cells: ['1/1/3/2', '1/2/2/3', '2/2/3/3'] },
-  three: { name: 'Three across', cols: 3, rows: 1, cells: ['1/1/2/2', '1/2/2/3', '1/3/2/4'] },
-  four: { name: 'Four charts', cols: 2, rows: 2, cells: ['1/1/2/2', '1/2/2/3', '2/1/3/2', '2/2/3/3'] },
-};
-
 const STARTERS = {
   'One chart': ['one', {}],
   'Order flow': ['cols', { frame: '1m' }, { view: 'flow' }],
@@ -65,54 +57,34 @@ export const goodZone = z => {
   }
 };
 
+/* How a new chart starts: like your usual template, or else each one shows something different. */
+export const usualChart = i => {
+  const usual = settings?.templates?.[settings.usual];
+  return cleanChart({ o: usual?.o || NEXT[i % NEXT.length], inds: usual?.inds });
+};
+const cleanChart = c => ({ o: cleanOptions(c?.o), inds: strip(cleanInds(c?.inds)) });
+
 export function cleanTab(t) {
-  const layout = LAYOUTS[t?.layout] ? t.layout : 'one',
-    L = LAYOUTS[layout],
-    size = (a, n) => (Array.isArray(a) && a.length === n && a.every(v => v > 0.05 && v < 20) ? a : Array(n).fill(1));
-  const row = ['charts', 'dom', 'news', 'tape', 'events', 'journal'],
-    saved = Array.isArray(t?.row) ? t.row.filter((v, i, a) => row.includes(v) && a.indexOf(v) === i) : [];
-  const list = (Array.isArray(t?.charts) ? t.charts : [])
-    .slice(0, 4)
-    .map(c => ({ o: cleanOptions(c?.o), inds: strip(cleanInds(c?.inds)) }));
-  while (list.length < L.cells.length)
-    list.push({
-      o: cleanOptions(settings?.templates?.[settings.usual]?.o || NEXT[list.length]),
-      inds: strip(cleanInds(settings?.templates?.[settings?.usual]?.inds)),
-    });
+  const old = t?.tree ? null : fromOld(t),
+    list = (Array.isArray(t?.charts) ? t.charts : []).map(cleanChart),
+    count = clamp(old ? old.count : list.length, 1, 6);
+  while (list.length < count) list.push(usualChart(list.length));
   return {
     name: String(t?.name || 'Workspace').slice(0, 30),
-    layout,
-    cols: size(t?.cols, L.cols),
-    rows: size(t?.rows, L.rows),
+    tree: goodTree(old ? old.tree : t.tree, count),
     max: null,
-    charts: list,
-    row: [...saved, ...row.filter(v => !saved.includes(v))],
-    panels: Object.fromEntries(
-      Object.entries(PANELS).map(([k, w]) => [
-        k,
-        {
-          on: t?.panels?.[k]?.on ?? !['news', 'events', 'journal'].includes(k),
-          w: clamp(+t?.panels?.[k]?.w || w, 130, 560),
-        },
-      ]),
-    ),
+    charts: list.slice(0, count),
+    spare: [...list.slice(count), ...(Array.isArray(t?.spare) ? t.spare.map(cleanChart) : [])].slice(0, 6),
+    was: Object.fromEntries(Object.entries(t?.was || {}).filter(([k, w]) => k in MODULES && w && w.target && w.side)),
   };
 }
 
 export const strip = list => list.map(({ name, code, on, values, colors }) => ({ name, code, on, values, colors }));
 
 export const starter = name => {
-  const [layout, ...o] = STARTERS[name];
-  return cleanTab({
-    name,
-    layout,
-    charts: o.map(o => ({ o })),
-    panels:
-      {
-        'Heatmap styles': { dom: { on: false }, tape: { on: false } },
-        'Order flow': { tape: { on: false }, events: { on: true } },
-      }[name] || {},
-  });
+  const [preset, ...o] = STARTERS[name],
+    panels = { 'Heatmap styles': [], 'Order flow': ['dom', 'events'] }[name] || ['dom', 'tape'];
+  return cleanTab({ name, tree: withPanels(ARRANGEMENTS[preset].tree, panels), charts: o.map(o => ({ o })) });
 };
 
 export const tab = () => settings.tabs[settings.tab];
@@ -196,10 +168,11 @@ export function openTab(i) {
   mouse.tool = null;
   closeCard();
   engine.queue = [];
-  setCharts(LAYOUTS[t.layout].cells.map((_, k) => newChart(t.charts[k].o, t.charts[k].inds)));
+  setCharts(t.charts.map(c => newChart(c.o, c.inds)));
   setActive(charts[0]);
   use(active);
-  $('charts').replaceChildren(...charts.map(makeCell));
+  document.querySelectorAll('#tiles > .cell').forEach(e => e.remove());
+  $('tiles').append(...charts.map(makeCell));
   syncBar(active);
   each(() => {
     if (market.trades.length || market.minutes.length) rebuild();

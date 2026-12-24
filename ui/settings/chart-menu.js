@@ -2,10 +2,10 @@
 
 import { addPrice } from '../alerts/alerts.js';
 import { toast } from '../alerts/toasts.js';
-import { activate } from '../app/layout.js';
+import { activate } from '../tiles/cell.js';
 import { persist } from '../app/saved.js';
 import { resetView, savePicture, syncBar } from '../app/toolbar.js';
-import { tab } from '../app/workspaces.js';
+import { isOpen } from '../tiles/modules.js';
 import { heldAt, setHeldAt } from '../chart/crosshair.js';
 import { $, button, make } from '../common/dom.js';
 import { download } from '../common/files.js';
@@ -59,7 +59,7 @@ function dropIndicators() {
 /* What can be done at one price. */
 function priceLines(here) {
   const p = fmt(here.p),
-    writes = tab().panels.journal.on;
+    writes = isOpen('orders') || isOpen('journal');
   return [
     line('copy', `Copy price ${p}`, () => copyText(p)),
     ...(playback.now ? [] : [line('alert', `Add alert at ${p}`, () => addPrice(here.p), 'Alt+A')]),

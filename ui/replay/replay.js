@@ -1,7 +1,7 @@
 /* Plays recorded or loaded data again. */
 
 import { connect, receive, setStatus, ws } from '../app/connection.js';
-import { arrange } from '../app/layout.js';
+import { arrange } from '../tiles/arrange.js';
 import { $ } from '../common/dom.js';
 import { clamp } from '../common/math.js';
 import { renderJournal } from '../journal/panel.js';

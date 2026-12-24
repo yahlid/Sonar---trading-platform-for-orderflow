@@ -17,7 +17,7 @@
 #pop button:hover:not(:disabled) {
   background: var(--line);
 }
-#pop button[aria-pressed="true"] {
+#pop button[aria-pressed='true'] {
   background: var(--chart);
 }
 #pop.menu {
@@ -33,7 +33,7 @@
 #pop.menu > button:hover:not(:disabled) {
   background: var(--line);
 }
-#pop.menu > button[aria-pressed="true"] {
+#pop.menu > button[aria-pressed='true'] {
   background: var(--chart);
 }
 #pop strong {
@@ -93,14 +93,15 @@
   flex: 1;
 }
 .pic {
-  display: inline-grid;
-  gap: 2px;
-  width: 26px;
+  display: inline-block;
+  position: relative;
+  width: 24px;
   height: 18px;
   margin-right: 10px;
   vertical-align: middle;
 }
 .pic i {
+  position: absolute;
   background: currentColor;
   opacity: 0.55;
   border-radius: 1px;
@@ -125,11 +126,11 @@ legend {
   justify-content: space-between;
   color: var(--dim);
 }
-.field input[type="number"] {
+.field input[type='number'] {
   width: 62px;
   color: var(--text);
 }
-.field input[type="range"] {
+.field input[type='range'] {
   width: 110px;
   padding: 0;
 }

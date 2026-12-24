@@ -1,7 +1,7 @@
 /* The look called Desk. */
 
 .desk {
-  --ui: "Open Sans";
+  --ui: 'Open Sans';
   --size: 12.5px;
   --bar: 40px;
   --foot: 36px;
@@ -52,22 +52,23 @@
   gap: 6px;
 }
 .desk :is(#tabs, #panels) button::before {
-  content: "";
+  content: '';
   width: 9px;
   height: 9px;
   border: 1px solid var(--dim);
   border-radius: 50%;
 }
-.desk :is(#tabs, #panels) button[aria-pressed="true"] {
+.desk :is(#tabs, #panels) button[aria-pressed='true'] {
   background: none;
   color: var(--text);
 }
-.desk :is(#tabs, #panels) button[aria-pressed="true"]::before {
+.desk :is(#tabs, #panels) button[aria-pressed='true']::before {
   background: var(--on);
   border-color: var(--on);
 }
 .desk #panels .icon,
-.desk #tabs button:last-child::before {
+.desk #tabs button:last-child::before,
+.desk #panels button:last-child::before {
   display: none;
 }
 @media (max-width: 1500px) {
@@ -153,7 +154,7 @@ canvas {
   width: 18px;
   height: 18px;
 }
-.mini input[type="color"] {
+.mini input[type='color'] {
   margin: 0 3px;
   height: 24px;
   background: none;
@@ -163,7 +164,7 @@ canvas {
   height: 26px;
   margin: 0 4px;
 }
-.mini input[type="number"] {
+.mini input[type='number'] {
   width: 52px;
   height: 26px;
   margin: 0 4px;

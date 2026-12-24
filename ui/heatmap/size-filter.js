@@ -1,6 +1,6 @@
 /* The two sliders that hide small orders and trades. */
 
-import { activate } from '../app/layout.js';
+import { activate } from '../tiles/cell.js';
 import { persist } from '../app/saved.js';
 import { fit, font, rect, text } from '../common/canvas.js';
 import { button, make } from '../common/dom.js';

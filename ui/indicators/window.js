@@ -30,6 +30,12 @@ export function openIndicators(id) {
   $('indicators').showModal();
 }
 
+/* Opens the window at one of your own indicators. */
+export function showIndicator(x) {
+  picked.id = x;
+  openIndicators();
+}
+
 const addPreset = n => {
   picked.built = null;
   picked.id = addIndicator(n, PRESETS[n]);

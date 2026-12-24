@@ -1,6 +1,6 @@
 /* The economic calendar. */
 
-import { tab } from '../app/workspaces.js';
+import { isOpen } from '../tiles/modules.js';
 import { newsShown } from '../chart/overlays.js';
 import { $, button, make } from '../common/dom.js';
 import { bare, pick } from '../common/fields.js';
@@ -87,7 +87,7 @@ function tickNews() {
   const e = newsShown().find(x => x.t > Date.now()),
     soon = e && e.t - Date.now() < 36e5;
   $('next').textContent = e ? `${e.title} in ${countdown(e.t - Date.now())}` : '';
-  $('next').hidden = !e || (!soon && !tab().panels.news.on);
+  $('next').hidden = !e || (!soon && !isOpen('news'));
 }
 
 export function setCalendar(value) {

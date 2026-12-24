@@ -1,25 +1,38 @@
-/* One or more charts next to each other. */
+/* The menu with ready-made arrangements of charts. */
 
-import { makeButtons } from './chart-buttons.js';
-import { pointers } from './mouse.js';
 import { flush, persist } from './saved.js';
-import { resetView, syncBar } from './toolbar.js';
-import { LAYOUTS, cleanTab, openTab, tab } from './workspaces.js';
-import { $, button, make } from '../common/dom.js';
-import { icon } from '../common/icons.js';
-import { clamp } from '../common/math.js';
+import { openTab, tab, usualChart } from './workspaces.js';
+import { $, make } from '../common/dom.js';
 import { item, openPop, rule, title } from '../common/popup.js';
-import { makeFilter } from '../heatmap/size-filter.js';
-import { market } from '../market/data.js';
-import { active, charts, redraw, setActive, setCharts, settings, use } from '../state.js';
+import { redraw, setCharts, settings } from '../state.js';
+import { addMenu } from '../tiles/modules.js';
+import { ARRANGEMENTS } from '../tiles/presets.js';
+import { isChart, leaves, measure, rename, without } from '../tiles/tree.js';
 
-function setLayout(k) {
+/* Arranges the charts; the panels stay where they are. Charts that no longer fit come back with a larger arrangement. */
+function usePreset({ count, tree }) {
   flush();
-  const t = tab();
-  t.layout = k;
-  Object.assign(t, cleanTab(t));
+  const t = tab(),
+    spare = [...t.charts.slice(count), ...t.spare];
+  t.charts.length = Math.min(count, t.charts.length);
+  while (t.charts.length < count) t.charts.push(spare.shift() || usualChart(t.charts.length));
+  t.spare = spare.slice(0, 6);
+  const first = leaves(t.tree).find(isChart),
+    rest = leaves(t.tree).filter(id => isChart(id) && id !== first);
+  t.tree = rename(rest.reduce(without, t.tree), id => (id === first ? structuredClone(tree) : id));
   setCharts([]);
   openTab(settings.tab);
+}
+
+/* A small drawing of an arrangement. */
+function picture(tree) {
+  const pic = make('span', { className: 'pic' });
+  for (const b of measure(tree, { w: 24, h: 18 }, 2).boxes.values()) {
+    const i = make('i');
+    i.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
+    pic.append(i);
+  }
+  return pic;
 }
 
 const toggle = (label, get, set) => {
@@ -35,159 +48,17 @@ const toggle = (label, get, set) => {
   return make('label', { className: 'row' }, b, label);
 };
 
-/* ---- one chart cell ---- */
-export function makeCell(c) {
-  const act = f => e => {
-      activate(c);
-      f(e);
-    },
-    el = (c.el = { act });
-  el.big = button(
-    '',
-    act(() => enlarge(c)),
-    { className: 'corner', title: 'Enlarge' },
-  );
-  el.big.append(icon('enlarge'));
-  el.latest = button('', act(resetView), { className: 'latest', hidden: true, title: 'Back to the latest price' });
-  el.latest.append(icon('latest'));
-  el.mini = make('div', { className: 'mini' });
-  const cv = (c.s.cv = make('canvas', { tabIndex: 0, ariaLabel: 'Price chart' }));
-  el.cell = make(
-    'div',
-    { className: 'cell' },
-    (el.filter = makeFilter(c)),
-    (el.plot = make('div', { className: 'plot' }, cv, el.mini, el.big, el.latest, ...makeButtons(c, act))),
-  );
-  el.cell.addEventListener('pointerdown', () => activate(c), true);
-  new ResizeObserver(() => {
-    c.s.dirty = c.s.resized = true;
-  }).observe(cv);
-  pointers(c, cv);
-  syncBar(c);
-  return el.cell;
-}
-
-export function activate(c) {
-  if (active === c) return;
-  setActive(c);
-  use(c);
-  arrange();
-  syncBar(c);
-}
-
-function enlarge(c) {
-  const t = tab(),
-    i = charts.indexOf(c);
-  t.max = t.max === i ? null : i;
-  arrange();
-}
-
-/* ---- arranging charts and side panels ---- */
-let asked = ''; // the panel opened last: it gets its place first when the window is too narrow for all of them
-
-export function arrange() {
-  const t = tab(),
-    L = LAYOUTS[t.layout],
-    box = $('charts'),
-    one = t.max !== null && charts[t.max];
-  box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' ');
-  box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
-  charts.forEach((c, i) => {
-    c.el.cell.hidden = !!one && one !== c;
-    c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i];
-    c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one);
-    c.el.big.title = one ? 'Show all charts' : 'Enlarge';
-    c.el.big.ariaPressed = !!one;
-    c.el.big.hidden = charts.length < 2;
-    c.s.dirty = true;
-  });
-  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols);
-  const spare = room + 44 + 190 * (one ? 1 : L.cols),
-    at = t.row.indexOf('charts');
-  $('charts').style.order = at; // spare: when the charts make themselves small for a panel you just opened
-  for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked)))
-    if (k !== 'charts') {
-      const p = t.panels[k],
-        e = $(k),
-        i = t.row.indexOf(k),
-        must = p.on && k === asked && spare >= 200,
-        on = must || (p.on && room >= p.w),
-        wide = must ? Math.min(p.w, spare) : p.w;
-      if (on) room -= wide;
-      e.hidden = !on;
-      e.style.order = i;
-      e.style.width = wide + 'px';
-      e.classList.toggle('leftSide', i < at);
-      $(k + 'Button').setAttribute('aria-pressed', on);
-    }
-  market.dirty = true;
-  requestAnimationFrame(gutters);
-}
-
-function gutters() {
-  $('charts')
-    .querySelectorAll('.gutter')
-    .forEach(g => g.remove());
-  const t = tab(),
-    L = LAYOUTS[t.layout];
-  if (t.max !== null || charts.length < 2) return;
-  const box = $('charts').getBoundingClientRect(),
-    add = (list, k, across) => {
-      const total = list.reduce((a, b) => a + b),
-        span = across ? box.width : box.height,
-        pos = (list.slice(0, k).reduce((a, b) => a + b) / total) * span,
-        g = make('div', { className: 'gutter ' + (across ? 'v' : 'h') });
-      g.style[across ? 'left' : 'top'] = pos - 4 + 'px';
-      if (!across && t.layout === 'left') g.style.left = (t.cols[0] / (t.cols[0] + t.cols[1])) * box.width + 'px';
-      g.onpointerdown = e => {
-        g.setPointerCapture(e.pointerId);
-        const from = across ? e.clientX : e.clientY,
-          a = list[k - 1],
-          b = list[k];
-        g.onpointermove = m => {
-          const d = (((across ? m.clientX : m.clientY) - from) / span) * total,
-            v = clamp(a + d, (a + b) * 0.15, (a + b) * 0.85);
-          list[k - 1] = v;
-          list[k] = a + b - v;
-          const f = list.map(q => `minmax(0,${q}fr)`).join(' ');
-          $('charts').style[across ? 'gridTemplateColumns' : 'gridTemplateRows'] = f;
-          g.style[across ? 'left' : 'top'] = pos - 4 + ((v - a) / total) * span + 'px';
-        };
-        g.onpointerup = g.onpointercancel = () => {
-          g.onpointermove = null;
-          persist();
-          arrange();
-        };
-      };
-      $('charts').append(g);
-    };
-  for (let k = 1; k < L.cols; k++) add(t.cols, k, true);
-  for (let k = 1; k < L.rows; k++) add(t.rows, k, false);
-}
-
-export function setAsked(value) {
-  return (asked = value);
-}
-
 export function setUpLayout() {
   $('layoutButton').onclick = e =>
     openPop(e.currentTarget, [
       title('Charts on screen'),
-      ...Object.entries(LAYOUTS).map(([k, l]) => {
-        const pic = make(
-          'span',
-          { className: 'pic' },
-          ...l.cells.map(c => {
-            const i = make('i');
-            i.style.gridArea = c;
-            return i;
-          }),
-        );
-        const b = item('', () => setLayout(k), { ariaPressed: tab().layout === k });
-        b.append(pic, l.name);
+      ...Object.entries(ARRANGEMENTS).map(([, l]) => {
+        const b = item('', () => usePreset(l));
+        b.append(picture(l.tree), l.name);
         return b;
       }),
       rule(),
+      item('Add a chart or a panel…', () => openPop($('layoutButton'), addMenu())),
       toggle(
         'Show my pointer on every chart',
         () => settings.sync,
@@ -197,5 +68,4 @@ export function setUpLayout() {
         document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(),
       ),
     ]);
-  addEventListener('resize', arrange);
 }

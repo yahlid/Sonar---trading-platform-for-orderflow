@@ -1,6 +1,6 @@
 /* What the mouse does on a chart: dragging, the wheel, clicks and keys. */
 
-import { activate } from './layout.js';
+import { activate } from '../tiles/cell.js';
 import { nearButtons } from './chart-buttons.js';
 import { moveTime, setPriceHeight, zoomPrice, zoomTime } from './move-chart.js';
 import { resetView } from './toolbar.js';

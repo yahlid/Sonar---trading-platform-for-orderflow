@@ -5,25 +5,21 @@
   z-index: 3;
 }
 .gutter.v {
-  top: 0;
-  bottom: 0;
   width: 8px;
   cursor: col-resize;
 }
 .gutter.h {
-  left: 0;
-  right: 0;
   height: 8px;
   cursor: row-resize;
 }
-.gutter:hover,
-.grip:hover {
+.gutter {
+  touch-action: none;
+}
+.gutter:hover {
   background: var(--mark);
   opacity: 0.35;
 }
 section {
-  flex: none;
-  position: relative;
   background: var(--chart);
   display: flex;
   flex-direction: column;
@@ -34,20 +30,6 @@ section canvas {
   flex: 1;
   height: 0;
 }
-.grip {
-  position: absolute;
-  z-index: 3;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 5px;
-  cursor: col-resize;
-  touch-action: none;
-}
-.leftSide .grip {
-  left: auto;
-  right: 0;
-}
 .head {
   display: flex;
   gap: 1px;
@@ -57,6 +39,7 @@ section canvas {
   padding: 0 4px 0 10px;
   background: var(--bg);
   cursor: grab;
+  user-select: none;
   touch-action: none;
   font-weight: 600;
 }
@@ -80,11 +63,70 @@ section:hover .head button,
     opacity: 1;
   }
 }
-.drop {
-  box-shadow: inset 4px 0 var(--mark);
+/* where a module would go while you drag it */
+#dropMark {
+  position: absolute;
+  z-index: 4;
+  border: 2px solid var(--on);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--on) 16%, transparent);
+  pointer-events: none;
 }
-.drop.after {
-  box-shadow: inset -4px 0 var(--mark);
+.moving,
+.moving * {
+  cursor: grabbing !important;
+}
+#orders,
+#list .scroll {
+  overflow: auto;
+}
+#list .scroll {
+  flex: 1;
+  min-height: 0;
+}
+#list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px 0 4px;
+}
+#list .none {
+  padding: 4px 10px;
+  color: var(--dim);
+}
+#list li:hover {
+  background: var(--bg);
+}
+#list .pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 6px;
+  background: none;
+  text-align: left;
+}
+#list .pick span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#list li .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--dim);
+}
+#listAdd {
+  margin: 8px;
+  flex: none;
 }
 #balance {
   padding: 9px 10px 6px;

@@ -3,7 +3,7 @@
 import { persist } from '../app/saved.js';
 import { $ } from './dom.js';
 import { clamp } from './math.js';
-import { settings } from '../state.js';
+import { active, settings } from '../state.js';
 
 /* ---- windows that float on the chart: drag them by the top, they stay inside and remember their place ---- */
 export function moveTo(el, x, y) {
@@ -17,7 +17,7 @@ export const keepIn = el => {
 
 export function floatIn(el, key) {
   const at = settings.places?.[key],
-    b = $('charts').getBoundingClientRect();
+    b = (active?.el.cell.offsetWidth > 560 ? active.el.cell : $('tiles')).getBoundingClientRect();
   Array.isArray(at) && at.every(Number.isFinite)
     ? moveTo(el, ...at)
     : moveTo(el, b.left + (b.width - el.offsetWidth) / 2, b.top + 40);

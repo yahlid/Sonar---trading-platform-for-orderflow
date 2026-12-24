@@ -9,6 +9,7 @@ import { market } from '../market/data.js';
 import { eventsDue } from '../market/order-events.js';
 import { drawLadder } from '../panels/dom.js';
 import { renderEvents } from '../panels/events.js';
+import { drawIndicatorList } from '../panels/indicators.js';
 import { drawTape } from '../panels/tape.js';
 import { chart, each, options } from '../state.js';
 
@@ -49,6 +50,7 @@ export function frame() {
     market.dirty = false;
     drawLadder();
     drawTape();
+    drawIndicatorList();
     tickJournal();
     if (eventsDue && performance.now() - eventsAt > 400) {
       eventsAt = performance.now();

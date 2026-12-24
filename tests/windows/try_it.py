@@ -114,9 +114,9 @@ def inside(p, f):
 
 
 # What the page works with. Its parts are modules, so a test has to ask for them.
-PARTS = """const [s, {market}, {trades}, workspaces, layout, {announce}, saved, touching] = await Promise.all([
+PARTS = """const [s, {market}, {trades}, workspaces, cell, {announce}, saved, touching] = await Promise.all([
     import('/ui/state.js'), import('/ui/market/data.js'), import('/ui/journal/trades.js'), import('/ui/app/workspaces.js'),
-    import('/ui/app/layout.js'), import('/ui/alerts/alerts.js'), import('/ui/app/saved.js'), import('/ui/drawings/touch.js')]);"""
+    import('/ui/tiles/cell.js'), import('/ui/alerts/alerts.js'), import('/ui/app/saved.js'), import('/ui/drawings/touch.js')]);"""
 
 
 def ask(page, what):
@@ -139,7 +139,7 @@ def first(page):
     say(ask(page, "market.bids.length") >= 60, "the order book fills")
     ask(page, "workspaces.openTab(1)")
     page.wait_for_timeout(2500)
-    ask(page, "layout.activate(s.charts[1])")
+    ask(page, "cell.activate(s.charts[1])")
     look("1 heatmap")
     measure()
     n = ask(page, "market.trades.length")
@@ -168,12 +168,20 @@ def first(page):
     say(page.is_visible("#card") and "Horizontal line" in page.inner_text("#cardHead"), "a double-click on a drawing opens its settings")
     page.keyboard.press("Escape")
     say(not page.is_visible("#card"), "Esc closes them")
-    page.click("#journalButton")
+    head, chart = page.locator("#dom .head").bounding_box(), page.locator(".cell").first.bounding_box()
+    page.mouse.move(head["x"] + 20, head["y"] + 12)
+    page.mouse.down()
+    page.mouse.move(chart["x"] + chart["width"] / 2, chart["y"] + chart["height"] * .8, steps=8)
+    page.mouse.up()
+    page.wait_for_timeout(200)
+    say(page.locator("#dom").bounding_box()["y"] > chart["y"] + 100, "a panel is dragged below a chart")
+    page.click("#ordersButton")
     page.click("text=I bought")
     until(page, "trades.length === 1")
     page.click("text=I closed it")
     until(page, "trades[0].t2")
     say((OWN / "recordings/journal.json").exists(), "the journal is saved in your folder")
+    page.click("#journalButton")
     page.click("#journalSave")
     page.wait_for_selector(".toast:has-text('Saved')")
     say(any((HOME / "Downloads").glob("tidemark-journal*.csv")), "the spreadsheet is in Downloads")

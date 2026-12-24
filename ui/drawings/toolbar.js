@@ -13,7 +13,7 @@ import { doneList, redo, undo, undone } from './history.js';
 import { drawingList } from './saved.js';
 import { line, small } from './settings.js';
 import { TOOL } from './tools.js';
-import { chart, redraw, settings } from '../state.js';
+import { charts, chart, redraw, settings } from '../state.js';
 
 /* ---- the bar of tools on the left, and the floating bar with your starred tools ---- */
 const toolIcon = k => icon('i', { i: TOOL[k].ic });
@@ -216,17 +216,19 @@ function renderFavs() {
     }),
   );
   const place = () => {
-    const c = $('charts'),
+    const c = $('tiles'),
+      first = charts[0]?.el.cell,
+      middle = first ? first.offsetLeft + (first.offsetWidth - box.offsetWidth) / 2 : 0,
       w = c.clientWidth - box.offsetWidth,
       h = c.clientHeight - box.offsetHeight;
-    box.style.left = c.offsetLeft + clamp(B.x || w * 0.5, 4, Math.max(4, w - 4)) + 'px';
+    box.style.left = c.offsetLeft + clamp(B.x || middle, 4, Math.max(4, w - 4)) + 'px';
     box.style.top = clamp(B.y || 34, 4, Math.max(4, h - 4)) + 'px';
   };
   place();
   box.place = place;
   grip.onpointerdown = e => {
     grip.setPointerCapture(e.pointerId);
-    const x = box.offsetLeft - $('charts').offsetLeft - e.clientX,
+    const x = box.offsetLeft - $('tiles').offsetLeft - e.clientX,
       y = box.offsetTop - e.clientY;
     grip.onpointermove = m => {
       B.x = Math.max(1, x + m.clientX);
@@ -241,5 +243,5 @@ function renderFavs() {
 }
 
 export function setUpDrawingsToolbar() {
-  new ResizeObserver(() => $('favs').place?.()).observe($('charts'));
+  new ResizeObserver(() => $('favs').place?.()).observe($('tiles'));
 }

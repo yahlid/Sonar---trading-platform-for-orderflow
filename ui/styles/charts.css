@@ -7,12 +7,15 @@ main {
   gap: var(--split, 4px);
   position: relative;
 }
-#charts {
+#tiles {
   flex: 1;
   min-width: 0;
-  display: grid;
   gap: var(--split, 4px);
   position: relative;
+  overflow: hidden;
+}
+#tiles > :is(.cell, section) {
+  position: absolute;
 }
 .cell {
   display: flex;
@@ -29,7 +32,6 @@ main {
   outline: 1px solid var(--dim);
   outline-offset: -1px;
 }
-.corner,
 .latest {
   position: absolute;
   z-index: 2;
@@ -41,34 +43,24 @@ main {
   background: var(--panel);
   color: var(--text);
 }
-.corner {
-  top: 5px;
-  right: 78px;
-  opacity: 0;
-}
-.cell:hover .corner,
-.corner:focus-visible {
-  opacity: 1;
-}
 .latest {
   right: 86px;
   bottom: 34px;
 }
-.corner .icon,
 .latest .icon {
   width: 16px;
   height: 16px;
 }
-.cell canvas[data-at="price"] {
+.cell canvas[data-at='price'] {
   cursor: ns-resize;
 }
-.cell canvas[data-at="time"] {
+.cell canvas[data-at='time'] {
   cursor: ew-resize;
 }
-.cell canvas[data-at="hand"] {
+.cell canvas[data-at='hand'] {
   cursor: grabbing;
 }
-.cell canvas[data-at="pick"] {
+.cell canvas[data-at='pick'] {
   cursor: pointer;
 }
 .cell canvas.erasing {

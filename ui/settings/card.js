@@ -42,7 +42,7 @@ export function openCard(o) {
         : fits(near[1]) || !fits(near[0])
           ? near[1]
           : near[0],
-    Math.max($('charts').getBoundingClientRect().top + 6, pressed.y - 70),
+    Math.max($('tiles').getBoundingClientRect().top + 6, pressed.y - 70),
   );
 }
 
