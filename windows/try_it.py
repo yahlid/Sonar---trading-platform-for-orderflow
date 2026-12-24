@@ -1,4 +1,5 @@
 """Installs Tidemark on this PC like a person would, clicks through it, closes it and uninstalls it.  Run by .github/workflows/windows.yml"""
+import contextlib
 import ctypes
 import ctypes.wintypes
 import json
@@ -89,7 +90,14 @@ def inside(p, f):
     print("        page", seen, flush=True)
     b = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
     try:
-        page = next(q for c in b.contexts for q in c.pages if "localhost" in q.url)
+        page = None
+        for i in range(40):                 # the pages arrive a moment after connecting
+            page = next((q for c in b.contexts for q in c.pages if "localhost" in q.url), None)
+            if page:
+                break
+            with contextlib.suppress(Exception):
+                b.contexts[0].wait_for_event("page", timeout=500)
+        print("        found after", i, "tries", [[q.url for q in c.pages] for c in b.contexts], b.version, flush=True)
         page.set_default_timeout(20000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
