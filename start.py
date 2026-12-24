@@ -29,10 +29,12 @@ def prepare():
     mark = ENV / "tidemark-ready"
     if mark.exists() and mark.read_text() == need and PYTHON.exists():
         return
-    print("Getting Tidemark ready. This happens once and needs internet. It can take a minute or two.\n")
+    print("Getting Tidemark ready. This happens once and can take a few minutes.\n", flush=True)
     if not works(PYTHON):
+        print("Step 1 of 2: making a place for it in this folder. Nothing moves here for a while, that is normal.", flush=True)
         venv.create(ENV, clear=ENV.exists(), with_pip=True)
-    if subprocess.run([str(PYTHON), "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+    print("Step 2 of 2: downloading what it needs, about 3 MB.\n", flush=True)
+    if subprocess.run([str(PYTHON), "-m", "pip", "install", "--disable-pip-version-check",
                        "-r", str(HERE / "requirements.txt")]).returncode:
         raise SystemExit("\nThe download did not work. Check your internet connection and start again.\n"
                          "If it keeps failing, the lines above say why.")

@@ -6,9 +6,9 @@ affiliated with any other charting product or with Rithmic. It is view-only and 
 ## Start
 1. Unzip the whole folder first. Tidemark cannot start from inside the zip.
 2. Double-click **Start Tidemark (Windows)** or **Start Tidemark (Mac)**.
-3. The first time it downloads what it needs, which takes a minute or two. Then your browser opens. Keep the small window open while you use it.
+3. The first time it downloads what it needs, which can take a few minutes. The window shows what it is doing. Then your browser opens. Keep the small window open while you use it.
 
-It needs Python 3.10 or newer. If that is missing, the window says so and opens the download page. On Windows, tick "Add python.exe to PATH" there.
+It needs Python 3.10 or newer. If that is missing on Windows, press a key and the window installs it for you with *winget*, which is part of Windows. On a Mac it opens the download page.
 
 - **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
 - **Mac says it cannot be opened**: open System Settings, *Privacy & Security*, scroll down and press *Open Anyway*. Then double-click it again.
