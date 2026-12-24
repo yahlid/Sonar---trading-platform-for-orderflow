@@ -45,7 +45,7 @@ setInterval(() => {
 }, 100);
 function syncReplay() {
   const R = replay; $('replayPlay').textContent = R.play ? 'Pause' : 'Play'; $('replayPlay').setAttribute('aria-pressed', R.play); if (document.activeElement !== $('replayAt') || !R.drag) $('replayAt').value = R.t;
-  $('replayClock').textContent = `${dateText(R.t, {weekday:'short', day:'numeric', month:'short'})} ${clock(R.t, true)}.${Math.floor(R.t % 1000 / 100)}`; D.pace = R.play ? R.speed : 0;
+  $('replayClock').textContent = `${dateText(R.t, {weekday:'short', day:'numeric', month:'short'})} ${clock(R.t, true)}${G.time.h12 ? '' : '.' + Math.floor(R.t % 1000 / 100)}`; D.pace = R.play ? R.speed : 0;
 }
 $('replayPlay').onclick = play; $('replayOn').onclick = stepOn; $('replayBack').onclick = stepBack; $('replayEnd').onclick = stopReplay;
 $('replaySpeed').append(...SPEEDS.map(v => make('option', {value:v, textContent:v + '×'}))); $('replaySpeed').value = 1; $('replaySpeed').onchange = e => { replay.speed = +e.target.value; syncReplay(); };

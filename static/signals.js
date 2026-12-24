@@ -27,7 +27,7 @@ function countFrom(ms, left) {
 }
 /* Points are [x, value, start], where a new start breaks the line. Green above zero, red below. */
 function cvdPane(g, pts, y0, h, pw, ax, W, ahead, splits = []) {
-  rect(g, C.bg, 1, 0, y0, W, h); seg(g, C.edge, [[0, y0 + .5], [W, y0 + .5]]); font(g, 11);
+  if (O.view === 'flow' || O.backFill === 'solid') rect(g, C.bg, 1, 0, y0, W, h); seg(g, C.edge, [[0, y0 + .5], [W, y0 + .5]]); font(g, 11);
   if (!pts.length) return text(g, 'CVD', ax + 6, y0 + 14, C.dim);
   let a = Infinity, b = -Infinity; for (const [, v] of pts) { if (v < a) a = v; if (v > b) b = v; }
   if (a > 0 && a < (b - a) * .4) a = 0; if (b < 0 && -b < (b - a) * .4) b = 0; if (b - a < 4) { a -= 2; b += 2; }

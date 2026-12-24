@@ -9,7 +9,8 @@ const DAY = 864e5;
 /* Settings that belong to one chart. */
 const DEFAULTS = {
   view:'bars', frame:'1m', style:'candles', colorBy:'direction', grid:true, countdown:true,
-  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profPlace:'left', profWidth:22, profRow:0, profLine:true, profPoc:true, profArea:true, profExtend:true, profSide:'left', profDelta:40, profVa:70, profMin:0, profAlpha:1, profPocW:2, profDash:1, profBox:false, profNodes:false, profNums:false, profTag:false, profSum:false, nameTag:true, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
+  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profPlace:'left', profWidth:22, profRow:0, profLine:true, profPoc:true, profSide:'left', profDelta:40, profVa:70, profMin:0, profAlpha:1, profPocW:2, profDash:1, profBox:false, profNodes:false, profNums:false, profTag:false, profSum:false,
+  profBy:'auto', profCount:100, profEvery:30, profDays:5, profVah:true, profVal:true, profVahW:1, profVahD:1, profValW:1, profValD:1, profCarry:'all', profAxis:false, profDevPoc:false, profDevVa:false, profSoft:0, profNumOf:'contracts', profGap:false, profMax:0, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
   big:true, bigSide:'both', bigLook:'solid', bigScale:1, bigText:true, combine:true, sideColor:false, imbalance:true, stacked:true, unfinished:false,
   absorb:true, absSize:0, absTime:10, absPast:1, absHold:true,
   volume:true, delta:true, cvd:true, cvdFrom:'full', cvdLook:'line', cvdMin:0, cvdSplit:true, splitMin:3, stats:false,
@@ -22,19 +23,32 @@ const DEFAULTS = {
   marks:true, markIce:true, markFill:true, markPull:true, markAdd:false, markSize:0, markNear:20,
   ratio:3, minLots:10, stack:3, rows:0, gain:0,
   tpoDay:'rth', tpoRow:0, tpoSplit:false, tpoExtend:true,
-  look:'bookmap', dots:'solid', join:'smart', joinSize:0, show:'all', dotMin:0, dotScale:2, dotText:false, best:'filled', waiting:true, traded:true, pane:'solid', paneIn:true, extend:true, cut:.86, thick:true, heatMin:0, flowGrid:true, flowLevels:true, lvPrior:true, lvValue:true, lvNight:true, lvOpen:true, lvVwap:true, lvNext:true, least:{}
+  look:'bookmap', dots:'solid', join:'smart', joinSize:0, show:'all', dotMin:0, dotScale:2, dotText:false, best:'filled', waiting:true, traded:true, pane:'solid', paneIn:true, extend:true, cut:.86, thick:true, heatMin:0, flowGrid:true, flowLevels:true, lvPrior:true, lvValue:true, lvNight:true, lvOpen:true, lvVwap:true, lvNext:true, least:{},
+  byPrev:false, bodyOn:true, edgeOn:true, wickOn:true, digits:'auto', slTitle:true, slName:'contract', slOhlc:true, slChange:true, slVol:true, slDelta:true, slInds:true, slInputs:true, slValues:true, slBack:true, slBackA:.82,
+  autoBtn:'moved', lockRatio:false, ratioN:1, side:'right', noOverlap:true, plus:true, nameTag:true, lastTag:true, lastLine:true, lastLineF:false, lastW:1, lastD:2, lastShow:'value', prevTag:false, prevLine:false, prevW:1, prevD:1, indTag:'none', hlTag:false, hlLine:false, hlW:1, hlD:2, baTag:false, baLine:false, baW:1, baD:2, keepEdge:false,
+  backFill:'solid', gridW:1, gridD:0, gridV:false, gridVW:1, gridVD:0, breaks:false, breaksW:1, breaksD:1, crossW:1, crossD:1, water:false, axisNum:11, navBtn:'hover', paneBtn:'hover', paneOrder:'volume,delta,cvd,stats', padTop:8, padBottom:8, padRight:8,
+  exMarks:true, exLabels:true, alertLines:true, openPl:'ticks', donePl:'ticks', exWide:false, exSide:'right'
 };
-const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side', 'split'], profFrom:['screen', 'day', 'prior'], profPlace:['left', 'right', 'start'], profSide:['left', 'over'], footSum:['none', 'delta', 'volume', 'both'], imbWay:['diagonal', 'row'], imbLook:['fill', 'text'], stackSide:['both', 'buy', 'sell'], stackEnd:['through', 'touch'],
+const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side', 'split'], profFrom:['screen', 'day', 'prior', 'last', 'days', 'weeks', 'bars'], profBy:['auto', 'rows', 'ticks'], profCarry:['own', 'all', 'touch'], profNumOf:['contracts', 'share'],
+  digits:['auto', '0', '1', '2', '3', '4'], slName:['contract', 'root', 'name', 'both'], autoBtn:['moved', 'hover', 'always', 'never'], side:['right', 'left'], lastShow:['value', 'both'], indTag:['none', 'value', 'both'], backFill:['solid', 'gradient'], navBtn:['hover', 'always', 'never'], paneBtn:['hover', 'always', 'never'], openPl:['none', 'ticks', 'points', 'money'], donePl:['none', 'ticks', 'points', 'money'], exSide:['right', 'left'], profPlace:['left', 'right', 'start'], profSide:['left', 'over'], footSum:['none', 'delta', 'volume', 'both'], imbWay:['diagonal', 'row'], imbLook:['fill', 'text'], stackSide:['both', 'buy', 'sell'], stackEnd:['through', 'touch'],
   bigShape:['circle', 'square', 'diamond'], absSide:['both', 'buy', 'sell'], vwapFrom:['full', 'day', 'week'], volBy:['direction', 'delta', 'split'], deltaLook:['bars', 'range'], deltaOf:['contracts', 'share'], tpoLook:['auto', 'letters', 'blocks'], dotSide:['both', 'buy', 'sell'], bigSide:['both', 'buy', 'sell'], bigLook:['solid', 'soft', 'ring'], hours:['eth', 'rth'],
   look:['bookmap', 'atas', 'deep', 'mine'], dots:['solid', 'blend', 'split', 'pie', 'glossy'], join:['smart', 'price', 'time', 'volume'], show:['all', 'large', 'none'], best:['filled', 'steps', 'smooth', 'none'], pane:['solid', 'stack', 'net', 'split', 'none'], cvdFrom:['full', 'day', 'screen'], cvdLook:['line', 'area']};
-const LEAST = {bigScale:.4, profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0, profDelta:5, profVa:10, profMin:0, profAlpha:.1, profPocW:1, profDash:0, footAlpha:.1, footOpen:40, stackAlpha:.03, bigMost:0, bigNum:8, bigLine:0, joinMs:1, absNum:9, vwapWidth:1, vwapDash:0, bandN:1, bandDev:.1, lvWidth:1, lvDash:0, singAlpha:.03, heatAlpha:.1, barWide:10, volAvg:0, volSize:.4, deltaSize:.4, cvdWidth:1, cvdSize:.4, statSize:.4, statNum:8, tpoVa:10, dotAlpha:.1, dotNum:8, markNum:8};
-const MOST = {profWidth:90, profDelta:200, profVa:99, profAlpha:1, profPocW:8, profDash:2, footAlpha:2, footOpen:300, footSize:20, stackAlpha:.8, bigScale:4, bigNum:24, joinMs:5000, absNum:24, vwapWidth:6, vwapDash:2, bandN:3, bandDev:10, lvWidth:5, lvDash:2, singAlpha:.8, heatAlpha:1, barWide:100, volAvg:1000, volSize:4, deltaSize:4, cvdWidth:6, cvdSize:4, statSize:4, statNum:20, tpoVa:99, dotAlpha:1.3, dotNum:24, markNum:20};
+const LEAST = {bigScale:.4, profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0, profDelta:5, profVa:10, profMin:0, profAlpha:.1, profPocW:1, profDash:0, footAlpha:.1, footOpen:40, stackAlpha:.03, bigMost:0, bigNum:8, bigLine:0, joinMs:1, absNum:9, vwapWidth:1, vwapDash:0, bandN:1, bandDev:.1, lvWidth:1, lvDash:0, singAlpha:.03, heatAlpha:.1, barWide:10, volAvg:0, volSize:.4, deltaSize:.4, cvdWidth:1, cvdSize:.4, statSize:.4, statNum:8, tpoVa:10, dotAlpha:.1, dotNum:8, markNum:8,
+  profCount:4, profEvery:2, profDays:1, profVahW:1, profVahD:0, profValW:1, profValD:0, profSoft:0, profMax:0, slBackA:0, ratioN:1e-6, lastW:1, lastD:0, prevW:1, prevD:0, hlW:1, hlD:0, baW:1, baD:0, gridW:1, gridD:0, gridVW:1, gridVD:0, breaksW:1, breaksD:0, crossW:1, crossD:0, axisNum:9, padTop:0, padBottom:0, padRight:0};
+const MOST = {profWidth:90, profDelta:200, profVa:99, profAlpha:1, profPocW:8, profDash:2, footAlpha:2, footOpen:300, footSize:20, stackAlpha:.8, bigScale:4, bigNum:24, joinMs:5000, absNum:24, vwapWidth:6, vwapDash:2, bandN:3, bandDev:10, lvWidth:5, lvDash:2, singAlpha:.8, heatAlpha:1, barWide:100, volAvg:1000, volSize:4, deltaSize:4, cvdWidth:6, cvdSize:4, statSize:4, statNum:20, tpoVa:99, dotAlpha:1.3, dotNum:24, markNum:20,
+  profCount:1000, profEvery:5000, profDays:60, profVahW:8, profVahD:2, profValW:8, profValD:2, profSoft:8, slBackA:1, lastW:4, lastD:2, prevW:4, prevD:2, hlW:4, hlD:2, baW:4, baD:2, gridW:4, gridD:2, gridVW:4, gridVD:2, breaksW:4, breaksD:2, crossW:4, crossD:2, axisNum:16, padTop:40, padBottom:40, padRight:200};
 /* Charts saved before small orders were hidden: take the new look of each style, but keep what was changed by hand. */
 const BEFORE = {bookmap:{dots:'blend', best:'steps', pane:'stack', dotScale:1}, atas:{pane:'cvd'}, deep:{}, mine:{}};
 function upgrade(o) {
   if (!o?.look || 'cut' in o) return o; const l = LOOKS[o.look], was = BEFORE[o.look], out = {...o, cvd:true}; if (!l) return o;
   for (const k in l.set) if (!(k in o) || k in was && o[k] === was[k]) out[k] = l.set[k]; if (out.pane === 'cvd') out.pane = 'none'; return out;
 }
+/* The profile settings of version 1.3 and before, in the words of today. Also used for the profiles you draw. */
+function newProfile(o) {
+  if (!o || typeof o !== 'object') return o; o = {...o}; if ('profArea' in o && !('profVah' in o)) o.profVah = o.profVal = o.profArea; if (o.profRow > 0 && !('profBy' in o)) o.profBy = 'ticks';
+  if ('profExtend' in o && !('profCarry' in o)) o.profCarry = o.profExtend ? 'all' : 'own'; if ('profDash' in o && !('profVahD' in o)) o.profVahD = o.profValD = o.profDash; return o;
+}
+const PANE_IDS = ['volume', 'delta', 'cvd', 'stats'], cleanOrder = s => { const l = String(s).split(',').filter((k, i, a) => PANE_IDS.includes(k) && a.indexOf(k) === i); return [...l, ...PANE_IDS.filter(k => !l.includes(k))].join(); };
 /* The smallest sizes to show, chosen per market: 40 contracts is large in one market and nothing in another. */
 function cleanLeast(all) {
   const out = {}; for (const [root, l] of Object.entries(all || {}).slice(0, 60)) if (/^[A-Z0-9]{1,12}$/i.test(root)) out[root] = Object.fromEntries(['orders', 'bubbles'].filter(k => Number.isFinite(l?.[k]) && l[k] >= 0).map(k => [k, Math.min(1e6, Math.round(l[k]))]));
@@ -42,9 +56,9 @@ function cleanLeast(all) {
 }
 const leastOf = kind => O.least[D.root]?.[kind] ?? (kind === 'orders' ? O.heatMin : O.dotMin);    // 0 = automatic
 function cleanOptions(o) {
-  o = upgrade(o); const out = {...DEFAULTS};
+  o = newProfile(upgrade(o)); if (o?.look === 'deep' && !('lastLineF' in o)) o.lastLineF = true; const out = {...DEFAULTS};
   for (const k in DEFAULTS) { const v = o?.[k]; if (typeof v === typeof DEFAULTS[k] && (typeof v !== 'number' || Number.isFinite(v) && v >= (LEAST[k] ?? -9) && v <= (MOST[k] ?? 1e9)) && (!ALLOWED[k] || ALLOWED[k].includes(v))) out[k] = v; }
-  if (!parseFrame(out.frame)) out.frame = '1m'; out.least = cleanLeast(o?.least);
+  if (!parseFrame(out.frame)) out.frame = '1m'; out.least = cleanLeast(o?.least); out.paneOrder = cleanOrder(out.paneOrder);
   return out;
 }
 const cleanInds = list => (Array.isArray(list) ? list : []).slice(0, 30).filter(x => typeof x?.code === 'string').map(x => ({
@@ -54,8 +68,8 @@ const cleanInds = list => (Array.isArray(list) ? list : []).slice(0, 30).filter(
 const D = {tick:.25, root:'', contract:'', day:[570, 960], trades:[], minutes:[], ms:0, bids:[], asks:[], news:[], newsNote:'', last:null};
 let S = D, O = DEFAULTS, G = null, charts = [], active = null;
 function newChart(o, list) {
-  const s = Object.assign(Object.create(D), {bars:[], bigs:[], run:null, last:null, gen:0, group:1, zones:[], tpo:null, inds:cleanInds(list), indsDue:true,
-    off:8, end:null, ahead:0, tx:0, mid:null, auto:true, refit:true, mouse:null, dirty:true, geo:null, spots:[], z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
+  const s = Object.assign(Object.create(D), {bars:[], bigs:[], run:null, last:null, gen:0, group:1, zones:[], tpo:null, inds:cleanInds(list), indsDue:true, tags:[], panes:[],
+    off:cleanOptions(o).padRight, end:null, ahead:0, tx:0, mid:null, auto:true, refit:true, mouse:null, dirty:true, geo:null, spots:[], z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
   const chart = {o:cleanOptions(o), s}; s.frame = parseFrame(chart.o.frame); return chart;
 }
 const use = c => { S = c.s; O = c.o; };

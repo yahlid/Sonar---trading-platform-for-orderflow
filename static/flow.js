@@ -184,12 +184,12 @@ function drawBubble(g, b, x, y) {
 /* ---- the view ---- */
 function inLook(look, f) {                         // draw with this style's colors, then put the app's back
   const l = LOOKS[look], keep = {}; if (!l.pre) return f();
-  for (const k in l.c) { keep[k] = C[k]; C[k] = C[`${l.pre}_${k}`]; } keep.cross = C.cross; keep.edge = C.edge; C.cross = C.dim; C.edge = mix(C.bg, C.text, .2);
+  for (const k in l.c) { keep[k] = C[k]; C[k] = C[`${l.pre}_${k}`]; } const own = G.theme.own, on = {cross:.55, scaleLine:.16, water:.09, edge:.2, priceLine:.6, prevClose:.7, gridV:.12, line:0}; delete on.line; for (const k in on) { keep[k] = C[k]; C[k] = own[k] && k !== 'edge' ? own[k] : mix(C.bg, C.text, on[k]); }
   try { f(); } finally { Object.assign(C, keep); }
 }
 const drawFlow = () => inLook(O.look, flowView);
 function flowView() {
-  const [g, W, H] = fit(S.cv), z = S.z.flow, live = S.end === null; S.spots = []; rect(g, C.bg, 1, 0, 0, W, H);
+  const [g, W, H] = fit(S.cv), z = S.z.flow, live = S.end === null; S.spots = []; S.tags = []; S.panes = []; rect(g, C.bg, 1, 0, 0, W, H);
   if (!S.last) return note(g, 'Waiting for trades…', W, H);
   const band = Math.min(110, H * .16), within = O.paneIn && O.pane !== 'none', volH = O.pane === 'none' || within ? 0 : band, cvdH = O.cvd ? Math.min(H * .4, band * O.cvdSize) : 0, roomy = W > 560, wideW = O.waiting && roomy ? Math.min(92, W * .1) : 0, wideT = O.traded && roomy ? Math.min(82, W * .09) : 0, pw = W - AXIS - wideW - wideT, ph = H - TIME - volH - cvdH;
   const outer = O.look === 'deep', ax = outer ? W - AXIS : pw, side = outer ? pw : pw + AXIS;     // prices beside the heatmap and contracts to their right; DeepCharts has its prices on the outside
@@ -217,9 +217,10 @@ function flowView() {
     if (cols.length) { const m = paintHeat(cols, lo, hi, z.h, O.look), x0 = X(first * ms); g.drawImage(sheet, 0, 0, m.w, m.rows, x0, m.y(Y), Math.min(X((last + 1) * ms), now) - x0 > 0 ? X((last + 1) * ms) - x0 : 0, m.h * z.h); if (X((last + 1) * ms) > now) rect(g, C.bg, 1, now, 0, pw, ph); }
     // from the last recorded moment on: the book as it is now, carried to the right edge if wanted
     const reach = O.extend ? pw : now; if (fresh && seam < reach) { const m = paintHeat([bookNow()], lo, hi, z.h, O.look); g.drawImage(sheet, 0, 0, 1, m.rows, seam, m.y(Y), reach - seam, m.h * z.h); }
+    if (O.breaks) { const xs = []; for (let t = fullStart(t0) + DAY; t < t1; t = fullStart(t + DAY / 2) + DAY) xs.push(X(t)); upright(g, xs, ph, C.breaks, O.breaksW, O.breaksD); } watermark(g, pw, ph);
     if (O.flowGrid) {
       if (O.look === 'atas' && z.h >= 7) for (let p = lo; p <= hi; p++) rect(g, C.line, .3, 0, Math.round(Y(p - .5)), pw, 1);
-      else if (O.look === 'mine' || O.look === 'deep') { const keep = O.grid; O.grid = true; g.globalAlpha = .4; gridLines(g, Y, lo, hi, z.h, pw); g.globalAlpha = 1; O.grid = keep; }
+      else if (O.look === 'mine' || O.look === 'deep') { g.globalAlpha = .4; gridLines(g, Y, lo, hi, z.h, pw, true); g.globalAlpha = 1; }
       if (O.look === 'bookmap') { const every = timeStep(z.w); g.globalAlpha = .45; for (let t = Math.ceil(t0 / every) * every; t < end; t += every) seg(g, C.line, [[X(t), 0], [X(t), ph]], 1, [2, 4]); g.globalAlpha = 1; }
     }
     if (within) flowPane(g, ph - band * .8, band * .8, pw, ax, W, t0, Math.min(t1, nowMs()), X, z.w);
@@ -233,21 +234,21 @@ function flowView() {
     { const least = Math.max(leastOf('orders'), strength()[0], 1); spot('orders', 5, (x, y) => { const p = Math.round(S.mid + (ph / 2 - y) / z.h), t = end + (x - edge) / z.w * 1000, s = x > pw || y > ph ? null : t > D.ms ? fresh && bookNow() : cols[Math.floor(t / ms) - first]; return !!s?.v && Math.abs(s.v[p - s.lo] || 0) >= least; }); }
     hit = drawNews(g, X, pw, ph);
     S.geo = {pw, ph, ax, X, T:x => end + (x - edge) / z.w * 1000, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:S.frame.kind === 'time' ? S.frame.n / 1000 * z.w : 0};
-    drawDrawings(g); drawShared(g);
+    drawDrawings(g); drawShared(g); let high, low; if (O.hlTag || O.hlLine) { high = -Infinity; low = Infinity; for (let k = seek(S.trades, t0); k < S.trades.length && S.trades[k][0] <= t1; k++) { const p = S.trades[k][1]; if (p > high) high = p; if (p < low) low = p; } } priceMarks(g, Y, pw, ph, high, low);
   });
   if (wideW) waitingColumn(g, side + wideT, wideW, Y, lo, hi, z.h, ph);     // the two columns face each other
   if (wideT) tradedColumn(g, side, wideT, t0, Math.min(t1, nowMs()), Y, lo, hi, z.h, ph);
   spot('orders', 6, (x, y) => y < ph && x > pw && (x < ax || x > ax + AXIS)); if (volH) spot('best', 6, (x, y) => y >= ph && y < ph + volH); if (cvdH) spot('cvd', 6, (x, y) => y >= ph + volH && y < ph + volH + cvdH); if (within) spot('best', 5.5, (x, y) => x < pw && y > ph - band * .8 && y < ph);
+  if (volH) S.panes.push({id:'best', y:ph, h:volH}); if (cvdH) S.panes.push({id:'cvd', y:ph + volH, h:cvdH});
   if (volH) flowPane(g, ph, volH, pw, ax, W, t0, Math.min(t1, nowMs()), X, z.w);
   if (cvdH) { const pts = [], stop = Math.min(t1, nowMs()), left = Math.max(t0, S.trades[0]?.[0] ?? t0); for (let x = Math.max(0, X(left)); ; x += 2) { const t = Math.min(stop, end + (x - edge) / z.w * 1000), s = countFrom(t, t0); pts.push([Math.min(x, X(stop)), deltaTo(t + 1) - deltaTo(s), s]); if (t >= stop) break; } cvdPane(g, pts, ph + volH, cvdH, pw, ax, W, live && current(), splitLines(X, t0)); }
-  seg(g, C.edge, [[0, ph + .5], [W, ph + .5]]); priceAxis(g, Y, lo, hi, z.h, ax, ph, Y(S.last[1]));
-  const te = timeStep(z.w); font(g, 11); for (let t = Math.ceil(t0 / te) * te; t < t1; t += te) if (X(t) > 30 && X(t) < pw - 25) text(g, clock(t, te < 6e4), X(t), H - TIME / 2, C.dim, 'center');
-  const ly = Y(S.last[1]); if (ly > 0 && ly < ph) { if (O.look === 'deep') seg(g, C.text, [[0, ly], [ax, ly]], 1, [2, 2]); lastTag(g, ax, ly); }
+  seg(g, C.edge, [[0, ph + .5], [W, ph + .5]]); priceScale(g, Y, lo, hi, z.h, ax, ph, ph);
+  const te = timeStep(z.w); font(g, O.axisNum); for (let t = Math.ceil(t0 / te) * te; t < t1; t += te) if (X(t) > 30 && X(t) < pw - 25) text(g, clock(t, te < 6e4), X(t), H - TIME / 2, C.dim, 'center');
   drawFilter();
   const m = S.mouse;
   if (m && (m.x < ax || m.x >= ax + AXIS) && m.y < ph) {
     const p = Math.round(S.mid + (ph / 2 - m.y) / z.h), t = end + (m.x - edge) / z.w * 1000, b = [...dots].reverse().find(q => Math.hypot(q.x - m.x, q.y - m.y) <= Math.max(5, q.r));
-    const mx = heldAt === null ? m.x : X(heldAt), over = mx >= 0 && mx < pw; crossLines(g, over ? mx : null, m.y, ax, H - TIME); if (!outer) { g.globalAlpha = .75; seg(g, C.cross, [[ax + AXIS, Math.round(m.y) + .5], [W, Math.round(m.y) + .5]], 1, [4, 4]); g.globalAlpha = 1; } crossLabels(g, over ? mx : null, m.y, W, H, ax, p, over ? heldAt ?? t : null, true); if (m.x >= pw) return legend(g, [], pw);
+    const mx = heldAt === null ? m.x : X(heldAt), over = mx >= 0 && mx < pw; crossLines(g, over ? mx : null, m.y, ax, H - TIME); if (!outer) styled(g, C.cross, [[ax + AXIS, Math.round(m.y) + .5], [W, Math.round(m.y) + .5]], O.crossW, O.crossD); crossLabels(g, over ? mx : null, m.y, W, H, ax, p, over ? heldAt ?? t : null, true); if (m.x >= pw) return legend(g, [], pw);
     const s = t > D.ms ? current() && bookNow() : cols[Math.floor(t / ms) - first], q = s?.v?.[p - s.lo];
     legend(g, [[`${fmt(p)}`, C.text], q ? [`${Math.abs(q)} waiting to ${q < 0 ? 'buy' : 'sell'}`, q < 0 ? C.bestBid : C.bestAsk] : s?.v ? 'nothing waiting' : 'not recorded'], pw, hit ? newsLine(hit) : event || held ? event || held : b ? [`${short(b.n)} traded`, `${short(b.buy)} bought, ${short(b.sell)} sold`, `around ${fmt(Math.round(b.p))}`, clock(b.t0, true) + (b.t1 - b.t0 > 1000 ? '–' + clock(b.t1, true) : '')] : null);
   } else legend(g, [], pw);

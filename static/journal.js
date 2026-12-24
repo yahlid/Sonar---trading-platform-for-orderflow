@@ -39,20 +39,22 @@ function travel(t, t2, p2) {
 }
 
 /* ---- on the charts ---- */
+/* What a trade made: in ticks, points or money. Fees are only taken off once a trade is closed. */
+const result = (t, n, as, closed) => as === 'none' ? '' : as === 'ticks' ? inTicks(n) : as === 'points' ? `${n > 0 ? '+' : ''}${(n * t.tick).toFixed(2)} points` : gain(closed ? money(t) : n * (TICK_VALUE[t.root] || 0) * t.n);
 function drawTrades(g) {
-  const v = S.geo, now = nowMs(); if (!G.book.show || !trades.length) return;
+  const v = S.geo, now = nowMs(), start = t => O.exWide || !v.X ? 0 : Math.max(0, v.X(t.t1)); if (!G.book.show || !O.exMarks || !trades.length) return;
   for (const t of trades) {
     if (t.contract !== D.contract || t.kind !== kindNow() || t.t1 > now || t.of && replay && t.of !== replay.of) continue;      // in replay nothing shows before its time
     const done = t.t2 && t.t2 <= now, y1 = v.Y(t.p1), col = t.side > 0 ? C.tagUp : C.tagDown;
     if (!done && t.id === openTrade()?.id) {
-      seg(g, C.text, [[v.X ? Math.max(0, v.X(t.t1)) : 0, y1], [v.pw, y1]], 1, [2, 3]); font(g, 11, 600); const say = (s, y, c) => { const w = g.measureText(s).width + 10, x = v.pw - w - 4; rect(g, c, 1, x, y - 8, w, 16); text(g, s, x + 5, y + .5, ink(c)); };
-      if (t.stop) { const ys = v.Y(t.p1 - t.stop * t.side); seg(g, C.tagDown, [[v.X ? Math.max(0, v.X(t.t1)) : 0, ys], [v.pw, ys]], 1.2, [6, 4]); if (ys > 8 && ys < v.ph - 8) say('Your stop', ys, C.tagDown); } if (y1 > 8 && y1 < v.ph - 8) say(`${t.side > 0 ? 'Long' : 'Short'} ${t.n}`, y1, col);
+      seg(g, C.text, [[start(t), y1], [v.pw, y1]], 1, [2, 3]); font(g, 11, 600); const say = (s, y, c) => { if (!O.exLabels) return; const w = g.measureText(s).width + 10, x = O.exSide === 'left' ? 4 : v.pw - w - 4; rect(g, c, 1, x, y - 8, w, 16); text(g, s, x + 5, y + .5, ink(c)); };
+      if (t.stop) { const ys = v.Y(t.p1 - t.stop * t.side); seg(g, C.tagDown, [[start(t), ys], [v.pw, ys]], 1.2, [6, 4]); if (ys > 8 && ys < v.ph - 8) say('Your stop', ys, C.tagDown); } if (y1 > 8 && y1 < v.ph - 8) { const won = result(t, (S.last[1] - t.p1) * t.side, O.openPl); say(`${t.side > 0 ? 'Long' : 'Short'} ${t.n}${won ? '  ' + won : ''}`, y1, col); }
     }
     if (!v.X) continue; const x1 = v.X(t.t1), x2 = done ? v.X(t.t2) : 0, y2 = done ? v.Y(t.p2) : 0; if ((done ? Math.max(x1, x2) : x1) < -20 || x1 > v.pw + 20) continue;
     const shape = (x, y, c, path) => { g.beginPath(); path(x, y); g.closePath(); g.fillStyle = c; g.strokeStyle = C.bg; g.lineWidth = 4; g.stroke(); g.strokeStyle = C.text; g.lineWidth = 1.6; g.fill(); g.stroke(); g.lineWidth = 1; };
     if (done) { seg(g, C.bg, [[x1, y1], [x2, y2]], 4); seg(g, C.text, [[x1, y1], [x2, y2]], 1.6, [5, 3]); }
     shape(x1, y1, col, (x, y) => { const d = t.side; g.moveTo(x, y); g.lineTo(x - 7, y + 12 * d); g.lineTo(x + 7, y + 12 * d); });        // the tip is at your price
-    if (done) { shape(x2, y2, C.bg, (x, y) => g.rect(x - 4.5, y - 4.5, 9, 9)); font(g, 12, 700); const n = ticksOf(t), s = inTicks(n), w = g.measureText(s).width + 8, x = clamp(x2 + 9, 2, v.pw - w - 2); rect(g, C.bg, .85, x, y2 - 9, w, 18); text(g, s, x + 4, y2 + .5, n < 0 ? C.tagDown : C.tagUp); }
+    if (done) { shape(x2, y2, C.bg, (x, y) => g.rect(x - 4.5, y - 4.5, 9, 9)); if (!O.exLabels || O.donePl === 'none') continue; font(g, 12, 700); const n = ticksOf(t), s = result(t, n, O.donePl, true), w = g.measureText(s).width + 8, x = clamp(x2 + 9, 2, v.pw - w - 2); rect(g, C.bg, .85, x, y2 - 9, w, 18); text(g, s, x + 4, y2 + .5, n < 0 ? C.tagDown : C.tagUp); }
   }
 }
 

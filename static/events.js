@@ -132,7 +132,7 @@ function checkAlerts(trades, events) {
 }
 function addPrice(p) { if (!pricesHere().some(a => a.p === p)) pricesHere().push({p, from:S.last ? Math.sign(S.last[1] - p) : 0}); G.alerts.price = true; persist(); redraw(); }
 function drawPrices(g) {
-  const v = S.geo; if (replay) return; font(g, 11, 600);
+  const v = S.geo; if (replay || !O.alertLines) return; font(g, 11, 600);
   for (const {p} of pricesHere()) { const y = Y0(v.Y(p)), s = `Alert ${fmt(p)}`, w = g.measureText(s).width + 12; if (y < 0 || y > v.ph) continue; seg(g, C.alert, [[0, y], [v.pw, y]], 1.2, [2, 4]); rect(g, C.alert, 1, v.pw - w, y - 8, w, 16); text(g, s, v.pw - w + 6, y + .5, ink(C.alert)); }
 }
 const Y0 = y => Math.round(y) + .5;
