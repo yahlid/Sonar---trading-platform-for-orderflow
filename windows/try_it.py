@@ -58,7 +58,7 @@ def windows():
 
 
 def launch():
-    return subprocess.Popen([str(EXE)], env=os.environ | {"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9333"})
+    return subprocess.Popen([str(EXE), "--watch", "9333"])
 
 
 def look(name):
@@ -171,4 +171,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception:
+        look("0 where it stopped")
+        print((OWN / "tidemark.log").read_text(encoding="utf-8")[-5000:])
+        raise

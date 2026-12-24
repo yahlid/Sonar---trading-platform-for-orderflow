@@ -3,7 +3,20 @@
 An order-flow charting app that runs on your own computer. It has its own design and code and is not
 affiliated with any other charting product or with Rithmic. It is view-only and cannot place orders.
 
-## Start
+## Install on Windows
+Open **Tidemark Setup.exe** and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs no Python,
+no browser and no administrator password.
+
+- **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
+- **Data** at the top opens the start page: simulated market, live data, and your Rithmic login with a check of the connection.
+- Your recordings, journal and login are in the folder `%LOCALAPPDATA%\Tidemark` (*Open my folder* on the start page). They stay when you update or uninstall.
+- **To update**, close Tidemark and open the new setup file. **To remove it**, use *Installed apps* in the Windows settings.
+- Pictures, spreadsheets and workspaces you save go to your Downloads folder. If something goes wrong, `tidemark.log` in your folder says why.
+
+The setup file is made on GitHub from the code here: *Actions*, *Windows program*, the newest green run, *Tidemark Setup*. Every time, it is installed on a Windows machine there and tried out.
+
+## Or start it in a browser
+This works on a Mac too, and needs Python.
 1. Unzip the whole folder first. Tidemark cannot start from inside the zip.
 2. Double-click **Start Tidemark (Windows)** or **Start Tidemark (Mac)**.
 3. The first time it downloads what it needs, which can take a few minutes. The window shows what it is doing. Then your browser opens. Keep the small window open while you use it.
@@ -24,10 +37,10 @@ limits are saved in your browser, so use the same one.
 ## Connect Rithmic
 1. Ask Lucid whether your account may use **R | Protocol API** with your own app. Do not connect before they say yes.
 2. Get API access from Rithmic. They supply the address and the app name, and usually want to see a test first (below).
-3. Copy `config.example.ini` to `config.ini` and fill it in. Keep that file private.
-4. **Check the connection**: choose it when Tidemark starts, or run `python check.py`. It goes through your settings, the address, the login, the contract,
+3. In the installed program: press **Data**, then *Rithmic login*. In the browser version: copy `config.example.ini` to `config.ini` and fill it in. Keep that file private.
+4. **Check the connection**: the button is under the login, or in the browser version choose it at the start or run `python check.py`. It goes through your settings, the address, the login, the contract,
    live trades, the order book and past prices, and says in plain words what is wrong and whom to ask. It never shows your password.
-5. Choose live data when Tidemark starts, or run `python app.py --rithmic`, optionally with `--symbol ES`.
+5. Choose live data on the start page or when Tidemark starts, or run `python app.py --rithmic`, optionally with `--symbol ES`.
 
 **Rithmic's test.** Before a new app may use a real system, Rithmic wants to see it log in to their test system and stay there. `python rithmic_test.py` does only that. It can only
 reach the system called "Rithmic Test", asks for the test login Rithmic gives you (not your Lucid login), and sends no orders. Tidemark itself never logs in to the order system.

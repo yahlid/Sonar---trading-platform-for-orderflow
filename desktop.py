@@ -269,8 +269,9 @@ def dark_title(window):
         ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(window.native.Handle.ToInt64()), what, ctypes.byref(ctypes.c_int(value)), 4)
 
 
-def run(program):
+def run(program, watch=None):
     import webview
+    webview.settings["REMOTE_DEBUGGING_PORT"] = watch
     program.do(program.begin())
     url = program.start[1] if program.state()["filled"] else program.do(program.open("demo"))
     w = program.window = webview.create_window(NAME, url, width=1500, height=900, min_size=(900, 600), maximized=True, background_color="#151a1d", text_select=True)
@@ -285,6 +286,7 @@ def main():
     ap.add_argument("--folder", type=Path, default=own_folder())
     ap.add_argument("--no-window", action="store_true", help="only the servers, for tests")
     ap.add_argument("--parts", action="store_true", help="only see whether everything needed was packed, for tests")
+    ap.add_argument("--watch", type=int, help="lets a test look inside the window at this port")
     a = ap.parse_args()
     a.folder.mkdir(parents=True, exist_ok=True)
     if sys.stdout is None:                     # a program without a console has nowhere to print
@@ -311,7 +313,7 @@ def main():
             return tell("Tidemark needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC.\n\nPress OK to open its page at Microsoft. Install it, then start Tidemark again.",
                         "https://go.microsoft.com/fwlink/p/?LinkId=2124703")
         p = Program(a.folder)
-        run(p)
+        run(p, a.watch)
         p.do(p.close(), 10)
     except Exception:
         log.exception("Tidemark stopped")
