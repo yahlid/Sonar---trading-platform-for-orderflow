@@ -1,6 +1,6 @@
 /* Pieces that several tools share. */
 
-import { drawProfile } from '../chart/profile.js';
+import { drawProfile } from '../chart/profile/draw.js';
 import { fmt, short, signed } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { add2, between, box2, cash, mid2, mix2, percent, points, ratio, reach, round2, sub2 } from './geometry.js';

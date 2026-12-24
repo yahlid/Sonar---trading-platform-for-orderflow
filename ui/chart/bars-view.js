@@ -7,7 +7,7 @@ import { crossLabels, crossLines, heldX } from './crosshair.js';
 import { drawFoot } from './footprint.js';
 import { drawBigs, drawLevels, drawMarks, drawNews, drawVwap, newsLine, plotSeries } from './overlays.js';
 import { drawPane } from './panes.js';
-import { chartProfile } from './profile.js';
+import { chartProfile } from './profile/of-chart.js';
 import { AXIS, fitPrices, priceMarks, priceScale } from './scale.js';
 import { drawSplits } from './splits.js';
 import { barLegend, indicatorTags, note, watermark } from './status-line.js';
