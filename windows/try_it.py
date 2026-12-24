@@ -1,5 +1,7 @@
 """Installs Tidemark on this PC like a person would, clicks through it, closes it and uninstalls it.  Run by .github/workflows/windows.yml"""
 import ctypes
+import ctypes.wintypes
+import json
 import os
 import subprocess
 import sys
@@ -68,11 +70,26 @@ def look(name):
         print("no picture:", e)
 
 
+def measure():
+    """What a person would see: a big window with a dark title bar and a drawn chart."""
+    h, r = ctypes.c_void_p(windows()[0][0]), ctypes.wintypes.RECT()
+    u.GetWindowRect(h, ctypes.byref(r))
+    wide, high = u.GetSystemMetrics(0), u.GetSystemMetrics(1)
+    im = ImageGrab.grab().convert("RGB")
+    say(r.right - r.left >= wide and r.bottom - r.top >= high * .9, f"the window fills the screen ({r.right - r.left} x {r.bottom - r.top} of {wide} x {high})")
+    bar = im.getpixel((wide // 2, max(r.top, 0) + 12))
+    say(max(bar) < 70, f"the title bar is dark {bar}")
+    chart = im.crop((wide // 20, high // 4, wide // 2, high * 3 // 4))
+    colors = {c for _, c in chart.getcolors(1 << 24)}
+    say(len(colors) > 200 and max(c[0] - c[2] for c in colors) > 90 and max(c[1] - c[0] for c in colors) > 60, f"the chart is drawn ({len(colors)} colors)")
+
+
 def inside(p, f):
-    wait(lambda: urllib.request.urlopen("http://127.0.0.1:9333/json/version", timeout=2).status == 200)
+    seen = wait(lambda: [t["url"] for t in json.load(urllib.request.urlopen("http://127.0.0.1:9333/json", timeout=2)) if t["type"] == "page" and "localhost" in t["url"]])
+    print("        page", seen, flush=True)
     b = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
     try:
-        page = wait(lambda: next(q for q in b.contexts[0].pages if "localhost" in q.url))
+        page = next(q for c in b.contexts for q in c.pages if "localhost" in q.url)
         page.set_default_timeout(20000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -90,6 +107,7 @@ def first(page):
     page.wait_for_timeout(2500)
     page.evaluate("activate(charts[1])")
     look("1 heatmap")
+    measure()
     n = page.evaluate("D.trades.length")
     page.wait_for_timeout(1500)
     say(page.evaluate("D.trades.length") > n, "prices move")
