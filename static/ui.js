@@ -131,12 +131,13 @@ function chartMenu(c, at) {
 function openPopAgain(c, at) { const from = popFrom; closePop(); openPop(from, chartMenu(c, at)); }
 
 /* ---- arranging charts and side panels ---- */
+let asked = '';          // the panel opened last: it gets its place first when the window is too narrow for all of them
 function arrange() {
   const t = tab(), L = LAYOUTS[t.layout], box = $('charts'), one = t.max !== null && charts[t.max];
   box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' '); box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
   charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.textContent = one ? 'Show all' : 'Enlarge'; c.el.big.hidden = charts.length < 2; fitBar(c); c.s.dirty = true; });
   let room = innerWidth - 340 * (one ? 1 : L.cols) - ($('look').hidden ? 0 : 300); const at = t.row.indexOf('charts'); $('charts').style.order = at;
-  for (const k of t.row) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), on = p.on && room >= p.w; if (on) room -= p.w; e.hidden = !on; e.style.order = i; e.style.width = p.w + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', p.on); }
+  for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), on = p.on && room >= p.w; if (on) room -= p.w; e.hidden = !on; e.style.order = i; e.style.width = p.w + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
   D.dirty = true; requestAnimationFrame(gutters);
 }
 function gutters() {
@@ -152,7 +153,11 @@ function gutters() {
 addEventListener('resize', arrange);
 for (const k of Object.keys(PANELS)) {
   const e = $(k), name = e.getAttribute('aria-label'), shift = d => { const r = tab().row, i = r.indexOf(k), j = clamp(i + d, 0, r.length - 1); r.splice(i, 1); r.splice(j, 0, k); persist(); arrange(); };
-  $(k + 'Button').onclick = () => { const p = tab().panels[k]; p.on = !p.on; persist(); arrange(); };
+  $(k + 'Button').onclick = () => {
+    const p = tab().panels[k]; p.on = e.hidden; if (p.on) asked = k; arrange();
+    if (p.on && e.hidden) { p.on = false; toast(false, `No room for ${name}`, 'Make the window wider, or show fewer charts.'); }
+    persist();
+  };
   const head = make('div', {className:'head', title:'Drag to move this panel'}, make('span', {textContent:name}), button('‹', () => shift(-1), {ariaLabel:`Move ${name} left`}), button('›', () => shift(1), {ariaLabel:`Move ${name} right`}), button('×', () => $(k + 'Button').click(), {ariaLabel:`Hide ${name}`, title:'Hide'})), grip = make('div', {className:'grip'}); e.prepend(head, grip);
   head.onpointerdown = d => {
     if (d.target.closest('button,select')) return; head.setPointerCapture(d.pointerId); let to = null;

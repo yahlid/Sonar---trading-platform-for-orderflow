@@ -107,8 +107,17 @@ def inside(p, f):
         b.close()
 
 
+def until(page, what, seconds=20):
+    """The page allows no code from text, so ask from outside instead of waiting inside."""
+    for _ in range(seconds * 5):
+        if page.evaluate(what):
+            return
+        page.wait_for_timeout(200)
+    raise TimeoutError(what)
+
+
 def first(page):
-    page.wait_for_function("typeof S !== 'undefined' && S.last && D.bids.length > 0")
+    until(page, "typeof S !== 'undefined' && S.last && D.bids.length > 0")
     say(page.evaluate("D.status") == "demo", "opens the simulated market")
     say(page.evaluate("D.bids.length") >= 60, "the order book fills")
     page.evaluate("openTab(1)")
@@ -125,9 +134,9 @@ def first(page):
     page.keyboard.press("Escape")
     page.click("#journalButton")
     page.click("text=I bought")
-    page.wait_for_function("trades.length === 1")
+    until(page, "trades.length === 1")
     page.click("text=I closed it")
-    page.wait_for_function("trades[0].t2")
+    until(page, "trades[0].t2")
     say((OWN / "recordings/journal.json").exists(), "the journal is saved in your folder")
     page.click("#journalSave")
     page.wait_for_selector(".toast:has-text('Saved')")
@@ -142,12 +151,12 @@ def first(page):
     say(page.is_disabled("#live"), "live data needs a login first")
     look("3 start page")
     page.click("#demo")
-    page.wait_for_function("typeof S !== 'undefined' && S.last")
+    until(page, "typeof S !== 'undefined' && S.last")
     page.wait_for_timeout(1500)
 
 
 def again(page):
-    page.wait_for_function("typeof S !== 'undefined' && S.last")
+    until(page, "typeof S !== 'undefined' && S.last")
     say(abs(page.evaluate("G.theme.scale") - 1.15) < .001, "settings are still there after closing")
     say(page.evaluate("trades.length") == 1, "the journal is still there after closing")
 
