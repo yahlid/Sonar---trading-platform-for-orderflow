@@ -1,0 +1,157 @@
+/* Menus and windows. */
+
+#pop {
+  position: fixed;
+  z-index: 20;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  background: var(--panel);
+  border-radius: 4px;
+  padding: 8px;
+  box-shadow: 0 10px 30px #0009;
+}
+#pop button {
+  background: var(--bg);
+}
+#pop button:hover:not(:disabled) {
+  background: var(--line);
+}
+#pop button[aria-pressed="true"] {
+  background: var(--chart);
+}
+#pop.menu {
+  display: grid;
+  gap: 1px;
+  min-width: 210px;
+}
+#pop.menu > button,
+#pop .pair button:first-child {
+  text-align: left;
+  background: none;
+}
+#pop.menu > button:hover:not(:disabled) {
+  background: var(--line);
+}
+#pop.menu > button[aria-pressed="true"] {
+  background: var(--chart);
+}
+#pop strong {
+  padding: 3px 9px 5px;
+  font-weight: 600;
+}
+#pop hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 6px 0;
+}
+#pop small {
+  color: var(--dim);
+  max-width: 290px;
+  padding: 4px 2px 0;
+}
+.sheet {
+  width: 828px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  padding: 16px 18px !important;
+}
+#pop.half {
+  width: 544px;
+}
+#pop.sheet:not(.half) {
+  display: block;
+  columns: 3 220px;
+  column-gap: 28px;
+}
+.sheet:not(.half) fieldset {
+  break-inside: avoid;
+  margin-bottom: 16px;
+  width: auto;
+}
+.grid5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+.name {
+  display: flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+.name input {
+  flex: 1;
+  min-width: 0;
+}
+.pair {
+  display: flex;
+  gap: 3px;
+}
+.pair button:first-child {
+  flex: 1;
+}
+.pic {
+  display: inline-grid;
+  gap: 2px;
+  width: 26px;
+  height: 18px;
+  margin-right: 10px;
+  vertical-align: middle;
+}
+.pic i {
+  background: currentColor;
+  opacity: 0.55;
+  border-radius: 1px;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  width: 236px;
+}
+legend {
+  padding: 0 0 5px;
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 30px;
+}
+.field {
+  justify-content: space-between;
+  color: var(--dim);
+}
+.field input[type="number"] {
+  width: 62px;
+  color: var(--text);
+}
+.field input[type="range"] {
+  width: 110px;
+  padding: 0;
+}
+.field select {
+  color: var(--text);
+}
+.looks {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.looks button {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 26px;
+}
+.strip {
+  display: flex;
+  height: 7px;
+  margin: 4px 0 5px;
+}
+.strip i {
+  flex: 1;
+}

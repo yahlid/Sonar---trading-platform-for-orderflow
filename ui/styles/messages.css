@@ -1,0 +1,85 @@
+/* Messages and replay. */
+
+#flag {
+  position: absolute;
+  z-index: 4;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 60vw;
+  padding: 7px 16px;
+  border-radius: 3px;
+  background: var(--sell);
+  color: #fff;
+  font-weight: 600;
+}
+#toasts {
+  position: absolute;
+  z-index: 10;
+  left: 56px;
+  bottom: 32px;
+  display: grid;
+  gap: 5px;
+  width: min(290px, 80vw);
+}
+.toast {
+  position: relative;
+  display: grid;
+  padding: 8px 34px 9px 12px;
+  border-radius: 4px;
+  background: var(--panel);
+  box-shadow: 0 6px 20px #0008;
+}
+.toast b {
+  font-weight: 600;
+  color: var(--sell);
+}
+.toast.up b {
+  color: var(--buy);
+}
+.toast span {
+  color: var(--dim);
+}
+.toast span:first-of-type {
+  color: var(--text);
+}
+.toast button {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  font-size: 0;
+}
+.toast button::before {
+  content: "×";
+  font-size: 16px;
+  color: var(--dim);
+}
+#replayBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--notice) 20%, var(--bg));
+}
+#replayBar button {
+  background: var(--bg);
+}
+#replayAt {
+  flex: 1;
+  min-width: 160px;
+  padding: 0 6px;
+}
+#replayClock {
+  min-width: 158px;
+  text-align: right;
+  padding-right: 6px;
+}
+.was {
+  margin: 0 0 5px;
+  color: var(--dim);
+}

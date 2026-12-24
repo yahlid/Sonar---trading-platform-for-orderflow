@@ -3,12 +3,12 @@
 import { toast } from '../alerts/toasts.js';
 import { flush } from './saved.js';
 import { $, button, make } from '../common/dom.js';
-import { DESK, askDesk } from '../common/files.js';
+import { DESK, askProgram } from '../common/files.js';
 import { openPop, title } from '../common/popup.js';
 
 let update = null;
 const askUpdate = what =>
-  askDesk('update', JSON.stringify({ what })).then(a => {
+  askProgram('update', what && { what }).then(a => {
     update = a;
     $('updateButton').hidden = !a.new;
     const say = $('updateSay');

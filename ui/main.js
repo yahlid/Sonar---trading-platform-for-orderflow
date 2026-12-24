@@ -34,6 +34,7 @@ import { setUpControls } from './replay/controls.js';
 import { setUpSettingsWindow } from './settings/window.js';
 import { setUpCard } from './settings/card.js';
 import { setUpColors } from './settings/colors.js';
+import { setUpHue } from './settings/hue.js';
 import { setUpChartMenu } from './settings/chart-menu.js';
 import { setUpSaved } from './app/saved.js';
 import { setUpWorkspaces } from './app/workspaces.js';
@@ -44,9 +45,11 @@ import { setUpClock } from './app/clock.js';
 import { setUpConnection } from './app/connection.js';
 import { setUpFrame } from './app/frame.js';
 import { setUpAppKeys } from './app/keys.js';
+import { setUpWindowKeys } from './app/window-keys.js';
 import { setUpUpdate } from './app/update.js';
 
 setUpEngine();
+setUpHue();
 setUpDrawingsToolbar();
 setUpDrawingsKeys();
 setUpStudyWindow();
@@ -76,6 +79,7 @@ setInterval(() => {
 }, 1000);
 setUpFrame();
 setUpAppKeys();
+setUpWindowKeys();
 setUpSound();
 setUpSettingsWindow();
 setUpCard();

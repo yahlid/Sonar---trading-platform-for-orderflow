@@ -43,6 +43,6 @@ export function dragBy(handle, el, key) {
 
 export function setUpFloating() {
   addEventListener('resize', () => {
-    for (const k of ['card', 'sets', 'look']) keepIn($(k));
+    for (const k of ['card', 'sets']) keepIn($(k));
   });
 }

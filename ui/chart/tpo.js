@@ -1,19 +1,19 @@
 /* The TPO view. */
 
 import { crossLabels, crossLines } from './crosshair.js';
-import { AXIS, lastTag, priceAxis } from './scale.js';
-import { legend, note } from './status-line.js';
+import { AXIS, fitPrices, priceMarks, priceScale } from './scale.js';
+import { legend, note, shownAs, watermark } from './status-line.js';
 import { gridLines } from './time-axis.js';
-import { boxed, clip, fit, font, rect, seg, spot, text } from '../common/canvas.js';
+import { boxed, clip, fit, font, rect, seg, spot, text, upright } from '../common/canvas.js';
 import { ink, tint } from '../common/colors.js';
 import { fmt } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { drawDrawings, drawShared } from '../drawings/draw.js';
 import { LETTERS, openSingles, tpoGroup, tpoProfile } from '../market/tpo.js';
-import { chart, options } from '../state.js';
+import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { DAY } from '../time/session.js';
-import { TIME } from '../time/zones.js';
+import { DATES, TIME } from '../time/zones.js';
 
 /* ---- TPO ---- */
 export function drawTpo() {
@@ -23,6 +23,8 @@ export function drawTpo() {
     pw = W - AXIS,
     ph = H - TIME - 20;
   chart.spots = [];
+  chart.tags = [];
+  chart.panes = [];
   if (!list.length)
     return note(g, 'No session data yet. TPO needs past 1-minute bars or trades from the day session.', W, H);
   const grp = tpoGroup(),
@@ -53,14 +55,11 @@ export function drawTpo() {
     chart.tx -= xs[0] - pw + 120;
     xs = place();
   }
-  if (chart.auto || chart.mid === null) {
-    const s = list.filter((_, i) => xs[i] < pw && xs[i] + Math.max(56, wide[i] * z.w) > 0),
-      t = s.length ? s : list.slice(-1),
-      a = Math.min(...t.map(x => x.lo)),
-      b = Math.max(...t.map(x => x.hi));
-    z.h = clamp((ph * 0.9) / (b - a + 1), 0.002, 40);
-    chart.mid = (a + b) / 2;
-  }
+  const seen = list.filter((_, i) => xs[i] < pw && xs[i] + Math.max(56, wide[i] * z.w) > 0),
+    t = seen.length ? seen : list.slice(-1),
+    low = Math.min(...t.map(x => x.lo)),
+    high = Math.max(...t.map(x => x.hi));
+  if (chart.auto || chart.mid === null) fitPrices(z, low, high, ph);
   chart.plotMid = ph / 2;
   const Y = p => ph / 2 - (p - chart.mid) * z.h,
     half = ph / 2 / z.h,
@@ -72,7 +71,18 @@ export function drawTpo() {
     px = Math.min(13, rowPx, z.w * 1.35);
   const yOf = q => Y((q + 1) * grp - 0.5);
   clip(g, 0, 0, pw, ph, () => {
+    watermark(g, pw, ph);
+    if (options.gridV) upright(g, xs, ph, palette.gridV, options.gridVW, options.gridVD);
     gridLines(g, Y, lo, hi, z.h, pw);
+    if (options.breaks)
+      upright(
+        g,
+        xs.slice(1).map(x => x - 16),
+        ph,
+        palette.breaks,
+        options.breaksW,
+        options.breaksD,
+      );
     if (options.tpoExtend)
       for (const s of openSingles(grp)) {
         let n = s.end ? list.findIndex(q => q.end >= s.end) : -1;
@@ -159,27 +169,28 @@ export function drawTpo() {
     chart.geo = { pw, ph, X: null, T: null, Y, P: y => chart.mid + (ph / 2 - y) / z.h, h: z.h, w: 0 };
     drawDrawings(g);
     drawShared(g);
+    priceMarks(g, Y, pw, ph, high, low);
   });
   font(g, 11);
   clip(g, 0, ph, pw, H - ph, () =>
     list.forEach((s, i) => {
-      const d = new Date(s.day * DAY).toLocaleDateString([], {
-        timeZone: 'UTC',
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      });
+      const at = new Date(s.day * DAY),
+        d =
+          (settings.time.day ? at.toLocaleDateString([], { timeZone: 'UTC', weekday: 'short' }) + ' ' : '') +
+          DATES[settings.time.date][1](
+            at.getUTCDate(),
+            at.getUTCMonth() + 1,
+            at.toLocaleDateString([], { timeZone: 'UTC', month: 'short' }),
+          );
       text(g, d, xs[i], ph + 12, palette.text);
-      text(g, `POC ${fmt(profs[i].poc * grp)}`, xs[i], ph + 28, palette.dim);
+      text(g, `POC ${shownAs(profs[i].poc * grp)}`, xs[i], ph + 28, palette.dim);
     }),
   );
-  seg(g, palette.edge, [
+  seg(g, palette.scaleLine, [
     [0, ph + 0.5],
     [W, ph + 0.5],
   ]);
-  priceAxis(g, Y, lo, hi, z.h, pw, ph);
-  const ly = Y(chart.last[1]);
-  if (ly > 0 && ly < ph) lastTag(g, pw, ly);
+  priceScale(g, Y, lo, hi, z.h, pw, ph, ph);
   const m = chart.mouse;
   if (m && m.x < pw && m.y < ph) {
     const v = Math.round(chart.mid + (ph / 2 - m.y) / z.h),

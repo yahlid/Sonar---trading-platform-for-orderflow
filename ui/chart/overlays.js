@@ -1,5 +1,6 @@
 /* What lies over the bars: VWAP, levels, big trades, news. */
 
+import { shownAs } from './status-line.js';
 import { figure, font, onPath, rect, seg, spot, text } from '../common/canvas.js';
 import { ink, mix, tint } from '../common/colors.js';
 import { fmt } from '../common/format.js';
@@ -132,7 +133,7 @@ export function drawLevels(g, list, Y, pw, ph, right) {
   const names = [];
   for (const l of list) {
     if (l.y < 0 || l.y > ph) continue;
-    if (options.lvPrice) l.name += ' ' + fmt(Math.round(l.p));
+    if (options.lvPrice) l.name += ' ' + shownAs(Math.round(l.p));
     if (!l.name.startsWith('VWAP'))
       seg(
         g,
@@ -248,6 +249,7 @@ export function drawVwap(g, from, to, X, Y) {
     parts = [];
   const lines = [];
   chart.vwapNow = null;
+  chart.vwapVals = { from, list: [] };
   const flush = () => {
     if (parts.length > 1) {
       const at = k => parts.map(([x, m, s]) => [x, Y(m + k * options.bandDev * s)]);
@@ -292,6 +294,7 @@ export function drawVwap(g, from, to, X, Y) {
     pvv += b.pvv;
     if (i >= from && v) {
       const m = pv / v;
+      chart.vwapVals.list[i - from] = m;
       parts.push([X(i), m, Math.sqrt(Math.max(0, pvv / v - m * m))]);
       if (i === chart.bars.length - 1) chart.vwapNow = m;
     }

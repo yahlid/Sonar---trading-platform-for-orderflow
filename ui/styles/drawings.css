@@ -1,0 +1,205 @@
+/* The drawing tools. */
+
+.tool {
+  position: relative;
+  flex: none;
+}
+.rail .tool .open {
+  position: absolute;
+  right: -7px;
+  top: 0;
+  width: 11px;
+  height: 100%;
+  opacity: 0;
+  border-radius: 2px;
+  background: var(--panel);
+}
+.rail .tool .open .icon {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.6;
+}
+.tool:hover .open,
+.tool .open:focus-visible,
+.tool .open[aria-expanded="true"] {
+  opacity: 1 !important;
+}
+@media (hover: none) {
+  .rail .tool .open {
+    opacity: 0.8;
+  }
+}
+#favs {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px #0007;
+}
+#favs button {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--text);
+}
+#favs button:hover {
+  background: var(--line);
+}
+#favs button[aria-pressed="true"] {
+  background: var(--on, var(--chart));
+  color: var(--onink, var(--text));
+}
+#favs .hold {
+  cursor: grab;
+  color: var(--dim);
+  touch-action: none;
+}
+#favs .hold .icon {
+  width: 14px;
+  stroke-width: 2.6;
+}
+#pop.tools {
+  gap: 0;
+  min-width: 300px;
+}
+#pop .pair > button:first-child,
+#pop.menu > button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 30px;
+}
+#pop.menu .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--dim);
+}
+#pop kbd {
+  margin-left: auto;
+  padding-left: 26px;
+  font: inherit;
+  color: var(--dim);
+}
+#pop .noicon {
+  width: 20px;
+  flex: none;
+}
+#pop.menu button > span {
+  flex: none;
+}
+#pop.menu .star .icon {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+}
+#pop.signs {
+  display: grid;
+  grid-template-columns: repeat(7, 36px);
+  gap: 2px;
+}
+#pop.signs button {
+  height: 36px;
+  padding: 0;
+  font-size: 20px;
+  background: none;
+}
+#pop.tool {
+  display: block;
+  width: 300px;
+  padding: 12px 14px !important;
+}
+#pop.tool strong {
+  display: block;
+  padding: 0 0 6px;
+}
+.words {
+  display: grid;
+  gap: 4px;
+  color: var(--dim);
+  padding: 4px 0;
+}
+.words textarea {
+  height: auto;
+  color: var(--text);
+  font: inherit;
+}
+.point {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.point input:first-child {
+  width: 92px;
+}
+.point input:last-child {
+  flex: 1;
+  min-width: 0;
+}
+.wide {
+  width: 100%;
+}
+.fold {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+.fold > summary {
+  padding: 8px 0;
+  color: var(--text);
+}
+.fold > div {
+  padding-bottom: 8px;
+}
+.levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 14px;
+}
+.levels div {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.levels input[type="number"] {
+  width: 52px;
+  padding: 4px;
+}
+.levels div button {
+  background: none !important;
+  padding: 0 4px;
+  color: var(--dim);
+}
+.levels > button {
+  grid-column: 1/3;
+}
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tree li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tree li > button {
+  background: none !important;
+  padding: 0 5px;
+}
+.tree li > button:nth-of-type(1) {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--dim);
+}

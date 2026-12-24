@@ -11,9 +11,10 @@ import { $, button, make } from '../common/dom.js';
 import { download } from '../common/files.js';
 import { fmt, signed } from '../common/format.js';
 import { closePop, openPop, popAt, rule, title } from '../common/popup.js';
-import { addDrawing, pasteDrawing } from '../drawings/edit.js';
+import { addDrawing, dropDrawings, pasteDrawing } from '../drawings/edit.js';
 import { mouse } from '../drawings/hand.js';
 import { pointAt } from '../drawings/mouse.js';
+import { drawingList } from '../drawings/saved.js';
 import { line, openTree } from '../drawings/settings.js';
 import { openIndicators } from '../indicators/window.js';
 import { gotIn, gotOut, openTrade } from '../journal/trades.js';
@@ -25,6 +26,8 @@ import { keyOf, topicsHere } from './topics.js';
 import { openSettings } from './window.js';
 import { active, chart, charts, options, redraw, settings } from '../state.js';
 import { clock, dayName } from '../time/zones.js';
+
+const counted = (what, n, thing) => `${what} ${n} ${thing}${n === 1 ? '' : 's'}`;
 
 /* Takes every indicator off the chart. The message has a button that puts them back. */
 function dropIndicators() {
@@ -53,31 +56,44 @@ function dropIndicators() {
   back.className = 'back';
 }
 
+/* What can be done at one price. */
+function priceLines(here) {
+  const p = fmt(here.p),
+    writes = tab().panels.journal.on;
+  return [
+    line('copy', `Copy price ${p}`, () => copyText(p)),
+    ...(playback.now ? [] : [line('alert', `Add alert at ${p}`, () => addPrice(here.p), 'Alt+A')]),
+    line('lines', `Horizontal line at ${p}`, () => addDrawing('hline', [here]), 'Alt+H'),
+    ...(writes ? [rule(), ...tradeLines(here, p)] : []),
+  ];
+}
+
+/* Writes a trade you made somewhere else into the journal. */
+const tradeLines = (here, p) =>
+  openTrade()
+    ? [line('journal', `I closed at ${p}`, () => gotOut(here.t, here.p))]
+    : [
+        line('journal', `I bought at ${p}`, () => gotIn(1, here.t, here.p)),
+        line('', `I sold at ${p}`, () => gotIn(-1, here.t, here.p)),
+      ];
+
+/* The menu of the plus button beside the price. */
+export const plusMenu = at => priceLines(pointAt(at.x, at.y, { ctrlKey: settings.tools.magnet }));
+
 /* ---- the menu on a right click ---- */
 export function chartMenu(c, at) {
   const v = c.s.geo,
     here = v && at.y < v.ph ? pointAt(at.x, at.y, { ctrlKey: settings.tools.magnet }) : null,
     onChart = here && at.x < v.pw,
     n = indsOn().length,
+    drawn = drawingList().length,
     spot = { x: popAt.x, y: popAt.y },
-    time = onChart && v.X,
-    trade = here && tab().panels.journal.on;
+    time = onChart && v.X;
   return [
     line('reset', 'Reset chart view', resetView, 'Alt+R'),
     rule(),
-    here && line('copy', `Copy price ${fmt(here.p)}`, () => copyText(fmt(here.p))),
     mouse.copied && time && line('', 'Paste the drawing', pasteDrawing, 'Ctrl+V'),
-    here && !playback.now && line('alert', `Add alert at ${fmt(here.p)}`, () => addPrice(here.p), 'Alt+A'),
-    here && line('lines', `Horizontal line at ${fmt(here.p)}`, () => addDrawing('hline', [here]), 'Alt+H'),
-    trade && rule(),
-    ...(trade
-      ? openTrade()
-        ? [line('journal', `I closed at ${fmt(here.p)}`, () => gotOut(here.t, here.p))]
-        : [
-            line('journal', `I bought at ${fmt(here.p)}`, () => gotIn(1, here.t, here.p)),
-            line('', `I sold at ${fmt(here.p)}`, () => gotIn(-1, here.t, here.p)),
-          ]
-      : []),
+    ...(here ? priceLines(here) : []),
     rule(),
     (time || heldAt !== null) &&
       line(
@@ -98,7 +114,8 @@ export function chartMenu(c, at) {
     ),
     line('camera', 'Save a picture', savePicture),
     rule(),
-    line('trash', `Remove ${n} ${n === 1 ? 'indicator' : 'indicators'}`, dropIndicators, '', { disabled: !n }),
+    line('trash', counted('Remove', drawn, 'drawing'), dropDrawings, '', { disabled: !drawn }),
+    line('', counted('Remove', n, 'indicator'), dropIndicators, '', { disabled: !n }),
     line('indicators', 'Indicators…', () => openIndicators()),
     line('settings', 'Settings…', () => openSettings()),
   ].filter(Boolean);

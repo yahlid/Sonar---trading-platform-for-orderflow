@@ -17,6 +17,9 @@ fn file(path: &str) -> Option<Bytes> {
 }
 
 #[cfg(debug_assertions)]
+use include_dir as _; // only the finished program carries the pages inside
+
+#[cfg(debug_assertions)]
 fn file(path: &str) -> Option<Bytes> {
     let inside = std::path::Path::new(path).components().all(|c| matches!(c, std::path::Component::Normal(_)));
     let ui = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui"));

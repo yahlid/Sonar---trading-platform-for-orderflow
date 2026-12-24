@@ -15,7 +15,7 @@ import { HOURS, hoursNow } from '../time/session.js';
 import { clock, zoneShift } from '../time/zones.js';
 
 /* ---- the clock, its time zone and the trading hours, at the bottom right ---- */
-const ZONES = [
+export const ZONES = [
   ['local', 'This computer'],
   ['America/Los_Angeles', 'Los Angeles'],
   ['America/Denver', 'Denver'],
@@ -34,7 +34,7 @@ const ZONES = [
   ['Australia/Sydney', 'Sydney'],
 ];
 
-const offsetName = zone => {
+export const offsetName = zone => {
   const keep = settings.zone;
   settings.zone = zone;
   const m = Math.round(zoneShift(Date.now()) / 6e4),
@@ -56,6 +56,27 @@ export function tickClock() {
     $('zone').textContent = `${clock(playback.now ? playback.now.t : Date.now(), true)}  ${offsetName(settings.zone)}`;
 }
 
+/* After another time zone or another way to write dates: everything that shows a time is made again. */
+export function timeChanged() {
+  persist();
+  tickClock();
+  redraw();
+  renderNews();
+  renderJournal();
+  setEventsDue(true);
+}
+
+export function setHours(k) {
+  if (options.view === 'tpo') options.tpoDay = k === 'rth' ? 'rth' : 'full';
+  else {
+    options.hours = k;
+    rebuild();
+  }
+  resetView();
+  persist();
+  syncTime();
+}
+
 export function setUpClock() {
   $('zone').onclick = e =>
     openPop(e.currentTarget, [
@@ -65,12 +86,7 @@ export function setUpClock() {
           n,
           () => {
             settings.zone = z;
-            persist();
-            tickClock();
-            redraw();
-            renderNews();
-            renderJournal();
-            setEventsDue(true);
+            timeChanged();
           },
           { ariaPressed: settings.zone === z },
         );
@@ -85,14 +101,7 @@ export function setUpClock() {
         item(
           `${s}  ${n}`,
           () => {
-            if (options.view === 'tpo') options.tpoDay = k === 'rth' ? 'rth' : 'full';
-            else {
-              options.hours = k;
-              rebuild();
-            }
-            resetView();
-            persist();
-            syncTime();
+            setHours(k);
           },
           { ariaPressed: hoursNow() === k },
         ),

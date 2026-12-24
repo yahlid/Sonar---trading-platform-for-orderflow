@@ -1,6 +1,7 @@
 /* Draws what changed, on every picture of the screen. */
 
-import { DRAW } from '../chart/view.js';
+import { syncButtons } from './chart-buttons.js';
+import { drawView } from '../chart/view.js';
 import { $ } from '../common/dom.js';
 import { fmt } from '../common/format.js';
 import { tickJournal } from '../journal/panel.js';
@@ -24,7 +25,6 @@ export function frame() {
         here &&
         (options.view === 'bars' ? chart.off > -1 : options.view === 'flow' ? chart.end === null : chart.tx < 60);
     if (c.el.latest.hidden !== live) c.el.latest.hidden = live;
-    if (c.el.auto.hidden !== chart.auto) c.el.auto.hidden = chart.auto;
     // a picture that is slow to draw (many hours on screen) is drawn less often, but quickly while you move it
     const t0 = performance.now(),
       busy = t0 - Math.max(chart.moved || 0, acted) < 600;
@@ -35,7 +35,10 @@ export function frame() {
     )
       return;
     chart.dirty = false;
-    if (chart.tpo && chart.cv.clientWidth > 160 && chart.cv.clientHeight > 90) DRAW[options.view]();
+    if (chart.tpo && chart.cv.clientWidth > 160 && chart.cv.clientHeight > 90) {
+      drawView();
+      syncButtons(c);
+    }
     chart.drawn = performance.now();
     const took = chart.drawn - t0;
     chart.cost = Math.min(took, chart.took ?? took);

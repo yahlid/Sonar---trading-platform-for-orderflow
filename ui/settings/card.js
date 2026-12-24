@@ -167,5 +167,5 @@ export function setUpCard() {
   );
   new ResizeObserver(l => l.forEach(e => keepIn(e.target))).observe($('card'));
   dragBy($('cardHead'), $('card'));
-  for (const k of ['sets', 'look']) dragBy($(k).firstElementChild, $(k), k);
+  dragBy($('sets').firstElementChild, $('sets'), 'sets');
 }

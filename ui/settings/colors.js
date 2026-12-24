@@ -3,143 +3,113 @@
 import { persist } from '../app/saved.js';
 import { syncBar } from '../app/toolbar.js';
 import { $, button, make } from '../common/dom.js';
-import { floatIn } from '../common/floating.js';
 import { nameForm } from '../common/popup.js';
+import { part } from '../drawings/settings.js';
+import { hueButton, repaintHues } from './hue.js';
+import { head, hue } from './rows.js';
+import { openSettings, renderSettings } from './window.js';
 import { active, options, redraw, settings } from '../state.js';
 import { LOOKS, MAIN, PARTS, THEMES, palette } from '../theme/palettes.js';
 import { applyTheme, cleanTheme, setTheme } from '../theme/theme.js';
 
-function openLook() {
-  $('sets').hidden = true;
-  $('setButton').setAttribute('aria-pressed', false);
-  $('look').hidden = false;
-  $('lookButton').setAttribute('aria-pressed', true);
-  renderLook();
-  floatIn($('look'), 'look');
+/* ---- the theme as a whole ---- */
+const copy = t => JSON.parse(JSON.stringify(t));
+
+function wear(theme) {
+  if (theme) settings.theme = cleanTheme(theme);
+  applyTheme();
+  persist();
+  renderSettings();
 }
 
-export function renderLook(open = [...document.querySelectorAll('#lookBody details[open]')].map(d => d.dataset.k)) {
-  const t = settings.theme,
-    all = { ...THEMES },
-    names = [...Object.keys(THEMES), ...Object.keys(settings.themes)],
-    theme = make(
+function themeRow() {
+  const names = [...Object.keys(THEMES), ...Object.keys(settings.themes)],
+    list = make(
       'select',
-      {
-        ariaLabel: 'Theme',
-        onchange() {
-          setTheme(theme.value);
-        },
-      },
+      { onchange: () => setTheme(list.value) },
       ...names.map(n => make('option', { textContent: n, value: n })),
     );
-  theme.value = t.name;
-  const swatch = (label, get, set, undo) => {
-    const b = make('input', {
-        type: 'color',
-        value: get(),
-        oninput() {
-          set(b.value);
-          applyTheme();
-          persist();
-          if (!undo) refresh();
-          else reset.hidden = false;
-        },
-      }),
-      reset =
-        undo &&
-        button('Reset', () => {
-          undo();
-          applyTheme();
-          persist();
-          b.value = get();
-          reset.hidden = true;
-        });
-    if (reset) reset.hidden = !undo.changed();
-    const l = make('label', { className: 'swatch' }, b, label),
-      row = make('div', { className: 'sw' }, l, reset || '');
-    row.update = () => {
-      b.value = get();
-    };
-    return row;
-  };
-  const rows = [],
-    refresh = () => rows.forEach(r => r.update()),
-    scale = make('input', {
+  list.value = settings.theme.name;
+  return make('label', { className: 'row field' }, 'Theme', list);
+}
+
+/* One of the few colors that all others are made from. */
+const mainHue = (key, label) =>
+  hueButton({
+    label,
+    get: () => settings.theme.main[key],
+    set(v) {
+      settings.theme.main[key] = v;
+      applyTheme();
+      persist();
+      repaintHues();
+    },
+  });
+
+const swatch = (made, label) => make('div', { className: 'swatch' }, made, label);
+
+const textSize = () => {
+  const t = settings.theme,
+    b = make('input', {
       type: 'range',
       min: 0.9,
       max: 1.25,
       step: 0.05,
       value: t.scale,
       oninput() {
-        t.scale = +scale.value;
+        t.scale = +b.value;
         redraw();
         persist();
       },
     });
-  const groups = Object.entries(PARTS).map(([name, list]) => {
-    const d = make('details', { open: open.includes(name) }, make('summary', { textContent: name }));
-    d.dataset.k = name;
-    for (const [k, label] of list) {
-      const undo = () => {
-        delete t.own[k];
-      };
-      undo.changed = () => k in t.own;
-      const r = swatch(
-        label,
-        () => palette[k],
-        v => (t.own[k] = v),
-        undo,
-      );
-      rows.push(r);
-      d.append(r);
-    }
-    return d;
-  });
-  const mine = !!settings.themes[t.name];
-  $('lookBody').replaceChildren(
-    make('label', { className: 'row field' }, 'Theme', theme),
-    make('h3', { textContent: 'Main colors' }),
+  return make('label', { className: 'row field' }, 'Chart text size', b);
+};
+
+/* ---- keeping a theme ---- */
+function keepTheme(name) {
+  const n = THEMES[name] ? name + ' (mine)' : name,
+    t = settings.theme;
+  t.name = n;
+  settings.themes[n] = copy(t);
+  wear();
+}
+
+function undoTheme() {
+  const { name } = settings.theme;
+  wear(settings.themes[name] || { name, base: name, main: THEMES[name] });
+}
+
+function dropTheme() {
+  delete settings.themes[settings.theme.name];
+  wear({ name: 'Desk', main: THEMES.Desk });
+}
+
+export function colorRows() {
+  const { name } = settings.theme,
+    mine = !!settings.themes[name];
+  return [
+    themeRow(),
+    textSize(),
+    head('Main colors'),
     make('p', { textContent: 'Change one and everything that uses it follows.' }),
-    ...Object.entries(MAIN).map(([k, label]) =>
-      swatch(
-        label,
-        () => t.main[k],
-        v => (t.main[k] = v),
+    make('div', { className: 'paints' }, ...Object.entries(MAIN).map(([k, label]) => swatch(mainHue(k, label), label))),
+    head('Every single color'),
+    ...Object.entries(PARTS).map(([group, list]) =>
+      part(
+        'colors',
+        group,
+        make('div', { className: 'paints' }, ...list.map(([k, label]) => swatch(hue(k, label), label))),
       ),
     ),
-    make('h3', { textContent: 'Every single color' }),
-    ...groups,
-    make('label', { className: 'row field' }, 'Chart text size', scale),
-    make('h3', { textContent: 'Keep it' }),
-    nameForm('Theme name', mine ? t.name : '', v => {
-      const n = THEMES[v] ? v + ' (mine)' : v;
-      t.name = n;
-      settings.themes[n] = JSON.parse(JSON.stringify(t));
-      persist();
-      renderLook();
-    }),
+    head('Keep it'),
+    nameForm('Theme name', mine ? name : '', keepTheme),
     make(
       'div',
       { className: 'group' },
-      button('Undo all changes', () => {
-        settings.theme = mine
-          ? cleanTheme(settings.themes[t.name])
-          : cleanTheme({ name: t.name, base: t.name, main: THEMES[t.name] });
-        applyTheme();
-        persist();
-        renderLook();
-      }),
-      mine
-        ? button('Delete theme', () => {
-            delete settings.themes[t.name];
-            settings.theme = cleanTheme({ name: 'Tidemark' });
-            applyTheme();
-            persist();
-            renderLook();
-          })
-        : '',
+      button('Undo all changes', undoTheme),
+      ...(mine ? [button('Delete this theme', dropTheme)] : []),
     ),
-  );
+  ];
 }
 
 /* ---- heatmap styles ---- */
@@ -148,6 +118,17 @@ function setLook(k) {
   Object.assign(options, LOOKS[k].set);
   persist();
   syncBar(active);
+}
+
+/* Opens the colors of one heatmap style. */
+function showColors(look) {
+  const name = 'Heatmap, ' + (look.pre ? look.name : 'my theme colors');
+  openSettings('colors');
+  for (const d of $('setsBody').querySelectorAll('details'))
+    if (d.firstChild.textContent === name) {
+      d.open = true;
+      d.scrollIntoView({ block: 'start' });
+    }
 }
 
 export function lookMenu() {
@@ -179,16 +160,7 @@ export function lookMenu() {
         return b;
       }),
     ),
-    button(
-      'Change these colors…',
-      () => {
-        const name = LOOKS[options.look].pre ? 'Heatmap, ' + LOOKS[options.look].name : 'Heatmap, my theme colors';
-        openLook();
-        renderLook([name]);
-        document.querySelector('#lookBody details[open]')?.scrollIntoView({ block: 'start' });
-      },
-      { className: 'wide' },
-    ),
+    button('Change these colors…', () => showColors(LOOKS[options.look]), { className: 'wide' }),
     ...(everywhere
       ? [button('Use these colors in the whole app', () => setTheme(everywhere), { className: 'wide' })]
       : []),
@@ -196,10 +168,5 @@ export function lookMenu() {
 }
 
 export function setUpColors() {
-  $('lookButton').onclick = () => {
-    if ($('look').hidden) return openLook();
-    $('look').hidden = true;
-    $('lookButton').setAttribute('aria-pressed', false);
-  };
-  $('lookClose').onclick = () => $('lookButton').click();
+  $('lookButton').onclick = () => openSettings('colors');
 }

@@ -1,5 +1,6 @@
 /* Pieces that several tools share. */
 
+import { backAfter } from '../chart/panes.js';
 import { drawProfile } from '../chart/profile.js';
 import { fmt, short, signed } from '../common/format.js';
 import { clamp } from '../common/math.js';
@@ -188,26 +189,32 @@ export function ranged(k) {
   if (j < i) return;
   const way = d.profFace === 'end' ? -1 : 1,
     vol = Math.max(24, (w * d.share) / 100),
-    keys = { profValue: 'cValue', profOut: 'cOut', profPoc: 'cPoc', profBuy: 'cBuy', profSell: 'cSell' };
-  const pocEnd = d.profTouch
-    ? q => {
-        for (let m = j + 1; m <= n; m++)
-          if (chart.bars[m].l <= q + 0.5 && chart.bars[m].h >= q - 0.5)
-            return Math.max(x1, v.X(chart.bars[m].t) + (chart.geo.w || 0) / 2);
-        return k.W;
-      }
-    : null;
-  const shape = drawProfile(k.g, i, j, v.Y, v.h, d, {
+    keys = {
+      profValue: 'cValue',
+      profOut: 'cOut',
+      profPoc: 'cPoc',
+      profBuy: 'cBuy',
+      profSell: 'cSell',
+      profVah: 'cVah',
+      profVal: 'cVal',
+    };
+  const right = d.right ? k.W : x1,
+    end = (q, which) => {
+      if (which !== 'profPoc' || !d.profTouch) return right;
+      const m = backAfter(j, q);
+      return m === null ? k.W : Math.max(x1, v.X(chart.bars[m].t) + (chart.geo.w || 0) / 2);
+    };
+  const r = drawProfile(k.g, i, j, v.Y, v.h, d, {
     ax: way > 0 ? x0 : x1,
     way,
     vol,
     del: (vol * d.profDelta) / 100,
     x0,
-    x1: d.right ? k.W : x1,
-    pocEnd,
+    end,
+    at: n => v.X(chart.bars[n].t) + (chart.geo.w || 0) / 2,
     col: c => d[keys[c]] || palette[c],
   });
-  if (shape) k.hit.areas.push(shape);
+  if (r) k.hit.areas.push(r.shape);
 }
 
 /* A named zigzag: chart patterns and Elliott waves. */

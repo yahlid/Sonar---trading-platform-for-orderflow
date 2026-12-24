@@ -17,8 +17,7 @@
   <section id="journal" aria-label="Journal"><div id="limits"></div><div id="journalNow"></div><div id="journalTop"><select id="journalKind" aria-label="Which trades"><option value="live">Live trades</option><option value="practice">Practice in replay</option><option value="sim">Simulated market</option></select><label class="row"><input id="journalShow" type="checkbox">On the charts</label></div><p id="journalSum"></p><ul id="journalList" class="list"></ul><button id="journalSave">Save as a spreadsheet</button></section>
   <section id="tape" aria-label="Tape"><h2><span>Time</span><span>Price</span><span>Size</span></h2><canvas id="prints"></canvas></section>
   <div id="flag" role="alert" hidden></div><div id="toasts" role="log" aria-label="Alerts"></div>
-  <aside id="sets" class="float" aria-label="Settings" hidden><div class="head"><span id="setsName">Settings</span><button id="setsClose">Close</button></div><input id="setsFind" type="search" placeholder="Find a setting" aria-label="Find a setting"><div id="setsBody"></div></aside>
-  <aside id="look" class="float" aria-label="Colors" hidden><div class="head"><span>Colors</span><button id="lookClose">Close</button></div><div id="lookBody"></div></aside>
+  <aside id="sets" class="float" aria-label="Settings" hidden><div class="head"><span id="setsName">Settings</span><button id="setsClose" title="Close, and keep what you changed" aria-label="Close"></button></div><div class="two"><div class="left"><input id="setsFind" type="search" placeholder="Find a setting" aria-label="Find a setting"><nav id="setsList" aria-label="Topics"></nav></div><div id="setsBody"></div></div><div id="setsFoot"><button id="setsTemplate" aria-haspopup="true">Template</button><i></i><button id="setsCancel" title="Put everything back as it was when you opened this window">Cancel</button><button id="setsOk">Ok</button></div></aside>
   <nav id="edge" class="rail" aria-label="Panels"></nav>
 </main>
 <aside id="card" class="float" aria-label="Settings of this tool" hidden><div id="cardHead" class="head"></div><div id="cardBody"></div><div id="cardFoot"></div></aside>
@@ -34,7 +33,7 @@
   <div id="tabs" class="set" role="group" aria-label="Workspaces"></div>
   <div id="time" class="set"><button id="soundButton"></button><button id="zone" aria-haspopup="true" title="Time zone"></button><button id="hours" aria-haspopup="true" title="Trading hours"></button></div>
 </div>
-<div id="pop" hidden></div><input id="file" type="file" accept=".json" hidden>
+<div id="hue" class="float" role="dialog" aria-label="Color" hidden></div><div id="pop" hidden></div><input id="file" type="file" accept=".json" hidden>
 <dialog id="indicators" aria-label="Indicators">
   <form method="dialog" class="top"><h1>Indicators</h1><button>Close</button></form>
   <div class="cols">

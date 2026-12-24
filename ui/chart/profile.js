@@ -1,51 +1,89 @@
 /* The volume profile. */
 
+import { styled } from './candles.js';
+import { backAfter } from './panes.js';
+import { evened, growing, putTag, rowSize } from './scale.js';
+import { inParts, shownAs } from './status-line.js';
 import { font, rect, seg, spot, text } from '../common/canvas.js';
 import { mix } from '../common/colors.js';
-import { fmt, short, signed } from '../common/format.js';
-import { clamp, nice } from '../common/math.js';
-import { DASH } from '../drawings/fields.js';
+import { short, signed } from '../common/format.js';
+import { clamp } from '../common/math.js';
 import { inside } from '../drawings/touch.js';
+import { barInto } from '../market/bars.js';
+import { market } from '../market/data.js';
 import { largeOnly, profileNodes, profileRows, valueArea } from '../market/value-area.js';
-import { options } from '../state.js';
+import { chart, options } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { dayStart } from '../time/session.js';
+import { weekOf } from '../time/zones.js';
+
+function profilePath(from, to, grp, share) {
+  const last = chart.bars.length - 1,
+    key = [chart.gen, options.frame, options.hours, market.contract, chart.bars[from].t, grp, share].join(),
+    step = Math.max(1, Math.ceil((to - from) / 300));
+  let r = growing.get(key);
+  if (!r || r.step < step) {
+    if (growing.size > 40) growing.clear();
+    growing.set(key, (r = { at: from, step, rows: new Map(), list: [] }));
+  }
+  const now = rows => {
+    let lo = Infinity,
+      hi = -Infinity;
+    const n = new Map();
+    for (const [q, v] of rows) {
+      n.set(q, v[0]);
+      if (q < lo) lo = q;
+      if (q > hi) hi = q;
+    }
+    return valueArea(n, lo, hi, share);
+  };
+  for (; r.at <= to && r.at < last; r.at++) {
+    barInto(r.rows, chart.bars[r.at], grp);
+    if ((r.at - from) % r.step === 0 && r.rows.size) r.list.push([r.at, now(r.rows)]);
+  }
+  const out = r.list.filter(p => p[0] <= to);
+  if (to === last && r.at === last) {
+    const rows = new Map([...r.rows].map(([q, v]) => [q, [...v]]));
+    barInto(rows, chart.bars[last], grp);
+    if (rows.size) out.push([last, now(rows)]);
+  }
+  return out;
+}
 
 /* Volume at each price, and how much more was bought or sold there. Everything starts at one upright line at ax:
    the volume on one side of it, the delta on the other side, or on top of the volume.
    way     1 when the volume grows to the right, -1 to the left
    vol del the longest bar of each, in pixels
-   x0 x1   how far the lines at the busiest price and the value area are carried; pocEnd(price) can stop the first one sooner
-   Returns the outline of what was drawn, so that it can be clicked. */
-export function drawProfile(
-  g,
-  from,
-  to,
-  Y,
-  h,
-  o,
-  { ax, way = 1, vol, del, x0 = ax, x1, pocEnd, col = k => palette[k] },
-) {
-  const grp = o.profRow || Math.max(1, nice(3 / h)),
-    prof = o.profMin > 1 ? largeOnly(from, to, grp, o.profMin) : profileRows(from, to, grp);
-  if (!prof.size) return null;
+   x0      where lines that are carried start; end(price, which) says where they stop
+   at      the middle of bar i on the screen, for the lines that show how it was built
+   Returns the outline of what was drawn, so that it can be clicked, and the prices of POC, VAH and VAL. */
+export function drawProfile(g, from, to, Y, h, o, { ax, way = 1, vol, del, x0 = ax, end, at, col = k => palette[k] }) {
+  const grp = rowSize(from, to, h, o),
+    some = o.profMin > 1 || o.profMax > 0,
+    real = some ? largeOnly(from, to, grp, o.profMin, o.profMax) : profileRows(from, to, grp);
+  if (!real.size) return null;
   let lo = Infinity,
     hi = -Infinity,
-    max = 1,
-    most = 1,
     total = 0,
     net = 0;
-  for (const [q, r] of prof) {
+  for (const [q, r] of real) {
     lo = Math.min(lo, q);
     hi = Math.max(hi, q);
-    max = Math.max(max, r[0]);
-    most = Math.max(most, Math.abs(r[1]));
     total += r[0];
     net += r[1];
   }
-  const va = valueArea(new Map([...prof].map(([q, r]) => [q, r[0]])), lo, hi, o.profVa / 100),
+  const prof = o.profSoft >= 1 ? evened(real, lo, hi, Math.round(o.profSoft)) : real;
+  let max = 1e-9,
+    most = 1e-9;
+  for (const r of prof.values()) {
+    max = Math.max(max, r[0]);
+    most = Math.max(most, Math.abs(r[1]));
+  }
+  const va = valueArea(new Map([...real].map(([q, r]) => [q, r[0]])), lo, hi, o.profVa / 100),
     rh = h * grp,
+    apart = o.profGap && rh > 2.5 ? 1 : 0,
     bh = Math.max(1, rh - (rh > 4 ? 1 : 0)),
+    vh = apart ? rh - 1 : rh + 0.3,
     y = q => Y((q + 1) * grp - 0.5),
     mid = q => y(q) + rh / 2,
     y0 = y(hi),
@@ -56,10 +94,19 @@ export function drawProfile(
     over = look === 'delta' || o.profSide === 'over',
     back = look === 'both' && !over ? del : 0,
     side = d => col(d >= 0 ? 'profBuy' : 'profSell'),
-    list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]);
+    list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]),
+    tip = ax + way * vol;
   const bar = (c, a, from, w, y, h) => rect(g, c, a * soft, way > 0 ? ax + from : ax - from - w, y, w, h),
     edge = r => (bars ? (r[0] / max) * vol : (Math.abs(r[1]) / most) * vol);
-  if (o.profBox) rect(g, col('profValue'), 0.08, x0, y(va.vah), x1 - x0, (va.vah - va.val + 1) * rh);
+  const poc = (va.poc + 0.5) * grp - 0.5,
+    prices = { poc: Math.round(poc), vah: (va.vah + 1) * grp - 1, val: va.val * grp },
+    lines = [
+      ['profPoc', 'POC', poc, mid(va.poc), o.profPocW, o.profDash, prices.poc],
+      ['profVah', 'VAH', prices.vah, y(va.vah), o.profVahW, o.profVahD, prices.vah],
+      ['profVal', 'VAL', prices.val, y(va.val) + rh, o.profValW, o.profValD, prices.val],
+    ].map(l => [...l, Math.max(end(l[2], l[0]), ax, tip)]);
+  if (o.profBox)
+    rect(g, col('profValue'), 0.08, x0, y(va.vah), Math.max(lines[1][7], lines[2][7]) - x0, (va.vah - va.val + 1) * rh);
   if (bars)
     for (const [q, r] of list) {
       const part = r[0] / max,
@@ -69,10 +116,10 @@ export function drawProfile(
         const s = ((r[2] - r[1]) / 2 / max) * vol,
           b = ((r[2] + r[1]) / 2 / max) * vol,
           a = inside ? 0.75 : 0.36;
-        bar(col('profSell'), a, 0, s, y(q), rh + 0.3);
-        bar(col('profBuy'), a, s, b, y(q), rh + 0.3);
-        if (w - s - b > 0.5) bar(palette.dim, 0.4, s + b, w - s - b, y(q), rh + 0.3);
-      } else if (look === 'side' || o.sideColor) bar(side(r[1]), inside ? 0.55 : 0.24, 0, w, y(q), rh + 0.3);
+        bar(col('profSell'), a, 0, s, y(q), vh);
+        bar(col('profBuy'), a, s, b, y(q), vh);
+        if (w - s - b > 0.5) bar(palette.dim, 0.4, s + b, w - s - b, y(q), vh);
+      } else if (look === 'side' || o.sideColor) bar(side(r[1]), inside ? 0.55 : 0.24, 0, w, y(q), vh);
       else {
         const k = clamp((part - 0.35) * 2.4, 0, 1),
           c = col('profValue');
@@ -82,7 +129,7 @@ export function drawProfile(
           0,
           w,
           y(q),
-          rh + 0.3,
+          vh,
         );
       }
     }
@@ -120,10 +167,6 @@ export function drawProfile(
       [Math.round(ax) + 0.5, y1],
     ]);
   const [high, low] = o.profNodes && bars ? profileNodes(prof, lo, hi) : [[], []],
-    tip = ax + way * vol,
-    a = way > 0 ? ax : Math.min(x0, tip),
-    z = way > 0 ? Math.max(x1, tip) : Math.max(x1, ax),
-    dash = DASH[o.profDash],
     name = (s, x, y, c, right) => {
       font(g, 11, 600);
       const w = g.measureText(s).width + 6;
@@ -148,86 +191,107 @@ export function drawProfile(
       );
       name(s, tip, mid(q), c, way > 0);
     }
-  const poc = (va.poc + 0.5) * grp - 0.5,
-    stop = pocEnd ? pocEnd(poc) : z;
-  if (o.profPoc && bars) {
-    const c = col('profPoc');
-    seg(
-      g,
-      c,
-      [
-        [ax, mid(va.poc)],
-        [tip, mid(va.poc)],
-      ],
-      o.profPocW,
-    );
-    if (way > 0 && stop > tip)
+  // how it was built: only when every trade counts, otherwise it would show something else than the bars
+  if (at && !some && bars && (o.profDevPoc || o.profDevVa)) {
+    const path = profilePath(from, to, grp, o.profVa / 100),
+      step = (f, c, w) => {
+        const pts = [];
+        path.forEach(([i, v], n) => {
+          const x = at(i),
+            yy = f(v);
+          if (n) pts.push([x, pts[pts.length - 1][1]]);
+          pts.push([x, yy]);
+        });
+        if (pts.length > 1) seg(g, c, pts, w);
+      };
+    if (o.profDevVa) {
+      step(v => y(v.vah), col('profVah'), 1.1);
+      step(v => y(v.val) + rh, col('profVal'), 1.1);
+    }
+    if (o.profDevPoc) step(v => mid(v.poc), col('profPoc'), 1.6);
+  }
+  const drawn = bars ? lines.filter(l => o[l[0]]) : [];
+  for (const [k, , , yy, w, d, , stop] of drawn) {
+    const c = col(k),
+      a = way > 0 ? ax : Math.min(x0, tip);
+    if (k === 'profPoc') {
       seg(
         g,
         c,
         [
-          [tip, mid(va.poc)],
-          [stop, mid(va.poc)],
+          [ax, yy],
+          [tip, yy],
         ],
-        Math.max(1, o.profPocW * 0.6),
-        dash,
+        w,
       );
-    if (way < 0) {
-      if (a < tip)
-        seg(
-          g,
-          c,
-          [
-            [a, mid(va.poc)],
-            [tip, mid(va.poc)],
-          ],
-          Math.max(1, o.profPocW * 0.6),
-          dash,
-        );
-      if (stop > ax)
-        seg(
-          g,
-          c,
-          [
-            [ax, mid(va.poc)],
-            [stop, mid(va.poc)],
-          ],
-          Math.max(1, o.profPocW * 0.6),
-          dash,
-        );
-    }
-  }
-  if (o.profArea && bars)
-    for (const yy of [y(va.vah), y(va.val) + rh]) {
-      g.globalAlpha = 0.8;
-      seg(
+      const thin = Math.max(1, w * 0.6);
+      if (way > 0) {
+        if (stop > tip)
+          styled(
+            g,
+            c,
+            [
+              [tip, yy],
+              [stop, yy],
+            ],
+            thin,
+            d,
+          );
+      } else {
+        if (a < tip)
+          styled(
+            g,
+            c,
+            [
+              [a, yy],
+              [tip, yy],
+            ],
+            thin,
+            d,
+          );
+        if (stop > ax)
+          styled(
+            g,
+            c,
+            [
+              [ax, yy],
+              [stop, yy],
+            ],
+            thin,
+            d,
+          );
+      }
+    } else
+      styled(
         g,
-        col('profValue'),
+        c,
         [
           [a, yy],
-          [z, yy],
+          [stop, yy],
         ],
-        1,
-        dash,
+        w,
+        d,
       );
-      g.globalAlpha = 1;
-    }
+  }
   if (o.profNums && rh >= 11) {
     font(g, Math.min(12, rh - 2));
-    for (const [q, r] of list) {
-      const at = mid(q) + 0.5;
-      if (bars) text(g, short(Math.round(r[0])), ax + way * 4, at, palette.text, way > 0 ? 'left' : 'right');
-      if (back) text(g, signed(Math.round(r[1])), ax - way * 4, at, palette.text, way > 0 ? 'right' : 'left');
-      else if (!bars) text(g, signed(Math.round(r[1])), ax + way * 4, at, palette.text, way > 0 ? 'left' : 'right');
+    const as = o.profNumOf === 'share' ? v => ((Math.abs(v) / total) * 100).toFixed(1) + '%' : null;
+    for (const [q] of list) {
+      const r = real.get(q),
+        at = mid(q) + 0.5,
+        n = d => (as ? (d < 0 ? '−' : '+') + as(d) : signed(Math.round(d)));
+      if (!r) continue;
+      if (bars)
+        text(g, as ? as(r[0]) : short(Math.round(r[0])), ax + way * 4, at, palette.text, way > 0 ? 'left' : 'right');
+      if (back) text(g, n(r[1]), ax - way * 4, at, palette.text, way > 0 ? 'right' : 'left');
+      else if (!bars) text(g, n(r[1]), ax + way * 4, at, palette.text, way > 0 ? 'left' : 'right');
     }
   }
-  if (o.profTag && bars)
-    for (const [s, yy, c, p] of [
-      ['POC', mid(va.poc), col('profPoc'), poc],
-      ['VAH', y(va.vah), col('profValue'), (va.vah + 1) * grp - 1],
-      ['VAL', y(va.val) + rh, col('profValue'), va.val * grp],
-    ])
-      name(`${s} ${fmt(Math.round(p))}`, s === 'POC' ? Math.max(stop, tip) : z, yy, c, true);
+  if (bars)
+    for (const [k, s, , yy, , , p, stop] of lines) {
+      if (o.profTag) name(`${s} ${shownAs(p)}`, stop, yy, col(k), true);
+      if (o.profAxis) putTag({ y: yy, text: shownAs(p), bg: col(k), name: s });
+    }
   if (o.profSum) {
     font(g, 11.5, 600);
     const s = `Volume ${short(Math.round(total))}`,
@@ -251,41 +315,87 @@ export function drawProfile(
     const x = ax - way * (back ? Math.max(4, (Math.abs(r[1]) / most) * del) : 0);
     shape.push([x, y(q) + rh], [x, y(q)]);
   }
-  return shape;
+  return { shape, ...prices };
+}
+
+/* The stretches of bars that get a profile of their own: one, or every day, week or group of bars that is on screen. */
+function profileSpans(from, to) {
+  const b = chart.bars,
+    last = b.length - 1,
+    kind = options.profFrom,
+    day = i => [dayStart(i), i];
+  if (kind === 'screen') return [[from, to]];
+  if (kind === 'day') return [day(to)];
+  if (kind === 'prior') {
+    const a = dayStart(to);
+    return a ? [day(a - 1)] : [];
+  }
+  if (kind === 'last') {
+    let a = dayStart(to);
+    for (let n = 1; n < options.profDays && a; n++) a = dayStart(a - 1);
+    return [[a, to]];
+  }
+  const n = Math.max(2, Math.round(options.profEvery)),
+    same =
+      kind === 'bars'
+        ? (i, j) => Math.floor(i / n) === Math.floor(j / n)
+        : kind === 'weeks'
+          ? (i, j) => weekOf(b[i]) === weekOf(b[j])
+          : (i, j) => b[i].day === b[j].day,
+    out = [];
+  for (let e = to; e >= from && out.length < 80;) {
+    let a = e,
+      z = e;
+    while (a && same(a - 1, e)) a--;
+    while (z < last && same(z + 1, e)) z++;
+    out.push([a, z]);
+    e = a - 1;
+  }
+  return out.reverse();
 }
 
 /* The profile that belongs to the chart itself. */
 export function chartProfile(g, from, to, X, Y, h, pw) {
-  let a = from,
-    b = to;
-  if (options.profFrom !== 'screen') {
-    a = dayStart(to);
-    if (options.profFrom === 'prior') {
-      if (!a) return;
-      b = a - 1;
-      a = dayStart(b);
-    }
-  }
-  const wide = (pw * options.profWidth) / 100,
-    share =
-      options.profLook === 'both' && options.profSide === 'left' ? options.profDelta / (100 + options.profDelta) : 0,
-    del = options.profLook === 'both' ? (share ? wide * share : (wide * options.profDelta) / 100) : 0,
-    vol = share ? wide - del : wide,
-    room = share ? del : 0,
+  const w = chart.z.bars.w,
+    both = options.profLook === 'both',
+    parts = inParts(),
     way = options.profPlace === 'right' ? -1 : 1;
-  const ax =
-      way < 0
-        ? pw - room - 1
-        : options.profPlace === 'start' && options.profFrom !== 'screen'
-          ? Math.max(X(a), room)
-          : room,
-    shape = drawProfile(g, a, b, Y, h, options, {
+  chart.profNow = null;
+  for (const [a, b] of profileSpans(from, to)) {
+    const x1 = X(a),
+      x2 = X(b) + w,
+      wide = Math.min((pw * options.profWidth) / 100, parts ? (x2 - x1) * 0.94 : Infinity),
+      share = both && options.profSide === 'left' ? options.profDelta / (100 + options.profDelta) : 0,
+      del = both ? (share ? wide * share : (wide * options.profDelta) / 100) : 0,
+      vol = share ? wide - del : wide,
+      room = share ? del : 0;
+    const ax = parts
+        ? way < 0
+          ? Math.min(x2, pw) - room - 1
+          : Math.max(x1, 0) + room
+        : way < 0
+          ? pw - room - 1
+          : options.profPlace === 'start' && options.profFrom !== 'screen'
+            ? Math.max(x1, room)
+            : room,
+      own = parts ? x2 : way < 0 ? pw : ax + vol;
+    const end = p => {
+      if (options.profCarry === 'own') return own;
+      if (options.profCarry === 'all') return pw;
+      const m = backAfter(b, p);
+      return m === null ? pw : Math.max(own, X(m) + w / 2);
+    };
+    const r = drawProfile(g, a, b, Y, h, options, {
       ax,
       way,
       vol,
       del,
-      x0: way < 0 ? (options.profExtend ? 0 : ax - vol) : ax,
-      x1: way < 0 ? pw : options.profExtend ? pw : ax + vol,
+      x0: way < 0 ? (parts ? Math.max(0, x1) : options.profCarry === 'own' ? ax - vol : 0) : ax,
+      end,
+      at: i => X(i) + w / 2,
     });
-  if (shape) spot('profile', 2, (x, y) => inside(shape, x, y));
+    if (!r) continue;
+    chart.profNow = r;
+    spot('profile', 2, (x, y) => inside(r.shape, x, y));
+  }
 }

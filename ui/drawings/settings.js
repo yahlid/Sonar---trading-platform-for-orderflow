@@ -15,8 +15,10 @@ import { TOOL } from './tools.js';
 import { runIndicator } from '../indicators/engine.js';
 import { openIndicators, picked } from '../indicators/window.js';
 import { fillCard, openCard } from '../settings/card.js';
+import { hueButton } from '../settings/hue.js';
 import { active, chart, charts, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
+import { seeThrough } from '../theme/theme.js';
 import { inZone, zoneShift } from '../time/zones.js';
 
 /* ---- changing one drawing ---- */
@@ -27,6 +29,35 @@ function setField(d, k, v) {
     if ('text' in s) s.text = TOOL[d.type].def.text || '';
   }
   changed();
+}
+
+/* The color of a drawing for the color window. For its line the thickness and the kind of line come with it. */
+function drawingHue(d, k, label, line, after = () => {}) {
+  const has = q => line && TOOL[d.type].set.includes(q),
+    of = q => ({
+      get: () => d[q],
+      set(v) {
+        setField(d, q, v);
+        after();
+      },
+    }),
+    theme = FIELD[k][2];
+  return {
+    label,
+    clear: theme ? seeThrough(theme) : true,
+    get: () => d[k] || (theme ? palette[theme] : d.color),
+    set(v) {
+      setField(d, k, v);
+      after();
+    },
+    width: has('width') ? of('width') : null,
+    dash: has('dash') ? of('dash') : null,
+    own: () => !!theme && !!d[k],
+    undo() {
+      setField(d, k, '');
+      after();
+    },
+  };
 }
 
 function fieldRow(d, key, after = () => {}) {
@@ -50,18 +81,7 @@ function fieldRow(d, key, after = () => {}) {
       label,
     );
   if (kind === 'color')
-    return make(
-      'label',
-      { className: 'row field' },
-      label,
-      make('input', {
-        type: 'color',
-        value: d[k] || (a ? palette[a] : d.color),
-        oninput(e) {
-          set(e.target.value);
-        },
-      }),
-    );
+    return make('div', { className: 'row field' }, label, hueButton(drawingHue(d, k, label, key === 'color', after)));
   if (kind === 'range')
     return make(
       'label',
@@ -155,12 +175,12 @@ function fieldRow(d, key, after = () => {}) {
                 fill();
               },
             }),
-            make('input', {
-              type: 'color',
-              value: l[1],
-              ariaLabel: `Color of ${l[0]}`,
-              oninput(e) {
-                l[1] = e.target.value;
+            hueButton({
+              label: `Color of ${l[0]}`,
+              clear: true,
+              get: () => l[1],
+              set(v) {
+                l[1] = v;
                 set(d.levels);
               },
             }),
@@ -217,33 +237,55 @@ export function openDrawing(d) {
 
 function drawingRows(d) {
   const t = TOOL[d.type],
-    fields = fieldsOf(d.type),
+    fields = fieldsOf(d.type).filter(k => !(k === 'dash' && !t.plain)),
     show = [],
-    row = k => fieldRow(d, k, () => showMini(active)),
+    plain = k => FIELD[k][1] === 'color' && FIELD[k][2],
+    after = () => showMini(active),
     colors = l =>
       make(
         'div',
         { className: 'paints' },
-        ...l.map(k => {
-          const [label, , key] = FIELD[k];
-          return make(
-            'label',
-            { className: 'swatch' },
-            make('input', {
-              type: 'color',
-              value: d[k] || palette[key],
-              oninput(e) {
-                setField(d, k, e.target.value);
-              },
-            }),
-            label,
-          );
-        }),
+        ...l.map(k => make('div', { className: 'swatch' }, hueButton(drawingHue(d, k, FIELD[k][0])), FIELD[k][0])),
       );
+  /* a line that can be switched off, with its color, thickness and kind behind one square */
+  const row = k => {
+    if (!Array.isArray(k))
+      return (k === 'profCount' && d.profBy !== 'rows') || (k === 'profRow' && d.profBy !== 'ticks')
+        ? null
+        : fieldRow(
+            d,
+            k,
+            k === 'profBy'
+              ? () => {
+                  if (d.profBy === 'ticks' && !d.profRow) d.profRow = 4;
+                  fillCard();
+                }
+              : after,
+          );
+    const [on, name, hue, w, dash] = k,
+      of = q => ({ get: () => d[q], set: v => setField(d, q, v) });
+    return make(
+      'div',
+      { className: 'row field' },
+      make(
+        'label',
+        { className: 'tick' },
+        make('input', {
+          type: 'checkbox',
+          checked: !!d[on],
+          onchange(e) {
+            setField(d, on, e.target.checked);
+          },
+        }),
+        name,
+      ),
+      hueButton({ ...drawingHue(d, hue, name), width: of(w), dash: of(dash) }),
+    );
+  };
   if (t.parts)
     for (const [name, list] of t.parts) {
-      const rows = list.map(k => (FIELD[k][1] === 'color' && FIELD[k][2] ? null : row(k))).filter(Boolean),
-        paints = list.filter(k => FIELD[k][1] === 'color' && FIELD[k][2]);
+      const rows = list.map(k => (!Array.isArray(k) && plain(k) ? null : row(k))).filter(Boolean),
+        paints = list.filter(k => !Array.isArray(k) && plain(k));
       if (paints.length) rows.push(colors(paints));
       show.push(...(name ? [part(d.type, name, ...rows)] : rows));
     }
@@ -350,16 +392,7 @@ export function showMini(c) {
     t = TOOL[d.type],
     box = [],
     set = k => t.set.includes(k),
-    color = (k, label) =>
-      make('input', {
-        type: 'color',
-        value: d[k] || d.color,
-        title: label,
-        ariaLabel: label,
-        oninput(e) {
-          setField(d, k, e.target.value);
-        },
-      });
+    color = (k, label) => hueButton(drawingHue(d, k, label, k === 'color'));
   box.push(
     small('bookmark', 'Templates', e => openPop(e.currentTarget, [title('Templates'), ...templateRows(d, closePop)])),
   );

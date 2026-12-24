@@ -1,7 +1,9 @@
 /* The prices where most was traded. */
 
 import { seek } from '../common/math.js';
+import { barInto } from './bars.js';
 import { market } from './data.js';
+import { keptRows } from './footprint.js';
 import { chart, options } from '../state.js';
 import { shown } from '../time/session.js';
 
@@ -32,23 +34,15 @@ export function valueArea(count, lo, hi, share = 0.7) {
   return { poc, vah, val, total };
 }
 
-/* For every price row: contracts, bought minus sold, and how many of the contracts have a known side. */
 export function profileRows(from, to, grp) {
-  const prof = new Map(),
-    put = (q, v, d, k) => {
-      const r = prof.get(q);
-      r ? ((r[0] += v), (r[1] += d), (r[2] += k)) : prof.set(q, [v, d, k]);
-    };
-  for (let i = from; i <= to; i++) {
-    const b = chart.bars[i];
-    if (b.mins)
-      for (const r of b.mins) {
-        const a = Math.floor(r[3] / grp),
-          z = Math.floor(r[2] / grp),
-          n = z - a + 1;
-        for (let q = a; q <= z; q++) put(q, r[5] / n, (r[6] - r[7]) / n, (r[6] + r[7]) / n);
-      }
-    for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1]);
+  const over = to < chart.bars.length - 1,
+    key = [chart.gen, options.frame, options.hours, market.contract, chart.bars[from].t, chart.bars[to].t, grp].join();
+  if (over && keptRows.has(key)) return keptRows.get(key);
+  const prof = new Map();
+  for (let i = from; i <= to; i++) barInto(prof, chart.bars[i], grp);
+  if (over) {
+    if (keptRows.size > 60) keptRows.clear();
+    keptRows.set(key, prof);
   }
   return prof;
 }
@@ -57,19 +51,19 @@ export function profileRows(from, to, grp) {
    so the result is kept and only what is new is added. Minute history has no single trades and is left out. */
 const largeRows = new Map();
 
-export function largeOnly(from, to, grp, least) {
+export function largeOnly(from, to, grp, least, most) {
   const t = market.trades,
     live = to === chart.bars.length - 1,
     a = seek(t, chart.bars[from].t),
     b = live ? t.length : seek(t, chart.bars[to + 1].t),
-    key = [a, live ? '' : b, grp, least, options.hours, options.combine && options.joinMs].join();
+    key = [a, live ? '' : b, grp, least, most, options.hours, options.combine && options.joinMs].join();
   let r = largeRows.get(key);
   if (!r || r.first !== t[0] || r.at > b) {
     if (largeRows.size > 11) largeRows.clear();
     largeRows.set(key, (r = { first: t[0], at: a, i0: a, sum: 0, rows: new Map() }));
   }
   const close = z => {
-    if (r.sum >= least)
+    if (r.sum >= least && (!most || r.sum <= most))
       for (let k = r.i0; k < z; k++) {
         const [ms, p, n, side] = t[k];
         if (!shown(ms)) continue;

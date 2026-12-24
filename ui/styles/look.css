@@ -1,0 +1,170 @@
+/* The look called Desk. */
+
+.desk {
+  --ui: "Open Sans";
+  --size: 12.5px;
+  --bar: 40px;
+  --foot: 36px;
+  --rail: 36px;
+  --split: 1px;
+  --r: 4px;
+  --on: color-mix(in srgb, var(--buy) 72%, #fff);
+  --onink: #10240f;
+}
+.desk body {
+  background: var(--line);
+}
+.desk :is(.bar, .rail, .head) {
+  background: var(--bg);
+}
+.desk #top button:not(.now) span,
+.desk #frames button:not(.now) {
+  display: none;
+}
+.desk #top button {
+  padding: 0 6px;
+}
+.desk .rail button {
+  width: 26px;
+  height: 26px;
+}
+.desk .rail .icon {
+  width: 18px;
+  height: 18px;
+}
+.desk .rail {
+  gap: 4px;
+}
+.desk #market,
+.desk #frames {
+  gap: 4px;
+}
+.desk :is(#symbol, #frames .now) {
+  background: var(--panel);
+  color: var(--text);
+  padding: 0 8px;
+  min-width: 92px;
+  justify-content: space-between;
+  font-weight: 400;
+  font-size: 1em;
+}
+.desk :is(#tabs, #panels) button {
+  gap: 6px;
+}
+.desk :is(#tabs, #panels) button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--dim);
+  border-radius: 50%;
+}
+.desk :is(#tabs, #panels) button[aria-pressed="true"] {
+  background: none;
+  color: var(--text);
+}
+.desk :is(#tabs, #panels) button[aria-pressed="true"]::before {
+  background: var(--on);
+  border-color: var(--on);
+}
+.desk #panels .icon,
+.desk #tabs button:last-child::before {
+  display: none;
+}
+@media (max-width: 1500px) {
+  .bar {
+    --apart: 8px;
+  }
+}
+@media (max-width: 1050px) {
+  .desk :is(#tabs, #panels) button {
+    padding: 0 5px;
+  }
+  .bar {
+    --apart: 4px;
+  }
+  #depth {
+    max-width: 90px;
+  }
+}
+@media (max-width: 1250px) {
+  #frames .known {
+    display: inline !important;
+  }
+  #frames button:not(.now),
+  #views button span,
+  #acts button span,
+  #next {
+    display: none;
+  }
+}
+.plot {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  background: var(--chart);
+}
+.plot canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+canvas {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+}
+.cell canvas {
+  cursor: crosshair;
+  outline-offset: -2px;
+}
+.cell canvas.drawing {
+  cursor: copy;
+}
+.mini {
+  position: absolute;
+  z-index: 3;
+  top: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 6px 18px #0007;
+  align-items: center;
+}
+.mini:empty {
+  display: none;
+}
+.mini button,
+.mini select {
+  background: none;
+  color: var(--text);
+  height: 28px;
+  padding: 0 6px;
+}
+.mini button:hover,
+.mini select:hover {
+  background: var(--line);
+}
+.mini .icon {
+  width: 18px;
+  height: 18px;
+}
+.mini input[type="color"] {
+  margin: 0 3px;
+  height: 24px;
+  background: none;
+}
+.mini .say {
+  width: 220px;
+  height: 26px;
+  margin: 0 4px;
+}
+.mini input[type="number"] {
+  width: 52px;
+  height: 26px;
+  margin: 0 4px;
+}

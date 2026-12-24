@@ -14,6 +14,13 @@ import { chart, options } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { nowMs } from '../time/zones.js';
 
+/* When the price was back at p after bar i: the number of that bar, or null while it has not been. */
+export function backAfter(i, p) {
+  for (let m = i + 1; m < chart.bars.length; m++)
+    if (chart.bars[m].l <= p + 0.5 && chart.bars[m].h >= p - 0.5) return m;
+  return null;
+}
+
 /* The rows of the table under the bars: name, value, and whether it takes the color of the delta. */
 const statRows = () => {
   const on = b => b.known,
@@ -228,7 +235,7 @@ export function drawPane(g, p, y0, h, from, to, X, w, pw, W) {
 
 /* Points are [x, value, start], where a new start breaks the line. Green above zero, red below. */
 export function cvdPane(g, pts, y0, h, pw, ax, W, ahead, splits = []) {
-  rect(g, palette.bg, 1, 0, y0, W, h);
+  if (options.view === 'flow' || options.backFill === 'solid') rect(g, palette.bg, 1, 0, y0, W, h);
   seg(g, palette.edge, [
     [0, y0 + 0.5],
     [W, y0 + 0.5],

@@ -1,0 +1,186 @@
+/* Colors, type and the plain controls. */
+
+@font-face {
+  font-family: "Open Sans";
+  font-weight: 400;
+  src: url(../fonts/open-sans-400.woff2);
+}
+@font-face {
+  font-family: "Open Sans";
+  font-weight: 600;
+  src: url(../fonts/open-sans-600.woff2);
+}
+@font-face {
+  font-family: "Plex Condensed";
+  font-weight: 400;
+  src: url(../fonts/plex-condensed-400.woff2);
+}
+@font-face {
+  font-family: "Plex Condensed";
+  font-weight: 500;
+  src: url(../fonts/plex-condensed-500.woff2);
+}
+@font-face {
+  font-family: "Plex Condensed";
+  font-weight: 600;
+  src: url(../fonts/plex-condensed-600.woff2);
+}
+:root {
+  --bg: #262b2e;
+  --chart: #151a1d;
+  --panel: #323739;
+  --line: #3d4245;
+  --text: #dbe1e3;
+  --dim: #949a9d;
+  --buy: #2fae70;
+  --sell: #dd4f40;
+  --mark: #c3c9cb;
+  --notice: #dfb648;
+  --news: #dfb648;
+  --ink: #17191c;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    var(--size, 13px)/1.4 var(--ui, "Plex Condensed"),
+    "Segoe UI",
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 0;
+  border-radius: 3px;
+  padding: 4px 9px;
+  height: 26px;
+}
+textarea,
+input[type="checkbox"],
+input[type="range"] {
+  height: auto;
+}
+input,
+textarea,
+select {
+  background: var(--chart);
+}
+button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: var(--line);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed="true"],
+button[aria-pressed="true"]:hover:not(:disabled),
+button[aria-expanded="true"],
+button[aria-expanded="true"]:hover:not(:disabled) {
+  background: var(--chart);
+  color: var(--text);
+}
+:focus-visible {
+  outline: 2px solid var(--mark);
+  outline-offset: -1px;
+}
+input[type="number"] {
+  appearance: textfield;
+  text-align: right;
+}
+input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+input[type="color"] {
+  width: 34px;
+  height: 22px;
+  padding: 2px;
+  cursor: pointer;
+  flex: none;
+}
+input[type="checkbox"] {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0 1px 0 0;
+  flex: none;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+input[type="checkbox"]::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--mark);
+  clip-path: polygon(12% 44%, 0 58%, 38% 94%, 100% 20%, 87% 8%, 37% 67%);
+  transform: scale(0);
+}
+input[type="checkbox"]:checked::before {
+  transform: none;
+}
+input[type="range"] {
+  appearance: none;
+  background: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chart);
+}
+input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--chart);
+}
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 2px;
+  background: var(--mark);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 8px;
+  height: 16px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--mark);
+}
+[aria-invalid="true"] {
+  outline: 1px solid var(--sell);
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}

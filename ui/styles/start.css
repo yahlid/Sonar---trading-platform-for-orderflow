@@ -1,0 +1,131 @@
+/* The start page, and updates. */
+
+#start {
+  overflow: auto;
+  background: var(--chart);
+}
+#start main {
+  display: block;
+  width: min(560px, 92vw);
+  margin: auto;
+  padding: 32px 0;
+  flex: none;
+  overflow: visible;
+}
+#start h1 {
+  font-size: 26px;
+  margin: 0 0 16px;
+}
+.choice {
+  display: grid;
+  gap: 1px;
+  width: 100%;
+  height: auto;
+  padding: 13px 16px;
+  margin-bottom: 6px;
+  text-align: left;
+  white-space: normal;
+  background: var(--bg);
+}
+.choice b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.choice span {
+  color: var(--dim);
+}
+.choice.now b::after {
+  content: " (open now)";
+  font-weight: 400;
+  color: var(--dim);
+}
+#start #say {
+  min-height: 20px;
+  margin: 8px 0;
+}
+#start details {
+  background: var(--bg);
+  border-radius: 3px;
+  padding: 10px 16px;
+}
+#start summary {
+  cursor: pointer;
+}
+#start details p {
+  color: var(--dim);
+}
+#start form label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+#start form input {
+  width: 62%;
+}
+#start .group {
+  margin-top: 10px;
+  gap: 6px;
+}
+#start form button {
+  background: var(--panel);
+}
+#start pre {
+  white-space: pre-wrap;
+  font: inherit;
+  background: var(--chart);
+  padding: 10px 12px;
+  border-radius: 3px;
+  margin: 12px 0 4px;
+}
+#start .quiet {
+  background: none;
+  color: var(--dim);
+  margin-top: 10px;
+  padding-left: 0;
+}
+#start .quiet:hover {
+  color: var(--text);
+}
+#start #version {
+  color: var(--dim);
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+#start #version .quiet {
+  margin: 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#updateButton {
+  background: var(--buy);
+  color: #0d1512;
+  font-weight: 600;
+}
+#pop.update {
+  width: 300px;
+  padding: 10px;
+}
+#pop.update ul {
+  margin: 0 0 8px;
+  padding: 0 9px 0 26px;
+}
+#pop.update li {
+  margin-bottom: 4px;
+}
+#pop.update #updateNow {
+  text-align: center;
+  background: var(--buy);
+  color: #0d1512;
+  font-weight: 600;
+}
+#pop.update #updateNow:disabled {
+  opacity: 0.6;
+}
+#updateSay {
+  color: var(--text) !important;
+}

@@ -172,7 +172,6 @@ export const measured2 = (price, time) => k => {
   k.say(say, x, y, { bg: palette.bg, pad: 8, base: side });
 };
 
-const lines2 = ['color', 'width', 'dash'];
 export const LINE = { width: 2, dash: 0 };
 export const FILL = { alpha: 0.14 };
 export const smooth = p => {

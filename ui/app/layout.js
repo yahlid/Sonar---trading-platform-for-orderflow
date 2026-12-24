@@ -1,5 +1,6 @@
 /* One or more charts next to each other. */
 
+import { makeButtons } from './chart-buttons.js';
 import { pointers } from './mouse.js';
 import { flush, persist } from './saved.js';
 import { resetView, syncBar } from './toolbar.js';
@@ -10,7 +11,7 @@ import { clamp } from '../common/math.js';
 import { item, openPop, rule, title } from '../common/popup.js';
 import { makeFilter } from '../heatmap/size-filter.js';
 import { market } from '../market/data.js';
-import { active, chart, charts, options, redraw, setActive, setCharts, settings, use } from '../state.js';
+import { active, charts, redraw, setActive, setCharts, settings, use } from '../state.js';
 
 function setLayout(k) {
   flush();
@@ -36,11 +37,11 @@ const toggle = (label, get, set) => {
 
 /* ---- one chart cell ---- */
 export function makeCell(c) {
-  const el = (c.el = {}),
-    act = f => e => {
+  const act = f => e => {
       activate(c);
       f(e);
-    };
+    },
+    el = (c.el = { act });
   el.big = button(
     '',
     act(() => enlarge(c)),
@@ -49,21 +50,13 @@ export function makeCell(c) {
   el.big.append(icon('enlarge'));
   el.latest = button('', act(resetView), { className: 'latest', hidden: true, title: 'Back to the latest price' });
   el.latest.append(icon('latest'));
-  el.auto = button(
-    'Auto',
-    act(() => {
-      chart.auto = chart.dirty = true;
-      chart.fitPrice = options.view === 'flow';
-    }),
-    { className: 'auto', hidden: true, title: 'Fit the price scale to the chart again' },
-  );
   el.mini = make('div', { className: 'mini' });
   const cv = (c.s.cv = make('canvas', { tabIndex: 0, ariaLabel: 'Price chart' }));
   el.cell = make(
     'div',
     { className: 'cell' },
     (el.filter = makeFilter(c)),
-    make('div', { className: 'plot' }, cv, el.mini, el.big, el.latest, el.auto),
+    (el.plot = make('div', { className: 'plot' }, cv, el.mini, el.big, el.latest, ...makeButtons(c, act))),
   );
   el.cell.addEventListener('pointerdown', () => activate(c), true);
   new ResizeObserver(() => {

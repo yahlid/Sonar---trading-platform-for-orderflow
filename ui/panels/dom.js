@@ -111,6 +111,15 @@ export function drawLadder() {
   }
 }
 
+export const MARKETS = {
+  NQ: 'E-mini Nasdaq-100',
+  MNQ: 'Micro E-mini Nasdaq-100',
+  ES: 'E-mini S&P 500',
+  MES: 'Micro E-mini S&P 500',
+  CL: 'Crude Oil',
+  GC: 'Gold',
+};
+
 export function setDomMid(value) {
   return (domMid = value);
 }

@@ -2,6 +2,7 @@
 
 import { clamp } from '../common/math.js';
 import { TOOL } from './tools.js';
+import { newProfile } from '../options.js';
 import { COLOUR, palette } from '../theme/palettes.js';
 
 export const HAND = new Set(['cross', 'arrowhead', 'eraser']);
@@ -37,8 +38,9 @@ export const FIELD = {
   back: ['Background', 'check'],
   bands: ['Bands', 'check'],
   money: ['Show the money', 'check'],
-  profPoc: ['POC line', 'check'],
-  profArea: ['Value area lines', 'check'],
+  profPoc: ['POC', 'check'],
+  profVah: ['Value area high', 'check'],
+  profVal: ['Value area low', 'check'],
   profLine: ['Outline', 'check'],
   text: ['Text', 'text'],
   table: ['Rows, with a comma between columns', 'text'],
@@ -78,17 +80,61 @@ export const FIELD = {
   ],
   profDelta: ['Delta width in %', 'range', 5, 200, 5],
   profVa: ['Value area in %', 'number', 10, 99, 1],
-  profRow: ['Ticks per row (0 = auto)', 'number', 0, 1000, 1],
-  profMin: ['Only trades from (contracts)', 'number', 0, 100000, 1],
+  profBy: [
+    'Rows',
+    'choice',
+    [
+      ['auto', 'Automatic'],
+      ['rows', 'Number of rows'],
+      ['ticks', 'Ticks per row'],
+    ],
+  ],
+  profCount: ['Number of rows', 'number', 4, 1000, 1],
+  profRow: ['Ticks per row', 'number', 0, 1000, 1],
+  profMin: ['Trades from (contracts, 0 = all)', 'number', 0, 100000, 1],
+  profMax: ['Trades up to (0 = no limit)', 'number', 0, 100000, 1],
   profAlpha: ['Strength', 'range', 0.1, 1, 0.05],
   profPocW: ['POC thickness', 'range', 1, 8, 1],
   profDash: [
-    'Carried lines',
+    'Carried POC',
     'choice',
     [
       [0, 'Solid'],
       [1, 'Dashed'],
       [2, 'Dotted'],
+    ],
+  ],
+  profVahW: ['Thickness', 'range', 1, 8, 1],
+  profVahD: [
+    'Line',
+    'choice',
+    [
+      [0, 'Solid'],
+      [1, 'Dashed'],
+      [2, 'Dotted'],
+    ],
+  ],
+  profValW: ['Thickness', 'range', 1, 8, 1],
+  profValD: [
+    'Line',
+    'choice',
+    [
+      [0, 'Solid'],
+      [1, 'Dashed'],
+      [2, 'Dotted'],
+    ],
+  ],
+  profAxis: ['Prices on the price scale', 'check'],
+  profDevPoc: ['How the POC moved', 'check'],
+  profDevVa: ['How the value area moved', 'check'],
+  profGap: ['Space between the rows', 'check'],
+  profSoft: ['Smooth the shape', 'range', 0, 8, 1],
+  profNumOf: [
+    'Numbers as',
+    'choice',
+    [
+      ['contracts', 'Contracts'],
+      ['share', '% of all volume'],
     ],
   ],
   profTouch: ['Carry the POC until the price comes back', 'check'],
@@ -103,6 +149,8 @@ export const FIELD = {
   cValue: ['Value area', 'color', 'profValue'],
   cOut: ['Outside it', 'color', 'profOut'],
   cPoc: ['POC', 'color', 'profPoc'],
+  cVah: ['Value area high', 'color', 'profVah'],
+  cVal: ['Value area low', 'color', 'profVal'],
   cBuy: ['Delta, bought', 'color', 'profBuy'],
   cSell: ['Delta, sold', 'color', 'profSell'],
   bandN: ['How many bands', 'number', 1, 3, 1],
@@ -121,6 +169,7 @@ export function plainStyle(type) {
 export function cleanStyle(type, s) {
   const out = plainStyle(type);
   if (!s || typeof s !== 'object') return out;
+  if (type === 'range') s = newProfile(s);
   for (const k of [...fieldsOf(type), ...Object.keys(out)]) {
     const v = s[k],
       f = FIELD[k];

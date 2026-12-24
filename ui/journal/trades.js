@@ -166,6 +166,17 @@ export function travel(t, t2, p2) {
   return { best, worst: -worst };
 }
 
+/* ---- on the charts ---- */
+/* What a trade made: in ticks, points or money. Fees are only taken off once a trade is closed. */
+export const result = (t, n, as, closed) =>
+  as === 'none'
+    ? ''
+    : as === 'ticks'
+      ? inTicks(n)
+      : as === 'points'
+        ? `${n > 0 ? '+' : ''}${(n * t.tick).toFixed(2)} points`
+        : gain(closed ? money(t) : n * (TICK_VALUE[t.root] || 0) * t.n);
+
 export function setBookPick(value) {
   return (bookPick = value);
 }

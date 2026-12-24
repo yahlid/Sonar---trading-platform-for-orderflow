@@ -1,5 +1,6 @@
 /* Small helpers for drawing on a canvas. */
 
+import { styled } from '../chart/candles.js';
 import { offLine } from '../drawings/touch.js';
 import { chart, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
@@ -78,4 +79,18 @@ export const figure = {
     g.lineTo(x - r * 1.2, y);
     g.closePath();
   },
+};
+
+export const upright = (g, xs, h, color, w, d) => {
+  for (const x of xs)
+    styled(
+      g,
+      color,
+      [
+        [Math.round(x) + 0.5, 0],
+        [Math.round(x) + 0.5, h],
+      ],
+      w,
+      d,
+    );
 };

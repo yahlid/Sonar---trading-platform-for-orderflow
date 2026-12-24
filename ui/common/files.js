@@ -5,12 +5,14 @@ import { make } from './dom.js';
 
 export const DESK = 'desktop' in document.documentElement.dataset; // inside the installed program, not in a browser
 
-export const askDesk = (what, body) =>
-  fetch(`/program/${what}`, {
-    method: 'POST',
-    headers: { 'Content-Type': typeof body === 'string' ? 'application/json' : 'application/octet-stream' },
-    body,
-  }).then(async r => {
+/* Asks the program around this page for something. A file goes as it is, anything else as JSON. */
+export const askProgram = (what, body = {}) =>
+  fetch(
+    `/program/${what}`,
+    body instanceof Blob
+      ? { method: 'POST', body }
+      : { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } },
+  ).then(async r => {
     const a = await r.json();
     if (!r.ok) throw Error(a.error);
     return a;
@@ -18,7 +20,7 @@ export const askDesk = (what, body) =>
 
 export function download(name, blob) {
   if (DESK)
-    return askDesk(`save?name=${encodeURIComponent(name)}`, blob).then(
+    return askProgram(`save?name=${encodeURIComponent(name)}`, blob).then(
       a => toast(true, 'Saved', `${a.name}, in your Downloads folder`),
       e => toast(false, 'Not saved', e.message || 'The app is not running.'),
     );

@@ -8,7 +8,7 @@ import { DAY, fullDay, fullStart, nyOffset } from '../time/session.js';
 
 /* ---- key levels ----
    [group, name, price, finished]. A level that can still move, like the high of a night that is not over, is not finished. */
-function dayLevels() {
+export function dayLevels() {
   const key = `${chart.gen}|${chart.last && Math.floor(chart.last[0] / 1000)}|${options.tpoRow}|${options.tpoVa}`;
   if (chart.levelsAt === key) return chart.levelsNow;
   const d = chart.tpo.rth,

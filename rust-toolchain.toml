@@ -1,0 +1,5 @@
+# The version of Rust this is built with, so that a new one never changes the program by itself.
+[toolchain]
+channel = "1.97.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

@@ -6,13 +6,13 @@ import { $, button, make } from '../common/dom.js';
 import { icon, iconButton } from '../common/icons.js';
 import { clamp } from '../common/math.js';
 import { item, openPop, rule, title } from '../common/popup.js';
+import { dropDrawings } from './edit.js';
 import { SIGNS, TOOL_GROUPS } from './groups.js';
 import { mouse, pickDrawing, setTool } from './hand.js';
-import { changed, doneList, redo, undo, undone } from './history.js';
+import { doneList, redo, undo, undone } from './history.js';
 import { drawingList } from './saved.js';
 import { line, small } from './settings.js';
 import { TOOL } from './tools.js';
-import { market } from '../market/data.js';
 import { chart, redraw, settings } from '../state.js';
 
 /* ---- the bar of tools on the left, and the floating bar with your starred tools ---- */
@@ -169,11 +169,7 @@ function binMenu() {
   const n = drawingList().length,
     m = chart.inds.length,
     no = (f, s) => `${f} ${s}${f === 1 ? '' : 's'}`,
-    draws = () => {
-      settings.drawings[market.root] = [];
-      pickDrawing(null);
-      changed();
-    },
+    draws = dropDrawings,
     inds = () => {
       chart.inds = [];
       persist();

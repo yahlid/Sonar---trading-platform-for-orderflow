@@ -7,6 +7,7 @@ import { clamp } from '../common/math.js';
 import { renderJournal } from '../journal/panel.js';
 import { market } from '../market/data.js';
 import { FINE, thin } from '../market/order-book.js';
+import { settings } from '../state.js';
 import { clock, dateText } from '../time/zones.js';
 
 export const playback = {
@@ -172,7 +173,7 @@ export function syncReplay() {
   $('replayPlay').setAttribute('aria-pressed', R.play);
   if (document.activeElement !== $('replayAt') || !R.drag) $('replayAt').value = R.t;
   $('replayClock').textContent =
-    `${dateText(R.t, { weekday: 'short', day: 'numeric', month: 'short' })} ${clock(R.t, true)}.${Math.floor((R.t % 1000) / 100)}`;
+    `${dateText(R.t, { weekday: 'short', day: 'numeric', month: 'short' })} ${clock(R.t, true)}${settings.time.h12 ? '' : '.' + Math.floor((R.t % 1000) / 100)}`;
   market.pace = R.play ? R.speed : 0;
 }
 

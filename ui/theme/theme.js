@@ -2,9 +2,8 @@
 
 import { persist } from '../app/saved.js';
 import { ink, light } from '../common/colors.js';
-import { $ } from '../common/dom.js';
-import { renderLook } from '../settings/colors.js';
-import { charts, redraw, settings } from '../state.js';
+import { renderSettings } from '../settings/window.js';
+import { charts, options, redraw, settings } from '../state.js';
 import { COLOUR, LOOKS, PARTS, THEMES, palette } from './palettes.js';
 
 export const deskTheme = (scale, own) => cleanTheme({ name: 'Desk', main: THEMES.Desk, own, scale });
@@ -25,6 +24,10 @@ export function newDesign(t) {
   return t;
 }
 
+/* Which colors can be made see-through. Backgrounds, the colors of the program itself and colors that are blended with others cannot. */
+export const seeThrough = k =>
+  !/(^|_)(bg2?|heat\d|bid\d|ask\d|dot\w+|volUp|volDown|profValue|profOut)$/.test(k) && !PARTS.App.some(p => p[0] === k);
+
 /* Accept only known keys with real color values, wherever a theme came from. */
 export function cleanTheme(t) {
   const main = { ...THEMES.Tidemark },
@@ -32,8 +35,8 @@ export function cleanTheme(t) {
     keys = Object.values(PARTS)
       .flat()
       .map(p => p[0]);
-  for (const k in main) if (COLOUR.test(t?.main?.[k])) main[k] = t.main[k];
-  for (const k of keys) if (COLOUR.test(t?.own?.[k])) own[k] = t.own[k];
+  for (const k in main) if (COLOUR.test(t?.main?.[k])) main[k] = t.main[k].slice(0, 7);
+  for (const k of keys) if (COLOUR.test(t?.own?.[k])) own[k] = seeThrough(k) ? t.own[k] : t.own[k].slice(0, 7);
   for (const p of ['', 'bk_', 'at_', 'dc_'])
     if (COLOUR.test(t?.own?.[p + 'cvd'])) for (const k of ['cvdUp', 'cvdDown']) own[p + k] ||= t.own[p + 'cvd']; // one color in older versions
   return {
@@ -83,7 +86,19 @@ export function skin(c) {
       v === 'chart' ? '--chart' : '--on' + v,
       pre ? palette[`${pre}_${k}`] : undefined,
     );
+  if (!c.el) return;
+  const o = c.o,
+    plot = c.el.plot.style,
+    fade = o.view !== 'flow' && o.backFill === 'gradient' ? `linear-gradient(${palette.bg}, ${palette.bg2})` : '';
+  if (plot.backgroundImage !== fade) plot.backgroundImage = fade;
+  c.el.cell.classList.toggle('leftScale', o.side === 'left');
 }
+
+/* A color of the theme. The heatmap styles have colors of their own, so there the same thing is another color. */
+export const themeKey = key => {
+  const pre = options.view === 'flow' && LOOKS[options.look].pre;
+  return pre && `${pre}_${key}` in palette ? `${pre}_${key}` : key;
+};
 
 /* ---- appearance ---- */
 /* A new theme keeps the changes made to the heatmap styles, which have colors of their own. */
@@ -95,5 +110,5 @@ export function setTheme(n) {
     : cleanTheme({ name: n, base: n, main: THEMES[n], own: kept, scale: t.scale });
   applyTheme();
   persist();
-  if (!$('look').hidden) renderLook();
+  renderSettings();
 }

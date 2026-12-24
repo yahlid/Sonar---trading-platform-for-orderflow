@@ -1,0 +1,228 @@
+/* The panels beside the charts. */
+
+.gutter {
+  position: absolute;
+  z-index: 3;
+}
+.gutter.v {
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+}
+.gutter.h {
+  left: 0;
+  right: 0;
+  height: 8px;
+  cursor: row-resize;
+}
+.gutter:hover,
+.grip:hover {
+  background: var(--mark);
+  opacity: 0.35;
+}
+section {
+  flex: none;
+  position: relative;
+  background: var(--chart);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+section canvas {
+  flex: 1;
+  height: 0;
+}
+.grip {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.leftSide .grip {
+  left: auto;
+  right: 0;
+}
+.head {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+  height: 32px;
+  flex: none;
+  padding: 0 4px 0 10px;
+  background: var(--bg);
+  cursor: grab;
+  touch-action: none;
+  font-weight: 600;
+}
+.head span {
+  flex: 1;
+}
+.head button {
+  padding: 1px 7px;
+  height: 24px;
+  background: none;
+  color: var(--dim);
+  font-weight: 400;
+  opacity: 0;
+}
+section:hover .head button,
+.head button:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .head button {
+    opacity: 1;
+  }
+}
+.drop {
+  box-shadow: inset 4px 0 var(--mark);
+}
+.drop.after {
+  box-shadow: inset -4px 0 var(--mark);
+}
+#balance {
+  padding: 9px 10px 6px;
+}
+#sides {
+  height: 42px;
+  flex: none;
+}
+.head #depth {
+  height: 24px;
+  padding: 1px 4px;
+  background: var(--bg);
+  color: var(--dim);
+  font-weight: 400;
+}
+section h2 {
+  margin: 0;
+  padding: 4px 8px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+h2.five {
+  padding: 4px 0;
+  font-size: 0.92em;
+  display: grid;
+  grid-template-columns: 17fr 20fr 26fr 20fr 17fr;
+  text-align: center;
+}
+.five :nth-child(-n + 2) {
+  text-align: right;
+  padding-right: 5px;
+}
+.five :nth-child(n + 4) {
+  text-align: left;
+  padding-left: 5px;
+}
+.filter,
+#newsForm {
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.pairs {
+  display: flex;
+}
+.pairs > select {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg);
+}
+.pairs .row {
+  min-height: 0;
+}
+.pairs input {
+  background: var(--bg);
+}
+#eventsFilter input {
+  width: 48px;
+}
+#newsForm input {
+  background: var(--bg);
+}
+#newsNote {
+  margin: 0;
+  padding: 0 10px;
+  color: var(--sell);
+}
+#newsNote:empty {
+  display: none;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.list li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 10px;
+}
+.list .day {
+  color: var(--dim);
+  padding-top: 12px;
+}
+.list time {
+  color: var(--dim);
+}
+.list div {
+  flex: 1;
+  min-width: 0;
+}
+.list b {
+  font-weight: 500;
+}
+.list small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+}
+#newsList .high b {
+  color: var(--news);
+}
+#newsList .past {
+  opacity: 0.6;
+}
+#newsList .next {
+  background: var(--bg);
+}
+#eventsList li:not(.day) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 10px;
+  padding: 5px 10px;
+}
+#eventsList b {
+  font-weight: 600;
+}
+#eventsList .bid b {
+  color: var(--buy);
+}
+#eventsList .ask b {
+  color: var(--sell);
+}
+#eventsList data {
+  font-weight: 600;
+  text-align: right;
+}
+#eventsList span {
+  grid-column: 1;
+}
+#eventsList small {
+  grid-column: 2/4;
+  line-height: 18px;
+}

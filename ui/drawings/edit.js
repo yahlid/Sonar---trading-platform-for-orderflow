@@ -1,9 +1,12 @@
 /* Adding, removing and copying drawings. */
 
+import { toast } from '../alerts/toasts.js';
+import { $, button } from '../common/dom.js';
 import { cleanStyle } from './fields.js';
 import { mouse, pickDrawing } from './hand.js';
 import { changed } from './history.js';
 import { cleanDrawing, drawingList } from './saved.js';
+import { market } from '../market/data.js';
 import { card, closeCard } from '../settings/card.js';
 import { active, chart, redraw, settings } from '../state.js';
 
@@ -15,6 +18,28 @@ export function removeDrawing(d) {
   if (mouse.picked === d) pickDrawing(null);
   if (mouse.over === d) mouse.over = null;
   changed();
+}
+
+/* Takes every drawing off this market. The message has a button that puts them back. */
+export function dropDrawings() {
+  const root = market.root,
+    was = JSON.stringify(drawingList()),
+    n = drawingList().length;
+  if (!n) return;
+  if (card && typeof card.of !== 'string' && card.of.type) closeCard();
+  settings.drawings[root] = [];
+  pickDrawing(null);
+  mouse.over = null;
+  changed();
+  const back = button('Put them back', () => {
+    if (market.root !== root) return toast(false, `Those drawings are on ${root}`, 'Open that market first.');
+    settings.drawings[root] = [...JSON.parse(was).map(cleanDrawing).filter(Boolean), ...drawingList()];
+    changed();
+    back.closest('.toast').remove();
+  });
+  toast(true, `${n} ${n === 1 ? 'drawing' : 'drawings'} removed`);
+  $('toasts').firstChild.append(back);
+  back.className = 'back';
 }
 
 export function addDrawing(type, pts, more) {

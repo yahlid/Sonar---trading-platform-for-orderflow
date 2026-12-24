@@ -11,6 +11,11 @@ import { cleanInds, cleanOptions } from '../options.js';
 import { charts, setSettings, settings } from '../state.js';
 import { cleanStudy } from '../study/measure.js';
 import { cleanTheme, deskTheme, newDesign, newLook } from '../theme/theme.js';
+import { COLOUR } from '../theme/palettes.js';
+import { DATES } from '../time/zones.js';
+
+/* ---- dates and times, the same for the whole program ---- */
+const cleanTime = t => ({ h12: !!t?.h12, day: t?.day !== false, date: Object.hasOwn(DATES, t?.date) ? t.date : 'dMy' });
 
 export function loadState() {
   const raw = store.get('state', null),
@@ -34,6 +39,8 @@ export function loadState() {
     least: Math.max(0, +g.events?.least || 0),
   };
   if (typeof g.zone !== 'string' || (g.zone !== 'local' && !goodZone(g.zone))) g.zone = 'local';
+  g.time = cleanTime(g.time);
+  g.swatches = (Array.isArray(g.swatches) ? g.swatches : []).filter(c => COLOUR.test(c)).slice(-19);
   g.frames = (Array.isArray(g.frames) ? g.frames : []).filter(f => FRAMES.includes(f));
   g.study = cleanStudy(g.study);
   g.limits = cleanLimits(g.limits);

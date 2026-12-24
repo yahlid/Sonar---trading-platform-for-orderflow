@@ -2,7 +2,7 @@
 
 import { toast } from '../alerts/toasts.js';
 import { WIDTHS } from '../app/frame.js';
-import { setEnd } from '../app/mouse.js';
+import { setEnd } from '../app/move-chart.js';
 import { spotAt } from '../common/canvas.js';
 import { clamp } from '../common/math.js';
 import { removeDrawing } from './edit.js';

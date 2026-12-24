@@ -1,0 +1,157 @@
+/* Journal and limits. */
+
+#limits {
+  padding: 8px 10px;
+  border-bottom: 4px solid var(--bg);
+}
+#limits summary {
+  color: var(--text);
+}
+#limits p {
+  margin: 5px 0 4px;
+  color: var(--dim);
+}
+#limits input {
+  background: var(--bg);
+  width: 78px;
+}
+#limits .row {
+  min-height: 28px;
+}
+.warn,
+#limits .warn {
+  color: var(--notice);
+}
+#journalNow {
+  padding: 9px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+#journalNow input {
+  width: 46px;
+  background: var(--bg);
+}
+#journalNow button {
+  flex: 1;
+  background: var(--panel);
+}
+#journalNow button:hover {
+  background: var(--line);
+}
+#journalNow p {
+  flex: 1 1 100%;
+  margin: 0 0 3px;
+}
+#journalNow small {
+  flex: 1 1 100%;
+  color: var(--dim);
+  line-height: 1.35;
+}
+#journalNow small.warn {
+  color: var(--notice);
+}
+#journalTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--dim);
+}
+#journalTop select {
+  background: var(--bg);
+  color: var(--text);
+}
+#journalTop input {
+  background: var(--bg);
+}
+#journalSum {
+  margin: 0;
+  padding: 5px 10px 4px;
+  color: var(--dim);
+}
+.up {
+  color: var(--buy);
+}
+.down {
+  color: var(--sell);
+}
+#journalList li:not(.day) {
+  display: block;
+  padding: 0;
+}
+#journalList .line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0 9px;
+  width: 100%;
+  height: auto;
+  padding: 5px 10px;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+#journalList .line:hover {
+  background: var(--bg);
+}
+#journalList .line[aria-expanded="true"] {
+  background: var(--bg);
+}
+#journalList .line b {
+  font-weight: 600;
+}
+#journalList .line span {
+  grid-column: 2/4;
+  color: var(--dim);
+}
+#journalList .line small {
+  grid-column: 2/4;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#journalList data {
+  font-weight: 600;
+}
+.trade {
+  padding: 2px 10px 10px;
+  background: var(--bg);
+  display: grid;
+  gap: 7px;
+}
+.trade p {
+  margin: 0;
+  color: var(--dim);
+}
+.trade textarea {
+  height: 70px;
+  font: inherit;
+  width: 100%;
+}
+.nums {
+  display: flex;
+  gap: 6px;
+}
+.nums label {
+  flex: 1;
+  min-width: 0;
+  color: var(--dim);
+}
+.nums input {
+  width: 100%;
+  color: var(--text);
+}
+.trade .group {
+  gap: 4px;
+}
+#journalSave {
+  margin: 6px 10px 8px;
+  flex: none;
+  background: none;
+  color: var(--dim);
+}
+#journalSave:hover {
+  background: var(--bg);
+}

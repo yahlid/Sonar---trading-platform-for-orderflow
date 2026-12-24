@@ -1,15 +1,16 @@
 /* The heatmap view. */
 
 import { drawAbsorbed } from '../chart/absorption.js';
+import { styled } from '../chart/candles.js';
 import { crossLabels, crossLines, heldAt } from '../chart/crosshair.js';
 import { drawEvents, placeEvents } from '../chart/order-events.js';
 import { drawLevels, drawNews, newsLine } from '../chart/overlays.js';
 import { cvdPane } from '../chart/panes.js';
-import { AXIS, lastTag, priceAxis } from '../chart/scale.js';
+import { AXIS, priceMarks, priceScale } from '../chart/scale.js';
 import { drawSplits, splitLines } from '../chart/splits.js';
-import { legend, note } from '../chart/status-line.js';
+import { legend, note, watermark } from '../chart/status-line.js';
 import { gridLines } from '../chart/time-axis.js';
-import { clip, fit, font, onPath, rect, seg, spot, text } from '../common/canvas.js';
+import { clip, fit, font, onPath, rect, seg, spot, text, upright } from '../common/canvas.js';
 import { fmt, short } from '../common/format.js';
 import { clamp, seek } from '../common/math.js';
 import { drawDrawings, drawShared } from '../drawings/draw.js';
@@ -27,7 +28,7 @@ import { LENGTHS, bookNow, current } from '../market/order-book.js';
 import { leastOf } from '../options.js';
 import { chart, options } from '../state.js';
 import { palette } from '../theme/palettes.js';
-import { fullDay } from '../time/session.js';
+import { DAY, fullDay, fullStart } from '../time/session.js';
 import { TIME, clock, nowMs } from '../time/zones.js';
 
 export const drawFlow = () => inLook(options.look, flowView);
@@ -37,6 +38,8 @@ function flowView() {
     z = chart.z.flow,
     live = chart.end === null;
   chart.spots = [];
+  chart.tags = [];
+  chart.panes = [];
   rect(g, palette.bg, 1, 0, 0, W, H);
   if (!chart.last) return note(g, 'Waiting for trades…', W, H);
   const band = Math.min(110, H * 0.16),
@@ -139,16 +142,19 @@ function flowView() {
       const m = paintHeat([bookNow()], lo, hi, z.h, options.look);
       g.drawImage(sheet, 0, 0, 1, m.rows, seam, m.y(Y), reach - seam, m.h * z.h);
     }
+    if (options.breaks) {
+      const xs = [];
+      for (let t = fullStart(t0) + DAY; t < t1; t = fullStart(t + DAY / 2) + DAY) xs.push(X(t));
+      upright(g, xs, ph, palette.breaks, options.breaksW, options.breaksD);
+    }
+    watermark(g, pw, ph);
     if (options.flowGrid) {
       if (options.look === 'atas' && z.h >= 7)
         for (let p = lo; p <= hi; p++) rect(g, palette.line, 0.3, 0, Math.round(Y(p - 0.5)), pw, 1);
       else if (options.look === 'mine' || options.look === 'deep') {
-        const keep = options.grid;
-        options.grid = true;
         g.globalAlpha = 0.4;
-        gridLines(g, Y, lo, hi, z.h, pw);
+        gridLines(g, Y, lo, hi, z.h, pw, true);
         g.globalAlpha = 1;
-        options.grid = keep;
       }
       if (options.look === 'bookmap') {
         const every = timeStep(z.w);
@@ -223,6 +229,17 @@ function flowView() {
     };
     drawDrawings(g);
     drawShared(g);
+    let high, low;
+    if (options.hlTag || options.hlLine) {
+      high = -Infinity;
+      low = Infinity;
+      for (let k = seek(chart.trades, t0); k < chart.trades.length && chart.trades[k][0] <= t1; k++) {
+        const p = chart.trades[k][1];
+        if (p > high) high = p;
+        if (p < low) low = p;
+      }
+    }
+    priceMarks(g, Y, pw, ph, high, low);
   });
   if (wideW) waitingColumn(g, side + wideT, wideW, Y, lo, hi, z.h, ph); // the two columns face each other
   if (wideT) tradedColumn(g, side, wideT, t0, Math.min(t1, nowMs()), Y, lo, hi, z.h, ph);
@@ -230,6 +247,8 @@ function flowView() {
   if (volH) spot('best', 6, (x, y) => y >= ph && y < ph + volH);
   if (cvdH) spot('cvd', 6, (x, y) => y >= ph + volH && y < ph + volH + cvdH);
   if (within) spot('best', 5.5, (x, y) => x < pw && y > ph - band * 0.8 && y < ph);
+  if (volH) chart.panes.push({ id: 'best', y: ph, h: volH });
+  if (cvdH) chart.panes.push({ id: 'cvd', y: ph + volH, h: cvdH });
   if (volH) flowPane(g, ph, volH, pw, ax, W, t0, Math.min(t1, nowMs()), X, z.w);
   if (cvdH) {
     const pts = [],
@@ -247,26 +266,11 @@ function flowView() {
     [0, ph + 0.5],
     [W, ph + 0.5],
   ]);
-  priceAxis(g, Y, lo, hi, z.h, ax, ph, Y(chart.last[1]));
+  priceScale(g, Y, lo, hi, z.h, ax, ph, ph);
   const te = timeStep(z.w);
-  font(g, 11);
+  font(g, options.axisNum);
   for (let t = Math.ceil(t0 / te) * te; t < t1; t += te)
     if (X(t) > 30 && X(t) < pw - 25) text(g, clock(t, te < 6e4), X(t), H - TIME / 2, palette.dim, 'center');
-  const ly = Y(chart.last[1]);
-  if (ly > 0 && ly < ph) {
-    if (options.look === 'deep')
-      seg(
-        g,
-        palette.text,
-        [
-          [0, ly],
-          [ax, ly],
-        ],
-        1,
-        [2, 2],
-      );
-    lastTag(g, ax, ly);
-  }
   drawFilter();
   const m = chart.mouse;
   if (m && (m.x < ax || m.x >= ax + AXIS) && m.y < ph) {
@@ -276,20 +280,17 @@ function flowView() {
     const mx = heldAt === null ? m.x : X(heldAt),
       over = mx >= 0 && mx < pw;
     crossLines(g, over ? mx : null, m.y, ax, H - TIME);
-    if (!outer) {
-      g.globalAlpha = 0.75;
-      seg(
+    if (!outer)
+      styled(
         g,
         palette.cross,
         [
           [ax + AXIS, Math.round(m.y) + 0.5],
           [W, Math.round(m.y) + 0.5],
         ],
-        1,
-        [4, 4],
+        options.crossW,
+        options.crossD,
       );
-      g.globalAlpha = 1;
-    }
     crossLabels(g, over ? mx : null, m.y, W, H, ax, p, over ? (heldAt ?? t) : null, true);
     if (m.x >= pw) return legend(g, [], pw);
     const s = t > market.ms ? current() && bookNow() : cols[Math.floor(t / ms) - first],

@@ -5,9 +5,7 @@ import { resetView } from '../app/toolbar.js';
 import { button, make } from './dom.js';
 import { rebuild } from '../market/bars.js';
 import { LEAST, MOST } from '../options.js';
-import { chart, charts, options, redraw, settings } from '../state.js';
-import { LOOKS, palette } from '../theme/palettes.js';
-import { applyTheme, skin } from '../theme/theme.js';
+import { chart, options, redraw } from '../state.js';
 
 /* ---- one setting ---- */
 export const pick = (label, get, set, opts) => {
@@ -63,6 +61,7 @@ export const number = (label, get, set, min, step = 1, max = 1e6) => {
   return make('label', { className: 'row field' }, label, b);
 };
 
+/* One option out of a list. after: what else has to happen, for settings that change more than the picture. */
 export const choice = (label, key, opts, after) =>
   pick(
     label,
@@ -145,27 +144,3 @@ export const seg3 = (label, key, opts) => {
   fill();
   return box;
 };
-
-/* The color of something, right next to its other settings. The heatmap styles have colors of their own. */
-export function paint(...list) {
-  return make(
-    'div',
-    { className: 'paints' },
-    ...list.map(([key, label]) => {
-      const pre = options.view === 'flow' && LOOKS[options.look].pre,
-        own = pre && `${pre}_${key}` in palette ? `${pre}_${key}` : key,
-        b = make('input', {
-          type: 'color',
-          value: palette[own],
-          oninput() {
-            settings.theme.own[own] = b.value;
-            applyTheme();
-            charts.forEach(skin);
-            persist();
-            redraw();
-          },
-        });
-      return make('label', { className: 'swatch' }, b, label);
-    }),
-  );
-}

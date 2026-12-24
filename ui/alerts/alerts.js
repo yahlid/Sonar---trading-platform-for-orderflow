@@ -6,7 +6,7 @@ import { persist } from '../app/saved.js';
 import { tell } from '../chart/order-events.js';
 import { font, rect, seg, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
-import { DESK, askDesk } from '../common/files.js';
+import { DESK, askProgram } from '../common/files.js';
 import { fmt } from '../common/format.js';
 import { median, seek } from '../common/math.js';
 import { absorbed } from '../market/absorption.js';
@@ -14,7 +14,7 @@ import { market } from '../market/data.js';
 import { keyLevels } from '../market/levels.js';
 import { sizeOf } from '../market/order-events.js';
 import { playback } from '../replay/replay.js';
-import { active, chart, charts, redraw, settings, use } from '../state.js';
+import { active, chart, charts, options, redraw, settings, use } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { nowMs } from '../time/zones.js';
 
@@ -98,9 +98,7 @@ export function announce(kind, id, up, head, ...lines) {
     if (A.sound === 'all' || (A.sound === 'price' && (kind === 'price' || kind === 'level' || kind === 'lost')))
       beep(up);
   if (A.desktop && !playback.now && DESK)
-    askDesk('notify', JSON.stringify({ title: `${market.root}: ${head}`, text: lines.join('\n') || ' ' })).catch(
-      () => {},
-    );
+    askProgram('notify', { title: `${market.root}: ${head}`, text: lines.join('\n') || ' ' }).catch(() => {});
   else if (A.desktop && !playback.now && window.Notification?.permission === 'granted')
     new Notification(`${market.root}: ${head}`, { body: lines.join('\n'), tag: key });
   return true;
@@ -231,7 +229,7 @@ export function addPrice(p) {
 
 export function drawPrices(g) {
   const v = chart.geo;
-  if (playback.now) return;
+  if (playback.now || !options.alertLines) return;
   font(g, 11, 600);
   for (const { p } of pricesHere()) {
     const y = Y0(v.Y(p)),

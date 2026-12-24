@@ -6,11 +6,17 @@ import { mouse, pickDrawing, setTool } from '../drawings/hand.js';
 import { clearMeasure, finishDraft } from '../drawings/mouse.js';
 import { TOOL } from '../drawings/tools.js';
 import { card, closeCard } from '../settings/card.js';
+import { closeHue } from '../settings/hue.js';
+import { closeSettings } from '../settings/window.js';
 
 export function setUpAppKeys() {
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (card && $('pop').hidden && !mouse.tool && !mouse.draft) return closeCard();
+    if (closeHue()) return;
+    if ($('pop').hidden && !mouse.tool && !mouse.draft) {
+      if (card) return closeCard();
+      if (!mouse.picked && !mouse.measured && !$('sets').hidden) return closeSettings();
+    }
     closePop(true);
     if (mouse.draft?.d && TOOL[mouse.draft.d.type].n === 0 && mouse.draft.d.pts.length > 2) {
       mouse.draft.d.pts.pop();

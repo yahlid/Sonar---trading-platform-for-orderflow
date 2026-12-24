@@ -1,6 +1,7 @@
 /* Draws the drawings. */
 
 import { drawPrices } from '../alerts/alerts.js';
+import { styled } from '../chart/candles.js';
 import { heldAt } from '../chart/crosshair.js';
 import { font, seg, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
@@ -10,7 +11,7 @@ import { mouse } from './hand.js';
 import { drawingList } from './saved.js';
 import { TOOL } from './tools.js';
 import { drawTrades } from '../journal/draw.js';
-import { chart, settings } from '../state.js';
+import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
 /* ---- the pen ---- */
@@ -187,15 +188,15 @@ export const handles = h =>
 /* The same moment and price, shown on the other charts while you point at one. */
 export function drawShared(g) {
   if (heldAt !== null && !chart.mouse && chart.geo.X)
-    seg(
+    styled(
       g,
       palette.cross,
       [
         [chart.geo.X(heldAt), 0],
         [chart.geo.X(heldAt), chart.geo.ph],
       ],
-      1,
-      [4, 4],
+      options.crossW,
+      options.crossD,
     );
   if (!mouse.hover || !settings.sync || mouse.hover.s === chart) return;
   const v = chart.geo,

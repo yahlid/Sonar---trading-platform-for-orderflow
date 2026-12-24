@@ -1,0 +1,110 @@
+/* Buttons on top of a chart. */
+
+.steer {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: 0 4px 14px #0006;
+  transition: opacity 0.12s;
+}
+.steer button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  color: var(--text);
+}
+.steer button:hover {
+  background: var(--line);
+}
+.steer .icon {
+  width: 17px;
+  height: 17px;
+}
+.panes {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.pane {
+  position: absolute;
+  left: 0;
+  right: 74px;
+}
+.pane .tools {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 5px;
+  background: var(--panel);
+  transition: opacity 0.12s;
+  pointer-events: auto;
+}
+.pane button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  color: var(--dim);
+}
+.pane button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+.pane .icon {
+  width: 15px;
+  height: 15px;
+}
+.auto {
+  position: absolute;
+  z-index: 2;
+  right: 8px;
+  bottom: 1px;
+  height: 22px;
+  width: 58px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--dim);
+}
+[data-show="never"] {
+  display: none;
+}
+[data-show="hover"]:is(.steer, .auto):not(.near, :hover, :focus-within),
+[data-show="hover"] .pane:not(.near, :hover, :focus-within) .tools {
+  opacity: 0;
+  pointer-events: none;
+}
+.leftScale :is(.panes, .steer, .latest, .corner) {
+  margin-left: 0;
+}
+.leftScale .pane {
+  left: 74px;
+  right: 0;
+}
+.leftScale .auto {
+  left: 8px;
+  right: auto;
+}
+.leftScale .latest {
+  right: 12px;
+}
+.leftScale .corner {
+  right: 8px;
+}
+.cell canvas[data-at="plus"] {
+  cursor: pointer;
+}

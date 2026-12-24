@@ -1,0 +1,76 @@
+/* The charts and what lies on them. */
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--split, 4px);
+  position: relative;
+}
+#charts {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--split, 4px);
+  position: relative;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  container-type: inline-size;
+  background: var(--chart);
+  border-radius: var(--sheet, 0);
+  overflow: hidden;
+}
+.cell.active {
+  outline: 1px solid var(--dim);
+  outline-offset: -1px;
+}
+.corner,
+.latest {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+}
+.corner {
+  top: 5px;
+  right: 78px;
+  opacity: 0;
+}
+.cell:hover .corner,
+.corner:focus-visible {
+  opacity: 1;
+}
+.latest {
+  right: 86px;
+  bottom: 34px;
+}
+.corner .icon,
+.latest .icon {
+  width: 16px;
+  height: 16px;
+}
+.cell canvas[data-at="price"] {
+  cursor: ns-resize;
+}
+.cell canvas[data-at="time"] {
+  cursor: ew-resize;
+}
+.cell canvas[data-at="hand"] {
+  cursor: grabbing;
+}
+.cell canvas[data-at="pick"] {
+  cursor: pointer;
+}
+.cell canvas.erasing {
+  cursor: cell;
+}

@@ -1,6 +1,7 @@
 /* The top bar: market, time frame and chart type. */
 
 import { syncTime } from './clock.js';
+import { leftEdge, putLeftEdge } from './move-chart.js';
 import { persist } from './saved.js';
 import { FRAMES, VIEWS } from './workspaces.js';
 import { $, button, make } from '../common/dom.js';
@@ -8,7 +9,7 @@ import { download } from '../common/files.js';
 import { icon, iconButton } from '../common/icons.js';
 import { closePop, item, openPop, title } from '../common/popup.js';
 import { openIndicators } from '../indicators/window.js';
-import { parseFrame, rebuild } from '../market/bars.js';
+import { barAt, parseFrame, rebuild } from '../market/bars.js';
 import { market } from '../market/data.js';
 import { syncCard } from '../settings/card.js';
 import { renderSettings } from '../settings/window.js';
@@ -48,7 +49,7 @@ export function syncBar(c) {
 }
 
 export function resetView() {
-  Object.assign(chart, { off: 8, end: null, ahead: 0, tx: 0, auto: true, refit: true, dirty: true });
+  Object.assign(chart, { off: options.padRight, end: null, ahead: 0, tx: 0, auto: true, refit: true, dirty: true });
 }
 
 function setView(v) {
@@ -58,7 +59,8 @@ function setView(v) {
   resetView();
 }
 function setFrame(text) {
-  const f = parseFrame(text);
+  const f = parseFrame(text),
+    from = options.keepEdge ? leftEdge() : null;
   if (!f) return false;
   chart.frame = f;
   options.frame = f.id;
@@ -66,6 +68,7 @@ function setFrame(text) {
   syncBar(active);
   rebuild();
   resetView();
+  putLeftEdge(from, barAt);
   return true;
 }
 
@@ -122,10 +125,19 @@ export const starButton = (on, f, label) => {
   return b;
 };
 
+/* The background is not part of the drawing, so the picture gets its own. */
+function background(g, height) {
+  if (options.view === 'flow' || options.backFill !== 'gradient') return palette.bg;
+  const fade = g.createLinearGradient(0, 0, 0, height);
+  fade.addColorStop(0, palette.bg);
+  fade.addColorStop(1, palette.bg2);
+  return fade;
+}
+
 export function savePicture() {
   const p = make('canvas', { width: chart.cv.width, height: chart.cv.height }),
     g = p.getContext('2d');
-  g.fillStyle = palette.bg;
+  g.fillStyle = background(g, p.height);
   g.fillRect(0, 0, p.width, p.height);
   g.drawImage(chart.cv, 0, 0);
   p.toBlob(b => download(`${market.root}-${options.view === 'bars' ? options.frame : options.view}.png`, b));

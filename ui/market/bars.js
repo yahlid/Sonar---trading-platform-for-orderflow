@@ -197,3 +197,19 @@ export function momentAt(x) {
     i = Math.max(0, Math.min(n, Math.floor(x)));
   return b[i].t + (x - i) * (timed ? chart.frame.n : Math.max(1, (i < n ? b[i + 1].t : b[i].end) - b[i].t));
 }
+
+/* For every price row: contracts, bought minus sold, and how many of the contracts have a known side. */
+export function barInto(prof, b, grp) {
+  const put = (q, v, d, k) => {
+    const r = prof.get(q);
+    r ? ((r[0] += v), (r[1] += d), (r[2] += k)) : prof.set(q, [v, d, k]);
+  };
+  if (b.mins)
+    for (const r of b.mins) {
+      const a = Math.floor(r[3] / grp),
+        z = Math.floor(r[2] / grp),
+        n = z - a + 1;
+      for (let q = a; q <= z; q++) put(q, r[5] / n, (r[6] - r[7]) / n, (r[6] + r[7]) / n);
+    }
+  for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1]);
+}

@@ -1,0 +1,639 @@
+/* The settings: the small card, the window, and the window that picks a color. */
+
+.switch {
+  width: 30px !important;
+  height: 17px !important;
+  border-radius: 9px !important;
+  background: var(--line) !important;
+  position: relative;
+  display: block !important;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  width: 13px !important;
+  height: 13px !important;
+  top: 2px;
+  left: 2px;
+  border-radius: 50%;
+  background: var(--text) !important;
+  clip-path: none !important;
+  transform: none !important;
+  transition: left 0.12s;
+}
+.switch:checked {
+  background: var(--buy) !important;
+}
+.switch:checked::before {
+  left: 15px;
+  background: #fff !important;
+}
+.switch:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* Windows that float on the chart */
+.float {
+  position: fixed;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  max-height: min(700px, calc(100vh - 56px));
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow:
+    0 18px 50px #000a,
+    0 2px 8px #0006;
+  overflow: hidden;
+}
+.float[hidden] {
+  display: none;
+}
+.float .head {
+  height: 42px;
+  padding: 0 8px 0 14px;
+  gap: 9px;
+  background: none !important;
+  border-bottom: 1px solid var(--line);
+}
+.float .head:active {
+  cursor: grabbing;
+}
+.float .head button {
+  opacity: 1;
+}
+.float .head span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#card {
+  width: 312px;
+  background: color-mix(in srgb, var(--panel) 55%, var(--bg));
+}
+#cardHead {
+  font-size: 14px;
+}
+#cardHead .icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#cardHead > .icon {
+  color: var(--dim);
+}
+#cardHead button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+#cardHead .switch {
+  flex: none;
+}
+#cardBody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#cardBody .inside {
+  padding: 8px 14px 12px;
+}
+#cardFoot {
+  display: flex;
+  border-top: 1px solid var(--line);
+}
+#cardFoot:empty {
+  display: none;
+}
+#cardFoot button {
+  flex: 1;
+  height: 36px;
+  background: none;
+  border-radius: 0;
+  color: var(--dim);
+}
+#cardFoot button:hover {
+  background: var(--line);
+  color: var(--text);
+}
+#cardFoot button + button {
+  border-left: 1px solid var(--line);
+}
+#setsFind,
+#indFind {
+  margin: 10px 10px 8px;
+  height: 30px;
+  flex: none;
+}
+input[type="search"]::-webkit-search-cancel-button {
+  filter: grayscale(1) invert(0.6);
+}
+.float input[type="checkbox"]:not(.switch) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dim) 55%, transparent);
+}
+.float .point input {
+  min-width: 0;
+}
+/* the window with all settings */
+#sets {
+  width: min(730px, calc(100vw - 12px));
+  height: min(640px, calc(100vh - 56px));
+}
+#sets .head {
+  height: 48px;
+  padding: 0 10px 0 18px;
+  font-size: 15px;
+}
+#setsClose {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+#setsClose .icon {
+  width: 18px;
+  height: 18px;
+}
+#sets .two {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 226px minmax(0, 1fr);
+}
+#sets .left {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+}
+#setsList {
+  flex: 1;
+  overflow: auto;
+  padding: 0 8px 12px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#setsList h3 {
+  margin: 14px 10px 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.topic {
+  display: flex;
+  align-items: center;
+  padding-right: 10px;
+  border-radius: 5px;
+}
+.topic:hover {
+  background: color-mix(in srgb, var(--panel) 50%, transparent);
+}
+.topic.open {
+  background: var(--panel);
+}
+.topic .name {
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 10px;
+  background: none !important;
+  text-align: left;
+}
+.topic .name .icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--dim);
+}
+.topic .name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topic.open .name {
+  font-weight: 600;
+}
+.topic.open .icon {
+  color: var(--text);
+}
+.topic .switch {
+  flex: none;
+  width: 26px !important;
+  height: 15px !important;
+}
+.topic .switch::before {
+  width: 11px !important;
+  height: 11px !important;
+}
+.topic .switch:checked::before {
+  left: 13px;
+}
+#setsBody {
+  overflow: auto;
+  padding: 4px 20px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#setsBody > small {
+  display: block;
+  padding: 14px 0;
+  color: var(--dim);
+}
+#setsBody .from {
+  display: block;
+  margin: 14px 0 2px;
+  padding: 0;
+  background: none;
+  font-weight: 600;
+}
+#setsBody .from:hover {
+  text-decoration: underline;
+}
+#setsFoot {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 54px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+}
+#setsFoot i {
+  flex: 1;
+}
+#setsFoot button {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 5px;
+  background: var(--panel);
+}
+#setsFoot button:hover {
+  background: var(--line);
+}
+#setsFoot #setsOk {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  #sets .two {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+  #setsFind,
+  #setsList h3,
+  .topic .name span,
+  .topic .switch {
+    display: none;
+  }
+}
+/* one page of settings */
+.inside {
+  padding: 2px 0 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+#cardBody .inside {
+  padding: 8px 14px 12px;
+}
+.inside h4 {
+  margin: 16px 0 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.inside > h4:first-child {
+  margin-top: 8px;
+}
+.inside p {
+  margin: 6px 0;
+  color: var(--dim);
+  max-width: 62ch;
+}
+.inside .field {
+  min-height: 34px;
+  color: var(--text);
+}
+.inside .field > .row {
+  flex: 1;
+  min-height: 0;
+}
+.inside .ctl {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex: none;
+}
+.deeper {
+  padding-left: 24px;
+}
+.inside :is(input:not([type="checkbox"], [type="range"]), select) {
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+}
+.inside select {
+  width: 200px;
+  text-overflow: ellipsis;
+}
+.inside select option {
+  background: var(--panel);
+}
+.inside input[type="number"] {
+  width: 84px;
+}
+.inside :is(select, input:not([type="range"])):hover:not(:disabled) {
+  border-color: var(--dim);
+}
+.inside input:disabled {
+  opacity: 0.45;
+}
+.inside .field input[type="range"] {
+  width: 200px;
+}
+.inside .ctl input[type="number"] {
+  width: 72px;
+}
+.inside input[type="range"]::-webkit-slider-runnable-track {
+  background: var(--line);
+}
+.inside > button,
+.inside .pair button,
+.inside .name button,
+.inside .group button {
+  height: 30px;
+  border-radius: 5px;
+  background: var(--panel);
+}
+.inside :is(.group, .pair) {
+  gap: 6px;
+}
+.inside > button {
+  justify-self: start;
+}
+.inside form.name {
+  height: auto;
+  padding: 4px 0;
+  display: flex;
+}
+#cardBody .inside select {
+  width: 150px;
+}
+#cardBody .inside .field input[type="range"] {
+  width: 120px;
+}
+#cardBody .ctl {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+}
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--chart);
+  margin: 4px 0;
+}
+.seg button {
+  flex: 1 1 auto;
+  height: 27px;
+  padding: 0 6px;
+  background: none;
+  color: var(--dim);
+  border-radius: 4px;
+}
+.seg button[aria-pressed="true"],
+.seg button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--line);
+  color: var(--text);
+}
+.seg.small {
+  margin: 0;
+  padding: 2px;
+}
+.seg.small button {
+  height: 24px;
+  padding: 0 9px;
+}
+.paints {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+  gap: 4px 14px;
+  padding: 4px 0;
+}
+#cardBody .paints {
+  grid-template-columns: 1fr 1fr;
+}
+.swatch {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-height: 32px;
+}
+/* a color, and the window that picks one */
+.hue {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 30px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+}
+.hue:hover:not(:disabled) {
+  background: transparent;
+  border-color: var(--dim);
+}
+.hue[aria-expanded="true"] {
+  border-color: var(--text);
+  background: transparent !important;
+}
+.hue i,
+#hue .cell {
+  background-size: 8px 8px;
+}
+.hue i {
+  width: 22px;
+  height: 22px;
+  border-radius: 3px;
+  background:
+    linear-gradient(var(--c), var(--c)),
+    repeating-conic-gradient(#666 0 25%, #999 0 50%) 0 0/8px 8px;
+}
+.hue.line b {
+  width: 28px;
+  margin-right: 5px;
+}
+#hue {
+  z-index: 22;
+  width: 262px;
+  padding: 11px;
+  gap: 0;
+  display: block;
+}
+#hue[hidden] {
+  display: none;
+}
+#hue hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 10px 0;
+}
+#hue small {
+  display: block;
+  margin: 12px 0 5px;
+  color: var(--dim);
+}
+#hue .grid10 {
+  display: grid;
+  grid-template-columns: repeat(10, 20px);
+  gap: 4px;
+}
+#hue .cell {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+}
+#hue .cell:hover {
+  outline: 2px solid var(--dim);
+  outline-offset: 0;
+}
+#hue .cell[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+#hue .add {
+  display: grid;
+  place-items: center;
+  background: none;
+  box-shadow: none;
+}
+#hue .add .icon {
+  width: 16px;
+  height: 16px;
+}
+#hue .clear {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+#hue .clear input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+#hue .clear input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background:
+    linear-gradient(to right, transparent, var(--hue)),
+    repeating-conic-gradient(#555 0 25%, #888 0 50%) 0 0/8px 8px;
+}
+#hue .clear input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #0008;
+}
+#hue .clear label {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+#hue .clear input[type="number"] {
+  width: 46px;
+  padding: 2px 5px;
+  appearance: textfield;
+}
+#hue .kinds {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  overflow: hidden;
+}
+#hue .kinds button {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 30px;
+  border-radius: 0;
+  background: none;
+}
+#hue .kinds button + button {
+  border-left: 1px solid var(--line);
+}
+#hue .kinds i {
+  width: 26px;
+}
+#hue .kinds button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+#hue .wide {
+  width: 100%;
+  margin-top: 12px;
+}
+#hue .field2 {
+  position: relative;
+  height: 150px;
+  border-radius: 4px;
+  cursor: crosshair;
+  touch-action: none;
+}
+#hue .field2 i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #0009;
+}
+#hue .rainbow {
+  width: 100%;
+  margin: 12px 0 10px;
+  padding: 0;
+}
+#hue .rainbow::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, red, #ff0, #0f0, #0ff, #00f, #f0f, red);
+}
+#hue .rainbow::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px #0008;
+}
+#hue .rainbow ~ input {
+  width: 100%;
+}
+#hue .two {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+#hue .two button {
+  flex: 1;
+}
+#hue .main {
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}

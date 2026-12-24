@@ -8,7 +8,7 @@ import { seek } from '../common/math.js';
 import { autoSpan } from './slices.js';
 import { bigSize } from '../market/big-trades.js';
 import { leastOf } from '../options.js';
-import { chart, options } from '../state.js';
+import { chart, options, settings } from '../state.js';
 import { LOOKS, palette } from '../theme/palettes.js';
 
 export function bubbles(t0, t1, pxSec, rowPx) {
@@ -169,10 +169,13 @@ export function inLook(look, f) {
     keep[k] = palette[k];
     palette[k] = palette[`${l.pre}_${k}`];
   }
-  keep.cross = palette.cross;
-  keep.edge = palette.edge;
-  palette.cross = palette.dim;
-  palette.edge = mix(palette.bg, palette.text, 0.2);
+  const own = settings.theme.own,
+    on = { cross: 0.55, scaleLine: 0.16, water: 0.09, edge: 0.2, priceLine: 0.6, prevClose: 0.7, gridV: 0.12, line: 0 };
+  delete on.line;
+  for (const k in on) {
+    keep[k] = palette[k];
+    palette[k] = own[k] && k !== 'edge' ? own[k] : mix(palette.bg, palette.text, on[k]);
+  }
   try {
     f();
   } finally {

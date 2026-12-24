@@ -51,7 +51,7 @@ pub fn flat(book: &SignedBook) -> Vec<i32> {
 }
 
 pub fn pairs(flat: &[i32]) -> impl Iterator<Item = (Price, i32)> + '_ {
-    flat.chunks_exact(2).map(|x| (x[0], x[1]))
+    flat.as_chunks::<2>().0.iter().map(|x| (x[0], x[1]))
 }
 
 impl BookHistory {

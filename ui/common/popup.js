@@ -1,6 +1,7 @@
 /* Small menus that open next to a button or the mouse. */
 
 import { $, button, make } from './dom.js';
+import { dragBy } from './floating.js';
 import { clamp } from './math.js';
 
 /* ---- pop-up menus ---- */
@@ -14,6 +15,13 @@ export function closePop(refocus) {
   popFrom = null;
 }
 
+/* The top of a menu, to drag it out of the way. */
+function holdOf(p) {
+  const hold = make('div', { className: 'hold', title: 'Drag to move' });
+  dragBy(hold, p);
+  return hold;
+}
+
 export function openPop(from, content, cls = 'menu') {
   if (popFrom === from && from.nodeType) return closePop();
   closePop();
@@ -21,6 +29,7 @@ export function openPop(from, content, cls = 'menu') {
   const p = $('pop');
   p.className = cls;
   p.replaceChildren(...content);
+  if (/\bkeys\b/.test(cls)) p.prepend(holdOf(p));
   p.hidden = false;
   const r = from.nodeType ? from.getBoundingClientRect() : { left: from.x, bottom: from.y - 4 },
     w = p.offsetWidth,

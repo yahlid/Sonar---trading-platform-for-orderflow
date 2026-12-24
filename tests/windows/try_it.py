@@ -150,7 +150,7 @@ def first(page):
     say(page.is_visible("#pop") and "line at" in page.inner_text("#pop") and "Settings" in page.inner_text("#pop"), "right-click opens the chart menu")
     page.click("#pop button:has-text('Settings')")
     page.click(".topic .name:has-text('Bubbles')")
-    say(page.is_visible(".topic.open .inside"), "a topic of the settings opens")
+    say(page.is_visible("#setsBody .inside"), "a topic of the settings opens")
     page.click("#setsClose")
     w = ask(page, "s.chart.z.flow.w")
     page.mouse.move(box["x"] + 200, box["y"] + 200)

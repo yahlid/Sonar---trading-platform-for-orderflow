@@ -100,3 +100,6 @@ export function settle() {
     }
   }
 }
+
+/* A stretch that is over never changes, so its rows are kept. */
+export const keptRows = new Map();

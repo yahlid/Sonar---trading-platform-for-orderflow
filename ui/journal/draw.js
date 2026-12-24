@@ -3,18 +3,18 @@
 import { font, rect, seg, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { clamp } from '../common/math.js';
-import { inTicks, kindNow, openTrade, ticksOf, trades } from './trades.js';
+import { kindNow, openTrade, result, ticksOf, trades } from './trades.js';
 import { market } from '../market/data.js';
 import { playback } from '../replay/replay.js';
-import { chart, settings } from '../state.js';
+import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { nowMs } from '../time/zones.js';
 
-/* ---- on the charts ---- */
 export function drawTrades(g) {
   const v = chart.geo,
-    now = nowMs();
-  if (!settings.book.show || !trades.length) return;
+    now = nowMs(),
+    start = t => (options.exWide || !v.X ? 0 : Math.max(0, v.X(t.t1)));
+  if (!settings.book.show || !options.exMarks || !trades.length) return;
   for (const t of trades) {
     if (
       t.contract !== market.contract ||
@@ -31,7 +31,7 @@ export function drawTrades(g) {
         g,
         palette.text,
         [
-          [v.X ? Math.max(0, v.X(t.t1)) : 0, y1],
+          [start(t), y1],
           [v.pw, y1],
         ],
         1,
@@ -39,8 +39,9 @@ export function drawTrades(g) {
       );
       font(g, 11, 600);
       const say = (s, y, c) => {
+        if (!options.exLabels) return;
         const w = g.measureText(s).width + 10,
-          x = v.pw - w - 4;
+          x = options.exSide === 'left' ? 4 : v.pw - w - 4;
         rect(g, c, 1, x, y - 8, w, 16);
         text(g, s, x + 5, y + 0.5, ink(c));
       };
@@ -50,7 +51,7 @@ export function drawTrades(g) {
           g,
           palette.tagDown,
           [
-            [v.X ? Math.max(0, v.X(t.t1)) : 0, ys],
+            [start(t), ys],
             [v.pw, ys],
           ],
           1.2,
@@ -58,7 +59,10 @@ export function drawTrades(g) {
         );
         if (ys > 8 && ys < v.ph - 8) say('Your stop', ys, palette.tagDown);
       }
-      if (y1 > 8 && y1 < v.ph - 8) say(`${t.side > 0 ? 'Long' : 'Short'} ${t.n}`, y1, col);
+      if (y1 > 8 && y1 < v.ph - 8) {
+        const won = result(t, (chart.last[1] - t.p1) * t.side, options.openPl);
+        say(`${t.side > 0 ? 'Long' : 'Short'} ${t.n}${won ? '  ' + won : ''}`, y1, col);
+      }
     }
     if (!v.X) continue;
     const x1 = v.X(t.t1),
@@ -108,9 +112,10 @@ export function drawTrades(g) {
     }); // the tip is at your price
     if (done) {
       shape(x2, y2, palette.bg, (x, y) => g.rect(x - 4.5, y - 4.5, 9, 9));
+      if (!options.exLabels || options.donePl === 'none') continue;
       font(g, 12, 700);
       const n = ticksOf(t),
-        s = inTicks(n),
+        s = result(t, n, options.donePl, true),
         w = g.measureText(s).width + 8,
         x = clamp(x2 + 9, 2, v.pw - w - 2);
       rect(g, palette.bg, 0.85, x, y2 - 9, w, 18);

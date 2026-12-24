@@ -1,6 +1,6 @@
 /* The colors that come with the app. */
 
-import { mix } from '../common/colors.js';
+import { light, mix } from '../common/colors.js';
 
 export const THEMES = {
   Desk: {
@@ -327,13 +327,27 @@ export const PARTS = {
   ],
   Chart: [
     ['bg', 'Chart background', q => q.bg],
-    ['line', 'Grid lines', q => mix(q.bg, q.text, 0.09)],
+    [
+      'bg2',
+      'Background, bottom of the gradient',
+      q => mix(q.bg, light(q.bg) ? '#8a8a8a' : '#000000', light(q.bg) ? 0.25 : 0.55),
+    ],
+    ['line', 'Horizontal grid lines', q => mix(q.bg, q.text, 0.09)],
+    ['gridV', 'Vertical grid lines', q => mix(q.bg, q.text, 0.09)],
+    ['breaks', 'Session breaks', q => mix(q.bg, q.cool, 0.6)],
+    ['water', 'Watermark', q => mix(q.bg, q.text, 0.07)],
+    ['scaleLine', 'Lines of the scales', q => mix(q.bg, q.text, 0.13)],
     ['text', 'Chart text', q => q.text],
     ['dim', 'Price and time scale', q => mix(q.bg, q.text, 0.62)],
-    ['cross', 'Crosshair', q => mix(q.bg, q.text, 0.62)],
+    ['cross', 'Crosshair', q => mix(q.bg, q.text, 0.5)],
     ['crossTag', 'Crosshair labels', q => mix(q.bg, q.text, 0.78)],
     ['tagUp', 'Last price, bought', q => q.buy],
     ['tagDown', 'Last price, sold', q => q.sell],
+    ['priceLine', 'Last price line', q => mix(q.bg, q.text, 0.62)],
+    ['prevClose', 'Previous day close', q => mix(q.bg, q.text, 0.7)],
+    ['highLow', 'High and low', q => q.cool],
+    ['bidLine', 'Bid', q => q.buy],
+    ['askLine', 'Ask', q => q.sell],
     ['draw', 'New drawings', q => q.cool],
   ],
   Candles: [
@@ -370,6 +384,8 @@ export const PARTS = {
     ['profValue', 'Profile, value area', q => mix(q.sell, q.mark, 0.45)],
     ['profOut', 'Profile, outside value', q => mix(q.bg, q.text, 0.4)],
     ['profPoc', 'Profile, busiest price', q => q.extra],
+    ['profVah', 'Profile, value area high', () => palette.profValue],
+    ['profVal', 'Profile, value area low', () => palette.profValue],
     ['vwap', 'VWAP and bands', q => q.extra],
     ['levels', 'Key levels', q => q.cool],
     ['singles', 'Open single prints', q => q.mark],
@@ -466,5 +482,26 @@ for (const l of Object.values(LOOKS))
     ];
   }
 
-export const COLOUR = /^#[0-9a-f]{6}$/i;
+export const COLOUR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 export const palette = {};
+const BRIGHT = [
+  '#f0374c',
+  '#ff9517',
+  '#ffe43c',
+  '#46b154',
+  '#12997f',
+  '#12bdd4',
+  '#2e68fb',
+  '#6b3fb8',
+  '#9a2cb0',
+  '#e8276a',
+];
+
+const GREYS = Array.from({ length: 10 }, (_, i) => mix('#ffffff', '#000000', i / 9));
+
+export const PALETTE = [
+  GREYS,
+  BRIGHT,
+  ...[0.78, 0.6, 0.4, 0.2].map(k => BRIGHT.map(c => mix(c, '#ffffff', k))),
+  ...[0.24, 0.48].map(k => BRIGHT.map(c => mix(c, '#000000', k))),
+];

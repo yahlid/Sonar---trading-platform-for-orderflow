@@ -1,0 +1,292 @@
+/* The right-click menu, indicators, the table and other large windows. */
+
+#pop .hold {
+  display: grid;
+  place-items: center;
+  height: 14px;
+  margin: -6px 0 2px;
+  cursor: grab;
+  color: var(--dim);
+  touch-action: none;
+}
+#pop .hold:active {
+  cursor: grabbing;
+}
+#pop .hold::before {
+  content: "";
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+#pop.menu.keys {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow:
+    0 18px 50px #000a,
+    0 2px 8px #0006;
+}
+#soundButton.off {
+  color: var(--notice) !important;
+}
+.toast .back {
+  position: static;
+  width: auto;
+  height: 26px;
+  font-size: inherit;
+  justify-self: start;
+  margin-top: 6px;
+  padding: 0 10px;
+  background: var(--line);
+  color: var(--text);
+}
+.toast .back::before {
+  content: none;
+}
+#indicators {
+  height: min(700px, 88vh);
+}
+#indicators .cols {
+  height: calc(100% - 54px);
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+#indicators .side {
+  overflow: auto;
+  padding: 0 0 16px;
+  gap: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+#indicators .side > :is(h2, p, button) {
+  margin: 0 14px;
+}
+#indicators .side h2 {
+  padding: 14px 0 5px;
+  color: var(--dim);
+  font-weight: 400;
+}
+#indicators #blank {
+  margin-top: 8px;
+}
+#indicators .side ul {
+  gap: 0 !important;
+}
+#indicators .side li {
+  gap: 4px;
+  padding-right: 14px;
+}
+#indicators .side .pick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 32px;
+  background: none;
+  border-radius: 0;
+  padding: 0 6px 0 14px;
+}
+#indicators .side li:hover {
+  background: var(--panel);
+}
+#indicators .side li:has([aria-pressed="true"]) {
+  background: var(--panel);
+}
+#indicators .side .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--dim);
+}
+#indicators .side li > button:not(.pick) {
+  background: none;
+  padding: 0 5px;
+}
+.away .pick {
+  color: var(--dim);
+}
+#presetList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#presetList li {
+  display: flex;
+  align-items: center;
+}
+#builtBox {
+  overflow: auto;
+  padding: 4px 24px 20px;
+  max-width: 430px;
+  align-self: start;
+  display: grid;
+  gap: 4px;
+}
+#builtBox h2 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+#builtBox p {
+  margin: 0 0 8px;
+}
+#editor {
+  overflow: auto;
+}
+#table {
+  width: min(760px, 94vw);
+}
+#tableBody {
+  overflow: auto;
+  max-height: 70vh;
+  padding: 0 16px 16px;
+  font-variant-numeric: tabular-nums;
+}
+#tableBody table {
+  width: 100%;
+  border-collapse: collapse;
+}
+#tableBody th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  font-weight: 400;
+  color: var(--dim);
+  text-align: right;
+  padding: 6px 8px;
+}
+#tableBody td {
+  text-align: right;
+  padding: 4px 8px;
+  border-top: 1px solid var(--line);
+}
+#tableBody :is(th, td):first-child {
+  text-align: left;
+}
+dialog {
+  width: min(920px, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  background: var(--bg);
+  color: inherit;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 20px 60px #000a;
+}
+dialog::backdrop {
+  background: #0009;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+}
+h1 {
+  font-size: 16px;
+  margin: 0;
+}
+.cols {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+}
+.side {
+  padding: 0 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#builtList,
+#indList {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+#builtList li,
+#indList li {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.pick {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.side h2 {
+  margin: 0;
+  padding: 10px 0 0;
+  font-size: 13px;
+}
+.pick.bad {
+  color: var(--sell);
+}
+#indEmpty {
+  color: var(--dim);
+  margin: 4px 0;
+}
+#builtBox {
+  padding: 2px 16px 16px;
+}
+#builtBox fieldset {
+  width: 300px;
+  max-width: 100%;
+}
+#builtBox p {
+  color: var(--dim);
+  max-width: 56ch;
+}
+#editor {
+  padding: 2px 16px 16px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+#indInputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--dim);
+}
+#indInputs input {
+  width: 74px;
+  color: var(--text);
+}
+textarea {
+  height: 260px;
+  resize: vertical;
+  font:
+    13px/1.5 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  tab-size: 2;
+}
+.run {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+#indError {
+  color: var(--sell);
+}
+summary {
+  cursor: pointer;
+  color: var(--dim);
+}
+dt {
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+}
+dd {
+  margin: 0 0 7px;
+  color: var(--dim);
+}
+@media (max-width: 700px) {
+  .cols {
+    grid-template-columns: 1fr;
+  }
+}

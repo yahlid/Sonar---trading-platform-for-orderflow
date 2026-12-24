@@ -6,13 +6,13 @@ import { drawFoot } from './footprint.js';
 import { drawBigs, drawLevels, drawMarks, drawNews, drawVwap, newsLine, plotSeries } from './overlays.js';
 import { drawPane } from './panes.js';
 import { chartProfile } from './profile.js';
-import { AXIS, lastTag, priceAxis, tag } from './scale.js';
+import { AXIS, fitPrices, priceMarks, priceScale } from './scale.js';
 import { drawSplits } from './splits.js';
-import { barLegend, note } from './status-line.js';
-import { gridLines } from './time-axis.js';
-import { boxed, clip, fit, font, rect, seg, spot, text } from '../common/canvas.js';
+import { barLegend, indicatorTags, note, watermark } from './status-line.js';
+import { gridLines, timeLeft, timeLine, timeMarks } from './time-axis.js';
+import { boxed, clip, fit, font, rect, seg, spot, text, upright } from '../common/canvas.js';
 import { tint } from '../common/colors.js';
-import { clamp, nice, two } from '../common/math.js';
+import { clamp, nice } from '../common/math.js';
 import { drawDrawings, drawShared } from '../drawings/draw.js';
 import { heatBehindBars } from '../heatmap/paint.js';
 import { barAt, momentAt } from '../market/bars.js';
@@ -23,7 +23,7 @@ import { openSingles, tpoGroup } from '../market/tpo.js';
 import { chart, options } from '../state.js';
 import { palette } from '../theme/palettes.js';
 import { shown } from '../time/session.js';
-import { TIME, clock, dayName, nowMs } from '../time/zones.js';
+import { TIME, nowMs } from '../time/zones.js';
 
 /* ---- chart: candles that open into a footprint ---- */
 export function drawBars() {
@@ -31,16 +31,12 @@ export function drawBars() {
     z = chart.z.bars,
     bars = chart.bars;
   chart.spots = [];
+  chart.tags = [];
+  chart.panes = [];
   if (!bars.length) return note(g, 'Waiting for trades…', W, H);
   settle();
   const below = chart.inds.filter(x => x.on && x.out && x.out.pane === 'below');
-  const panes = [
-    options.volume && 'volume',
-    options.delta && 'delta',
-    options.cvd && 'cvd',
-    options.stats && 'stats',
-    ...below,
-  ].filter(Boolean);
+  const panes = [...options.paneOrder.split(',').filter(k => options[k]), ...below];
   const sizes = panes.map(
       p =>
         ({ volume: options.volSize, delta: options.deltaSize, cvd: options.cvdSize, stats: options.statSize })[p] || 1,
@@ -54,23 +50,20 @@ export function drawBars() {
   if (chart.refit) {
     chart.refit = false;
     z.w = 11;
-    chart.off = 8;
+    chart.off = options.padRight;
   }
   chart.off = clamp(chart.off, 2 - lastI, Math.max(0, pw / z.w - 2));
   const X = i => pw - (lastI - i + 1 + chart.off) * z.w;
   const from = clamp(Math.floor(lastI + 1 + chart.off - pw / z.w), 0, lastI),
     to = clamp(Math.ceil(lastI + chart.off), from, lastI);
-  if (chart.auto || chart.mid === null) {
-    // the price scale fits the bars on screen, until you move it yourself
-    let a = Infinity,
-      b = -Infinity;
-    for (let i = from; i <= to; i++) {
-      a = Math.min(a, bars[i].l);
-      b = Math.max(b, bars[i].h);
-    }
-    z.h = clamp((ph * 0.84) / (b - a + 1), 0.002, 40);
-    chart.mid = (a + b) / 2;
+  let low = Infinity,
+    high = -Infinity;
+  for (let i = from; i <= to; i++) {
+    low = Math.min(low, bars[i].l);
+    high = Math.max(high, bars[i].h);
   }
+  if (options.lockRatio) z.h = clamp((chart.tick * z.w) / options.ratioN, 0.002, 60);
+  if (chart.auto || chart.mid === null) fitPrices(z, low, high, ph); // the price scale fits the bars on screen, until you move it yourself
   chart.plotMid = ph / 2;
   const half = ph / 2 / z.h;
   const Y = p => ph / 2 - (p - chart.mid) * z.h,
@@ -99,11 +92,25 @@ export function drawBars() {
     t1 = to === lastI ? Infinity : bars[to].end;
   let hit = null,
     held = null;
+  const marks = timeMarks(from, to, X, z.w, !timed || chart.frame.n < 6e4);
   clip(g, 0, 0, pw, ph, () => {
+    watermark(g, pw, ph);
     if (options.heat) heatBehindBars(g, t0, Math.min(t1, market.ms), pw, xAt, Y, lo, hi);
-    if (options.heat) g.globalAlpha = 0.4;
+    if (options.gridV)
+      upright(
+        g,
+        marks.map(m => m.x),
+        ph,
+        palette.gridV,
+        options.gridVW,
+        options.gridVD,
+      );
     gridLines(g, Y, lo, hi, z.h, pw);
-    g.globalAlpha = 1;
+    if (options.breaks) {
+      const xs = [];
+      for (let i = Math.max(1, from); i <= to; i++) if (bars[i].day !== bars[i - 1].day) xs.push(X(i));
+      upright(g, xs, ph, palette.breaks, options.breaksW, options.breaksD);
+    }
     if (options.profile) chartProfile(g, from, to, X, Y, z.h, pw);
     if (options.singles)
       for (const s of openSingles(tpoGroup())) {
@@ -152,7 +159,7 @@ export function drawBars() {
       const b = bars[i],
         x = X(i),
         cx = foot ? x + 6 : x + z.w / 2;
-      drawCandle(g, b, cx, cw, Y);
+      drawCandle(g, b, cx, cw, Y, bars[i - 1]);
       if (foot && !b.mins) drawFoot(g, b, flowOf(b, i, grp), x, z.w, Y, rowPx, lo, hi, grp);
     }
     spot(foot ? 'foot' : 'bars', 3, (x, y) => {
@@ -242,66 +249,25 @@ export function drawBars() {
     };
     drawDrawings(g);
     drawShared(g);
+    const left = timed && chart.frame.n > 1000 ? bars[lastI].t + chart.frame.n - nowMs() : 0;
+    indicatorTags(Y);
+    priceMarks(g, Y, pw, ph, high, low, options.countdown && left > 0 ? [timeLeft(left)] : []);
   });
-  priceAxis(g, Y, lo, hi, z.h, pw, ph, Y(chart.last[1]), options.countdown && timed ? 31 : 15);
-  if (options.vwap && options.vwapTag && chart.vwapNow) {
-    const y = Y(chart.vwapNow);
-    if (y > 9 && y < ph - 9) tag(g, Math.round(chart.vwapNow), pw, y, palette.vwap);
-  }
   {
     let y = ph;
     panes.forEach((p, k) => {
       const y0 = y,
         h = unit * sizes[k];
       y += h;
+      chart.panes.push({ id: p, y: y0, h });
       drawPane(g, p, y0, h, from, to, X, z.w, pw, W);
       spot(p, 6, (px, py) => py >= y0 && py < y0 + h);
     });
   }
-  font(g, 11);
-  let lastDay = null,
-    lx = -99;
-  for (let i = from; i <= to; i++) {
-    const x = X(i) + z.w / 2,
-      d = dayName(bars[i].t),
-      step = Math.max(1, Math.ceil(76 / z.w));
-    if (i % step || x < 24 || x - lx < 60) continue;
-    text(
-      g,
-      d !== lastDay && lastDay !== null ? d : clock(bars[i].t, !timed || chart.frame.n < 6e4),
-      x,
-      H - TIME / 2,
-      d !== lastDay && lastDay !== null ? palette.text : palette.dim,
-      'center',
-    );
-    lastDay = d;
-    lx = x;
-  }
-  const ly = Y(chart.last[1]);
-  if (ly > 0 && ly < ph) {
-    seg(
-      g,
-      palette.dim,
-      [
-        [0, ly],
-        [pw, ly],
-      ],
-      1,
-      [2, 4],
-    );
-    lastTag(g, pw, ly);
-    const left = timed && chart.frame.n > 1000 ? bars[lastI].t + chart.frame.n - nowMs() : 0;
-    if (options.countdown && left > 0) {
-      const s = Math.ceil(left / 1000),
-        t =
-          s >= 3600
-            ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`
-            : `${Math.floor(s / 60)}:${two(s % 60)}`;
-      rect(g, palette.bg, 1, pw, ly + 9, AXIS, 16);
-      font(g, 11);
-      text(g, t, pw + 8, ly + 17, palette.dim);
-    }
-  }
+  priceScale(g, Y, lo, hi, z.h, pw, ph, H - TIME);
+  timeLine(g, W, H);
+  font(g, options.axisNum);
+  for (const m of marks) text(g, m.s, m.x, H - TIME / 2, m.day ? palette.text : palette.dim, 'center');
   const m = chart.mouse;
   if (m && m.x < pw && m.y < H - TIME) {
     const mx = heldX(m.x);
@@ -319,17 +285,18 @@ export function drawBars() {
       b ? b.t : timed ? momentAt(i) : null,
       !timed || chart.frame.n < 6e4,
     );
-    barLegend(g, b || bars[lastI], pw, hit ? newsLine(hit) : held);
-  } else barLegend(g, bars[lastI], pw);
+    barLegend(g, b ? i : lastI, pw, hit ? newsLine(hit) : held);
+  } else barLegend(g, lastI, pw);
 }
 
-function drawCandle(g, b, cx, cw, Y) {
+function drawCandle(g, b, cx, cw, Y, prev) {
   if (options.style === 'line') return;
-  const up = options.colorBy === 'delta' && b.known ? b.d >= 0 : b.c >= b.o,
+  const up = options.colorBy === 'delta' && b.known ? b.d >= 0 : options.byPrev && prev ? b.c >= prev.c : b.c >= b.o,
     k = up ? 'up' : 'down',
     top = Math.min(Y(b.o), Y(b.c)),
     h = Math.max(1.5, Math.abs(Y(b.o) - Y(b.c))),
-    hollow = options.style === 'hollow' && b.c >= b.o && cw >= 3;
+    hollow = options.style === 'hollow' && b.c >= b.o && cw >= 3,
+    open = hollow || !options.bodyOn;
   g.fillStyle = palette[k + 'Wick'];
   if (options.style === 'bars') {
     const t = Math.max(1, Math.min(2, cw / 5));
@@ -338,16 +305,35 @@ function drawCandle(g, b, cx, cw, Y) {
     g.fillRect(cx, Y(b.c) - t / 2, cw / 2, t);
     return;
   }
-  if (hollow) {
-    g.fillRect(cx - 0.5, Y(b.h), 1, Math.max(0, top - Y(b.h)));
-    g.fillRect(cx - 0.5, top + h, 1, Math.max(0, Y(b.l) - top - h));
-  } else {
-    g.fillRect(cx - 0.5, Y(b.h), 1, Math.max(1, Y(b.l) - Y(b.h)));
+  if (options.wickOn) {
+    if (open) {
+      g.fillRect(cx - 0.5, Y(b.h), 1, Math.max(0, top - Y(b.h)));
+      g.fillRect(cx - 0.5, top + h, 1, Math.max(0, Y(b.l) - top - h));
+    } else g.fillRect(cx - 0.5, Y(b.h), 1, Math.max(1, Y(b.l) - Y(b.h)));
+  }
+  if (!open) {
     g.fillStyle = palette[k + 'Body'];
     g.fillRect(cx - cw / 2, top, cw, h);
   }
-  if (cw >= 3 && (hollow || palette[k + 'Edge'] !== palette[k + 'Body'])) {
+  const edge = hollow || (options.edgeOn && (open || palette[k + 'Edge'] !== palette[k + 'Body']));
+  if (!edge) return;
+  if (cw >= 3) {
     g.strokeStyle = palette[k + 'Edge'];
     g.strokeRect(cx - cw / 2 + 0.5, top + 0.5, Math.max(1, cw - 1), Math.max(1, h - 1));
+  } else if (open) {
+    g.fillStyle = palette[k + 'Edge'];
+    g.fillRect(cx - cw / 2, top, cw, h);
   }
 }
+
+/* Lines you can choose the look of: solid, dashed or dotted, in any thickness. */
+const PATTERN = [[], [5, 4], [1.5, 3.5]];
+
+export const styled = (g, color, pts, w = 1, d = 0) =>
+  seg(
+    g,
+    color,
+    pts,
+    w,
+    PATTERN[d].map(n => n * Math.max(1, w * 0.7)),
+  );

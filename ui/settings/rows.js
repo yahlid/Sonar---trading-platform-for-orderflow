@@ -3,16 +3,103 @@
 import { beep } from '../alerts/sound.js';
 import { persist } from '../app/saved.js';
 import { syncBar } from '../app/toolbar.js';
-import { button, make } from '../common/dom.js';
-import { number } from '../common/fields.js';
-import { icon } from '../common/icons.js';
+import { make } from '../common/dom.js';
+import { check, number, pick } from '../common/fields.js';
+import { hueButton, themeHue } from './hue.js';
 import { rebuild } from '../market/bars.js';
 import { bigSize } from '../market/big-trades.js';
 import { market } from '../market/data.js';
+import { optionOf } from '../options.js';
 import { keyOf, topicsHere } from './topics.js';
 import { active, chart, each, options, redraw, settings } from '../state.js';
 
-/* ---- the topics ---- */
+/* ---- topics that can be switched on and off ---- */
+export const isOn = t => {
+  const k = keyOf(t);
+  return !k ? null : typeof k === 'object' ? k.get() : options[k];
+};
+
+export function turn(t, v) {
+  const k = keyOf(t);
+  if (typeof k === 'object') k.set(v);
+  else options[k] = v;
+  changed();
+}
+
+/* After a setting that changes which other settings there are. */
+export function changed() {
+  persist();
+  redraw();
+  syncBar(active);
+}
+
+export const topicSwitch = t =>
+  make('input', {
+    type: 'checkbox',
+    className: 'switch',
+    checked: isOn(t),
+    ariaLabel: t.name,
+    onchange(e) {
+      turn(t, e.target.checked);
+    },
+  });
+
+export const indsOn = () => [...topicsHere().filter(t => t.ind && isOn(t)), ...chart.inds.filter(x => x.on)];
+
+/* ---- rows ---- */
+export const head = name => make('h4', { textContent: name });
+
+/* A name with one or more controls behind it. */
+export const row = (label, ...controls) =>
+  make('div', { className: 'row field' }, label, make('span', { className: 'ctl' }, ...controls));
+
+/* The same, for something that can be switched off. */
+export const tick = (key, label, ...controls) => {
+  const c = check(key, label);
+  return make('div', { className: 'row field' }, c, make('span', { className: 'ctl' }, ...controls));
+};
+
+/* The control of a row without its name, to put next to another control. */
+export const alone = (label, made) => {
+  const b = made.lastElementChild;
+  b.ariaLabel = label;
+  return b;
+};
+
+/* A color of the theme; with the keys of its thickness and style when it is the color of a line. */
+export const hue = (key, label, width, dash) =>
+  hueButton(themeHue(key, label, { width: width && optionOf(width), dash: dash && optionOf(dash) }));
+
+/* The colors of something, right next to its other settings. */
+export const paint = (...list) =>
+  make(
+    'div',
+    { className: 'paints' },
+    ...list.map(([key, label]) => make('div', { className: 'swatch' }, hue(key, label), label)),
+  );
+
+const SHOWN = [
+  ['', 'Hidden'],
+  ['tag', 'Label'],
+  ['line', 'Line'],
+  ['tag line', 'Label and line'],
+];
+
+/* Something that can be a label on the price scale, a line across the chart, or both. */
+export const shownAs = (label, tag, line) =>
+  alone(
+    label,
+    pick(
+      label,
+      () => [options[tag] && 'tag', options[line] && 'line'].filter(Boolean).join(' '),
+      v => {
+        options[tag] = v.includes('tag');
+        options[line] = v.includes('line');
+      },
+      SHOWN,
+    ),
+  );
+
 export const bigRow = () =>
   number(
     `Smallest size (0 = auto, now ${bigSize()})`,
@@ -23,22 +110,6 @@ export const bigRow = () =>
     },
     0,
   );
-
-export const isOn = t => {
-  const k = keyOf(t);
-  return !k ? null : typeof k === 'object' ? k.get() : options[k];
-};
-
-export function turn(t, v) {
-  const k = keyOf(t);
-  if (typeof k === 'object') k.set(v);
-  else options[k] = v;
-  persist();
-  redraw();
-  syncBar(active);
-}
-
-export const indsOn = () => [...topicsHere().filter(t => t.ind && isOn(t)), ...chart.inds.filter(x => x.on)];
 
 export const volumeRow = () => {
   const b = make('input', {
@@ -57,26 +128,3 @@ export const volumeRow = () => {
   });
   return make('label', { className: 'row field' }, 'Volume', b);
 };
-
-export function topicRow(t, open, press) {
-  const on = isOn(t),
-    rows = open ? t.rows() : [],
-    b = button('', press, { className: 'name', ariaExpanded: open });
-  b.append(icon(t.icon), make('span', { textContent: t.name }), icon('more'));
-  const line = make('div', { className: 'line' }, b);
-  if (on !== null)
-    line.append(
-      make('input', {
-        type: 'checkbox',
-        className: 'switch',
-        checked: on,
-        ariaLabel: t.name,
-        onchange(e) {
-          turn(t, e.target.checked);
-        },
-      }),
-    );
-  const el = make('div', { className: 'topic' + (open ? ' open' : '') }, line);
-  if (open) el.append(make('div', { className: 'inside' }, ...rows, t.help ? make('p', { textContent: t.help }) : ''));
-  return el;
-}

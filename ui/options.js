@@ -1,8 +1,9 @@
 /* Every option of a chart: how it starts, which values are allowed, and how old saved ones are read. */
 
+import { persist } from './app/saved.js';
 import { parseFrame } from './market/bars.js';
 import { market } from './market/data.js';
-import { options } from './state.js';
+import { chart, options } from './state.js';
 import { COLOUR, LOOKS } from './theme/palettes.js';
 
 /* Settings that belong to one chart. */
@@ -26,8 +27,6 @@ export const DEFAULTS = {
   profRow: 0,
   profLine: true,
   profPoc: true,
-  profArea: true,
-  profExtend: true,
   profSide: 'left',
   profDelta: 40,
   profVa: 70,
@@ -40,7 +39,24 @@ export const DEFAULTS = {
   profNums: false,
   profTag: false,
   profSum: false,
-  nameTag: true,
+  profBy: 'auto',
+  profCount: 100,
+  profEvery: 30,
+  profDays: 5,
+  profVah: true,
+  profVal: true,
+  profVahW: 1,
+  profVahD: 1,
+  profValW: 1,
+  profValD: 1,
+  profCarry: 'all',
+  profAxis: false,
+  profDevPoc: false,
+  profDevVa: false,
+  profSoft: 0,
+  profNumOf: 'contracts',
+  profGap: false,
+  profMax: 0,
   hours: 'eth',
   vwap: true,
   bands: false,
@@ -185,6 +201,75 @@ export const DEFAULTS = {
   lvVwap: true,
   lvNext: true,
   least: {},
+  byPrev: false,
+  bodyOn: true,
+  edgeOn: true,
+  wickOn: true,
+  digits: 'auto',
+  slTitle: true,
+  slName: 'contract',
+  slOhlc: true,
+  slChange: true,
+  slVol: true,
+  slDelta: true,
+  slInds: true,
+  slInputs: true,
+  slValues: true,
+  slBack: true,
+  slBackA: 0.82,
+  autoBtn: 'moved',
+  lockRatio: false,
+  ratioN: 1,
+  side: 'right',
+  noOverlap: true,
+  plus: true,
+  nameTag: true,
+  lastTag: true,
+  lastLine: true,
+  lastLineF: false,
+  lastW: 1,
+  lastD: 2,
+  lastShow: 'value',
+  prevTag: false,
+  prevLine: false,
+  prevW: 1,
+  prevD: 1,
+  indTag: 'none',
+  hlTag: false,
+  hlLine: false,
+  hlW: 1,
+  hlD: 2,
+  baTag: false,
+  baLine: false,
+  baW: 1,
+  baD: 2,
+  keepEdge: false,
+  backFill: 'solid',
+  gridW: 1,
+  gridD: 0,
+  gridV: false,
+  gridVW: 1,
+  gridVD: 0,
+  breaks: false,
+  breaksW: 1,
+  breaksD: 1,
+  crossW: 1,
+  crossD: 1,
+  water: false,
+  axisNum: 11,
+  navBtn: 'hover',
+  paneBtn: 'hover',
+  paneOrder: 'volume,delta,cvd,stats',
+  padTop: 8,
+  padBottom: 8,
+  padRight: 8,
+  exMarks: true,
+  exLabels: true,
+  alertLines: true,
+  openPl: 'ticks',
+  donePl: 'ticks',
+  exWide: false,
+  exSide: 'right',
 };
 
 const ALLOWED = {
@@ -195,7 +280,22 @@ const ALLOWED = {
   footColor: ['bars', 'volume', 'delta', 'none'],
   tpoDay: ['rth', 'full'],
   profLook: ['both', 'volume', 'delta', 'side', 'split'],
-  profFrom: ['screen', 'day', 'prior'],
+  profFrom: ['screen', 'day', 'prior', 'last', 'days', 'weeks', 'bars'],
+  profBy: ['auto', 'rows', 'ticks'],
+  profCarry: ['own', 'all', 'touch'],
+  profNumOf: ['contracts', 'share'],
+  digits: ['auto', '0', '1', '2', '3', '4'],
+  slName: ['contract', 'root', 'name', 'both'],
+  autoBtn: ['moved', 'hover', 'always', 'never'],
+  side: ['right', 'left'],
+  lastShow: ['value', 'both'],
+  indTag: ['none', 'value', 'both'],
+  backFill: ['solid', 'gradient'],
+  navBtn: ['hover', 'always', 'never'],
+  paneBtn: ['hover', 'always', 'never'],
+  openPl: ['none', 'ticks', 'points', 'money'],
+  donePl: ['none', 'ticks', 'points', 'money'],
+  exSide: ['right', 'left'],
   profPlace: ['left', 'right', 'start'],
   profSide: ['left', 'over'],
   footSum: ['none', 'delta', 'volume', 'both'],
@@ -280,6 +380,37 @@ export const LEAST = {
   dotAlpha: 0.1,
   dotNum: 8,
   markNum: 8,
+  profCount: 4,
+  profEvery: 2,
+  profDays: 1,
+  profVahW: 1,
+  profVahD: 0,
+  profValW: 1,
+  profValD: 0,
+  profSoft: 0,
+  profMax: 0,
+  slBackA: 0,
+  ratioN: 1e-6,
+  lastW: 1,
+  lastD: 0,
+  prevW: 1,
+  prevD: 0,
+  hlW: 1,
+  hlD: 0,
+  baW: 1,
+  baD: 0,
+  gridW: 1,
+  gridD: 0,
+  gridVW: 1,
+  gridVD: 0,
+  breaksW: 1,
+  breaksD: 0,
+  crossW: 1,
+  crossD: 0,
+  axisNum: 9,
+  padTop: 0,
+  padBottom: 0,
+  padRight: 0,
 };
 
 export const MOST = {
@@ -317,6 +448,35 @@ export const MOST = {
   dotAlpha: 1.3,
   dotNum: 24,
   markNum: 20,
+  profCount: 1000,
+  profEvery: 5000,
+  profDays: 60,
+  profVahW: 8,
+  profVahD: 2,
+  profValW: 8,
+  profValD: 2,
+  profSoft: 8,
+  slBackA: 1,
+  lastW: 4,
+  lastD: 2,
+  prevW: 4,
+  prevD: 2,
+  hlW: 4,
+  hlD: 2,
+  baW: 4,
+  baD: 2,
+  gridW: 4,
+  gridD: 2,
+  gridVW: 4,
+  gridVD: 2,
+  breaksW: 4,
+  breaksD: 2,
+  crossW: 4,
+  crossD: 2,
+  axisNum: 16,
+  padTop: 40,
+  padBottom: 40,
+  padRight: 200,
 };
 
 /* Charts saved before small orders were hidden: take the new look of each style, but keep what was changed by hand. */
@@ -338,6 +498,25 @@ function upgrade(o) {
   return out;
 }
 
+/* The profile settings of version 1.3 and before, in the words of today. Also used for the profiles you draw. */
+export function newProfile(o) {
+  if (!o || typeof o !== 'object') return o;
+  o = { ...o };
+  if ('profArea' in o && !('profVah' in o)) o.profVah = o.profVal = o.profArea;
+  if (o.profRow > 0 && !('profBy' in o)) o.profBy = 'ticks';
+  if ('profExtend' in o && !('profCarry' in o)) o.profCarry = o.profExtend ? 'all' : 'own';
+  if ('profDash' in o && !('profVahD' in o)) o.profVahD = o.profValD = o.profDash;
+  return o;
+}
+
+const PANE_IDS = ['volume', 'delta', 'cvd', 'stats'];
+const cleanOrder = s => {
+  const l = String(s)
+    .split(',')
+    .filter((k, i, a) => PANE_IDS.includes(k) && a.indexOf(k) === i);
+  return [...l, ...PANE_IDS.filter(k => !l.includes(k))].join();
+};
+
 /* The smallest sizes to show, chosen per market: 40 contracts is large in one market and nothing in another. */
 function cleanLeast(all) {
   const out = {};
@@ -355,7 +534,8 @@ export const leastOf = kind =>
   options.least[market.root]?.[kind] ?? (kind === 'orders' ? options.heatMin : options.dotMin); // 0 = automatic
 
 export function cleanOptions(o) {
-  o = upgrade(o);
+  o = newProfile(upgrade(o));
+  if (o?.look === 'deep' && !('lastLineF' in o)) o.lastLineF = true;
   const out = { ...DEFAULTS };
   for (const k in DEFAULTS) {
     const v = o?.[k];
@@ -368,6 +548,7 @@ export function cleanOptions(o) {
   }
   if (!parseFrame(out.frame)) out.frame = '1m';
   out.least = cleanLeast(o?.least);
+  out.paneOrder = cleanOrder(out.paneOrder);
   return out;
 }
 
@@ -385,3 +566,13 @@ export const cleanInds = list =>
       out: null,
       error: '',
     }));
+
+/* One option as something that can be read and set. */
+export const optionOf = key => ({
+  get: () => options[key],
+  set(v) {
+    options[key] = v;
+    persist();
+    chart.dirty = true;
+  },
+});
