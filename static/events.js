@@ -73,11 +73,12 @@ function renderEvents() {
 
 /* ---- alerts ---- */
 const ALERTS = {price:'Price reaches a level I set', level:'Price reaches a key level', ice:'Possible iceberg', pull:'Large order pulled', fill:'Large order filled', add:'Large order placed', abs:'Absorption', big:'Big trade', lost:'Data stops or is old'};
-const ALERT_START = {price:true, level:true, ice:true, pull:true, fill:false, add:false, abs:false, big:false, lost:true, size:0, near:20, wait:30, sound:'price', volume:.5, desktop:false};
+const ALERT_START = {price:true, level:true, ice:true, pull:true, fill:false, add:false, abs:false, big:false, lost:true, size:0, near:20, wait:30, sound:'price', volume:.5, desktop:false, mute:false, show:true};
 const cleanAlerts = a => Object.fromEntries(Object.entries(ALERT_START).map(([k, v]) => [k, typeof a?.[k] === typeof v && (typeof v !== 'number' || Number.isFinite(a[k]) && a[k] >= 0) && (k !== 'sound' || ['none', 'price', 'all'].includes(a[k])) ? a[k] : v]));
 const cleanPrices = a => Object.fromEntries(Object.entries(a || {}).filter(([, l]) => Array.isArray(l)).map(([k, l]) => [k, l.filter(q => Number.isInteger(q?.p)).slice(0, 50).map(q => ({p:q.p, from:Math.sign(q.from) || 0}))]));
 const pricesHere = () => G.prices[D.root] ||= [], heard = new Map(), recent = []; let audio = null;
 function beep(up) {
+  if (G.alerts.mute) return;
   try {
     audio ||= new AudioContext(); audio.resume(); const t = audio.currentTime + .02, vol = audio.createGain(); vol.connect(audio.destination); vol.gain.setValueAtTime(0, t);
     [[0, up ? 660 : 880], [.13, up ? 880 : 587]].forEach(([at, hz]) => { const o = audio.createOscillator(); o.type = 'triangle'; o.frequency.value = hz; o.connect(vol); vol.gain.linearRampToValueAtTime(G.alerts.volume * .5, t + at + .01); vol.gain.exponentialRampToValueAtTime(.001, t + at + .12); o.start(t + at); o.stop(t + at + .13); });
@@ -93,8 +94,8 @@ function announce(kind, id, up, head, ...lines) {
   const A = G.alerts, now = performance.now(), key = kind + id; if (!A[kind] || now - (heard.get(key) ?? -1e9) < A.wait * 1000) return false;
   heard.set(key, now); if (heard.size > 500) heard.delete(heard.keys().next().value); lines = lines.filter(Boolean); if (replay) head = 'Replay: ' + head;
   recent.unshift({t:nowMs(), head, line:lines[0] || ''}); recent.length = Math.min(recent.length, 15);
-  toast(up, head, ...lines, kind === 'price' || kind === 'level' || kind === 'lost' ? 30000 : 9000);
-  if (A.sound === 'all' || A.sound === 'price' && (kind === 'price' || kind === 'level' || kind === 'lost')) beep(up);
+  if (A.show || kind === 'lost') toast(up, head, ...lines, kind === 'price' || kind === 'level' || kind === 'lost' ? 30000 : 9000);
+  if (!A.mute && A.sound !== 'none') if (A.sound === 'all' || A.sound === 'price' && (kind === 'price' || kind === 'level' || kind === 'lost')) beep(up);
   if (A.desktop && !replay && DESK) askDesk('notify', JSON.stringify({title:`${D.root}: ${head}`, text:lines.join('\n') || ' '})).catch(() => {});
   else if (A.desktop && !replay && window.Notification?.permission === 'granted') new Notification(`${D.root}: ${head}`, {body:lines.join('\n'), tag:key});
   return true;
@@ -142,7 +143,7 @@ function alertMenu() {
   const again = () => { const from = popFrom; closePop(); openPop(from, alertMenu(), 'sheet half'); }, say = make('small', {role:'status'});
   const desk = on('desktop', 'Desktop notifications'), tick = desk.firstChild; tick.onchange = async () => { const ok = !tick.checked || DESK || await window.Notification?.requestPermission() === 'granted'; A.desktop = tick.checked && ok; tick.checked = A.desktop; say.textContent = ok ? '' : 'Your browser blocks notifications for this page. Allow them in the address bar.'; persist(); };
   return [make('fieldset', {}, make('legend', {textContent:'Tell me when'}), ...Object.entries(ALERTS).map(([k, l]) => on(k, l))),
-    make('fieldset', {}, make('legend', {textContent:'How'}), pick('Sound', () => A.sound, v => { A.sound = v; if (v !== 'none') beep(true); }, [['none', 'Off'], ['price', 'Price and data only'], ['all', 'Every alert']]), make('label', {className:'row field'}, 'Volume', vol), desk, say, num('At least (contracts, 0 = auto)', 'size', 1e6), num('Pulled within (ticks of price)', 'near', 1e4), num('Same alert again after (s)', 'wait', 3600)),
+    make('fieldset', {}, make('legend', {textContent:'How'}), pick('Sound', () => A.mute ? 'none' : A.sound, v => { if (v === 'none') setMute(true); else { A.sound = v; setMute(false); } renderSettings(); }, [['none', 'Off'], ['price', 'Price and data only'], ['all', 'Every alert']]), on('show', 'Messages on the screen'), make('label', {className:'row field'}, 'Volume', vol), desk, say, num('At least (contracts, 0 = auto)', 'size', 1e6), num('Pulled within (ticks of price)', 'near', 1e4), num('Same alert again after (s)', 'wait', 3600)),
     make('fieldset', {}, make('legend', {textContent:`Prices, ${D.root}`}), make('form', {className:'name', onsubmit(e) { e.preventDefault(); const p = Math.round(price.value / D.tick); if (price.value && p > 0) { addPrice(p); again(); } }}, price, make('button', {textContent:'Add'})), ...pricesHere().map(a => make('div', {className:'row field'}, fmt(a.p), button('Remove', () => { pricesHere().splice(pricesHere().indexOf(a), 1); persist(); redraw(); again(); }))), make('small', {textContent:'Or right-click a chart. Works for the market that is open, once per level.'})),
     make('fieldset', {}, make('legend', {textContent:'Last alerts'}), ...(recent.length ? recent.slice(0, 6).map(r => make('p', {className:'was', textContent:`${clock(r.t, true)}  ${r.head}. ${r.line}`})) : [make('small', {textContent:'None yet.'})]))];
 }

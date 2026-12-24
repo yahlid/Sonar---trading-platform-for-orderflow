@@ -1,6 +1,12 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "new": [
-    "Updates come inside the app: press Update at the top when there is a new version."
+    "Move the chart with the mouse: wheel to zoom, drag to move, drag the price or time scale to stretch it. Zoom in to see the footprint.",
+    "All drawing tools on the left, 87 of them, with settings, templates and favorites.",
+    "Settings by topic: press a topic to open it. Also on a right-click on the chart.",
+    "Big trades, absorption, CVD and the volume profile are indicators with their own settings.",
+    "Volume profile with volume and delta at the same time.",
+    "Turn the sound off with one button. Clock with time zones and RTH/ETH at the bottom right.",
+    "New right-click menu, symbol name at the last price, and a new look."
   ]
 }

@@ -73,6 +73,7 @@ function drawDrawings(g) {
 const handles = h => TOOL[h.d.type].n < 0 ? [] : h.d.type === 'hline' ? [[S.geo.pw / 2, h.p[0][1]]] : h.d.type === 'vline' ? [[h.p[0][0], S.geo.ph / 2]] : h.d.data ? h.p.slice(0, 1) : h.p;
 /* The same moment and price, shown on the other charts while you point at one. */
 function drawShared(g) {
+  if (heldAt !== null && !S.mouse && S.geo.X) seg(g, C.cross, [[S.geo.X(heldAt), 0], [S.geo.X(heldAt), S.geo.ph]], 1, [4, 4]);
   if (!hover || !G.sync || hover.s === S) return; const v = S.geo, y = v.Y(hover.p), x = v.X && hover.t !== null ? v.X(hover.t) : null;
   g.globalAlpha = .6; seg(g, C.cross, [[0, y], [v.pw, y]], 1, [3, 3]); if (x !== null && x >= 0 && x <= v.pw) seg(g, C.cross, [[x, 0], [x, v.ph]], 1, [3, 3]); g.globalAlpha = 1;
 }
@@ -211,7 +212,7 @@ function drawingMenu(d) {
 function openTree(at) {
   const l = drawingList(), again = () => openTree(at), row = (ic, name, ...b) => make('li', {}, ic, name, ...b);
   const list = [...l].reverse().map(d => row(icon('i', {i:TOOL[d.type].ic}), button(TOOL[d.type].name + (d.text && d.type !== 'table' ? `: ${d.text.slice(0, 24)}` : ''), () => { pickDrawing(d); }, {ariaPressed:d === picked}), small(d.hidden ? 'hide' : 'eye', d.hidden ? 'Show' : 'Hide', () => { d.hidden = !d.hidden; changed(); again(); }), small(d.locked ? 'lock' : 'unlock', d.locked ? 'Unlock' : 'Lock', () => { d.locked = !d.locked; changed(); again(); }), small('trash', 'Remove', () => { removeDrawing(d); again(); })));
-  const inds = S.inds.map(x => row(icon('indicators'), button(x.name, () => { closePop(); chosen = x; built = null; openIndicators(); }), small(x.on ? 'eye' : 'hide', x.on ? 'Hide' : 'Show', () => { x.on = !x.on; persist(); if (x.on) runIndicator(x); S.dirty = true; again(); }), small('trash', 'Remove', () => { S.inds = S.inds.filter(q => q !== x); persist(); S.dirty = true; again(); })));
+  const inds = S.inds.map(x => row(icon('indicators'), button(x.name, () => { closePop(); chosen = x; openIndicators(); }), small(x.on ? 'eye' : 'hide', x.on ? 'Hide' : 'Show', () => { x.on = !x.on; persist(); if (x.on) runIndicator(x); S.dirty = true; again(); }), small('trash', 'Remove', () => { S.inds = S.inds.filter(q => q !== x); persist(); S.dirty = true; again(); })));
   closePop(); openPop(at, [title('Drawings'), list.length ? make('ul', {className:'tree'}, ...list) : make('small', {textContent:'No drawings on this market yet.'}), rule(), title('Indicators'), inds.length ? make('ul', {className:'tree'}, ...inds) : make('small', {textContent:'No added indicators.'})], 'sheet tool');
 }
 
@@ -240,8 +241,10 @@ function renderFavs() {
   const box = $('favs'), B = G.tools.bar; box.hidden = !B.on || !G.tools.stars.length; if (box.hidden) return; const grip = make('span', {className:'hold', title:'Drag to move'}); grip.append(icon('grip'));
   box.replaceChildren(grip, ...G.tools.stars.map(k => { const b = button('', () => { useTool(k); }, {title:TOOL[k].name, ariaLabel:TOOL[k].name, ariaPressed:tool === k}); b.append(toolIcon(k)); return b; }));
   const place = () => { const c = $('charts'), w = c.clientWidth - box.offsetWidth, h = c.clientHeight - box.offsetHeight; box.style.left = c.offsetLeft + clamp(B.x || w * .5, 4, Math.max(4, w - 4)) + 'px'; box.style.top = clamp(B.y || 34, 4, Math.max(4, h - 4)) + 'px'; }; place();
+  box.place = place;
   grip.onpointerdown = e => { grip.setPointerCapture(e.pointerId); const x = box.offsetLeft - $('charts').offsetLeft - e.clientX, y = box.offsetTop - e.clientY; grip.onpointermove = m => { B.x = Math.max(1, x + m.clientX); B.y = Math.max(1, y + m.clientY); place(); }; grip.onpointerup = grip.onpointercancel = () => { grip.onpointermove = null; persist(); }; };
 }
+new ResizeObserver(() => $('favs').place?.()).observe($('charts'));
 
 /* ---- keys ---- */
 const byKey = Object.fromEntries(Object.entries(TOOL).filter(([, t]) => t.key).map(([k, t]) => [t.key.toLowerCase(), k]));

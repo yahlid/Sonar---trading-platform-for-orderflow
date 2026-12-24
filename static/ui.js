@@ -28,10 +28,10 @@ function cleanTab(t) {
 const strip = list => list.map(({name, code, on, values, colors}) => ({name, code, on, values, colors}));
 const starter = name => { const [layout, ...o] = STARTERS[name]; return cleanTab({name, layout, charts:o.map(o => ({o})), panels:{'Heatmap styles':{dom:{on:false}, tape:{on:false}}, 'Order flow':{tape:{on:false}, events:{on:true}}}[name] || {}}); };
 function loadState() {
-  const raw = store.get('state', null), g = {tab:0, bigBy:{}, impact:'Medium', country:'USD', sync:true, style:'slate', zone:'local', frames:['15s', '1m', '5m', '15m', '1h'], usual:'', depth:20, ...(raw || {})}; g.alerts = cleanAlerts(g.alerts); g.prices = cleanPrices(g.prices); if (![10, 20, 40, 60].includes(g.depth)) g.depth = 20;
+  const raw = store.get('state', null), g = {tab:0, bigBy:{}, impact:'Medium', country:'USD', sync:true, zone:'local', frames:['15s', '1m', '5m', '15m', '1h'], usual:'', depth:20, ...(raw || {})}; g.alerts = cleanAlerts(g.alerts); g.prices = cleanPrices(g.prices); if (![10, 20, 40, 60].includes(g.depth)) g.depth = 20;
   g.events = {kind:['all', 'main', ...Object.keys(KINDS)].includes(g.events?.kind) ? g.events.kind : 'main', least:Math.max(0, +g.events?.least || 0)};
   if (typeof g.zone !== 'string' || g.zone !== 'local' && !goodZone(g.zone)) g.zone = 'local'; g.frames = (Array.isArray(g.frames) ? g.frames : []).filter(f => FRAMES.includes(f)); g.study = cleanStudy(g.study); g.limits = cleanLimits(g.limits); g.book = cleanBook(g.book); G = g; g.templates = Object.fromEntries(Object.entries(g.templates || {}).slice(0, 60).map(([k, v]) => [k, {o:cleanOptions(v?.o), inds:strip(cleanInds(v?.inds))}]));
-  g.theme = cleanTheme(g.design === 2 ? g.theme : newDesign(g.theme)); g.design = 2; g.themes = Object.fromEntries(Object.entries(g.themes || {}).slice(0, 60).map(([k, v]) => [k, cleanTheme(v)])); g.drawings = cleanDrawings(g.drawings); g.tools = cleanTools(g.tools);
+  g.theme = raw?.theme ? cleanTheme(g.design >= 2 ? g.theme : newDesign(g.theme)) : deskTheme(); if (g.design !== 3) g.theme = newLook(g.theme); g.design = 3; delete g.style; g.themes = Object.fromEntries(Object.entries(g.themes || {}).slice(0, 60).map(([k, v]) => [k, cleanTheme(v)])); g.drawings = cleanDrawings(g.drawings); g.tools = cleanTools(g.tools);
   if (raw?.tabs?.length) g.tabs = raw.tabs.map(cleanTab);
   else {                                                       // first start, or an upgrade from the single-chart version
     const o = store.get('options', {}), main = cleanTab({name:'Main', charts:[{o, inds:store.get('indicators', [])}], panels:{dom:{on:o.dom ?? true}, tape:{on:o.tape ?? true}, news:{on:o.newsPanel ?? false}}});
@@ -95,7 +95,7 @@ function makeCell(c) {
   const el = c.el = {}, act = f => e => { activate(c); f(e); };
   el.big = button('', act(() => enlarge(c)), {className:'corner', title:'Enlarge'}); el.big.append(icon('enlarge')); el.latest = button('', act(resetView), {className:'latest', hidden:true, title:'Back to the latest price'}); el.latest.append(icon('latest')); el.auto = button('Auto', act(() => { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; }), {className:'auto', hidden:true, title:'Fit the price scale to the chart again'}); el.mini = make('div', {className:'mini'});
   const cv = c.s.cv = make('canvas', {tabIndex:0, ariaLabel:'Price chart'}); el.cell = make('div', {className:'cell'}, el.filter = makeFilter(c), make('div', {className:'plot'}, cv, el.mini, el.big, el.latest, el.auto));
-  el.cell.addEventListener('pointerdown', () => activate(c), true); new ResizeObserver(() => c.s.dirty = true).observe(cv); pointers(c, cv); syncBar(c); return el.cell;
+  el.cell.addEventListener('pointerdown', () => activate(c), true); new ResizeObserver(() => { c.s.dirty = c.s.resized = true; }).observe(cv); pointers(c, cv); syncBar(c); return el.cell;
 }
 function activate(c) { if (active === c) return; active = c; use(c); arrange(); syncBar(c); }
 /* The bars around the charts always show and change the chart you used last. */
@@ -103,7 +103,7 @@ function syncBar(c) {
   c.el.filter.hidden = c.o.view !== 'flow'; skin(c); c.s.dirty = true; if (c !== active) return; const o = c.o;
   $('views').replaceChildren(...Object.entries(VIEWS).map(([k, n]) => iconButton({bars:'chart', flow:'heat', tpo:'tpo'}[k], n, () => setView(k), {ariaPressed:o.view === k})));
   const pinned = G.frames.includes(o.frame), own = button('', e => openPop(e.currentTarget, frameMenu()), {ariaHasPopup:'true', title:'Timeframe', className:'now', ariaPressed:!pinned}); own.append(make('span', {textContent:o.frame, className:pinned ? 'known' : ''}), icon('more'));
-  $('frames').hidden = o.view !== 'bars'; $('frames').replaceChildren(...G.frames.map(f => button(f, () => setFrame(f), {ariaPressed:o.frame === f})), own); syncTime();
+  $('frames').hidden = o.view !== 'bars'; $('frames').replaceChildren(...G.frames.map(f => button(f, () => setFrame(f), {ariaPressed:o.frame === f})), own); syncTime(); renderSettings();
 }
 function resetView() { Object.assign(S, {off:8, end:null, ahead:0, tx:0, auto:true, refit:true, dirty:true}); }
 function setView(v) { O.view = v; persist(); syncBar(active); resetView(); }
@@ -115,16 +115,7 @@ function frameMenu() {
 const starButton = (on, f, label) => { const b = button('', f, {className:'star', ariaPressed:on, title:label, ariaLabel:label}); b.append(icon('star')); return b; };
 function enlarge(c) { const t = tab(), i = charts.indexOf(c); t.max = t.max === i ? null : i; arrange(); }
 function savePicture() { const p = make('canvas', {width:S.cv.width, height:S.cv.height}), g = p.getContext('2d'); g.fillStyle = C.bg; g.fillRect(0, 0, p.width, p.height); g.drawImage(S.cv, 0, 0); p.toBlob(b => download(`${D.root}-${O.view === 'bars' ? O.frame : O.view}.png`, b)); }
-$('pictureButton').onclick = savePicture; $('indButton').onclick = () => openIndicators(); $('setButton').onclick = e => openPop(e.currentTarget, settings(), 'sheet');
-function chartMenu(c, at) {
-  const names = Object.keys(G.templates), here = at && c.s.geo ? pointAt(at.x, at.y) : null;
-  const apply = t => { c.o = cleanOptions(t.o); c.s.inds = cleanInds(t.inds); c.s.frame = parseFrame(c.o.frame); use(c); rebuild(); resetView(); syncBar(c); persist(); };
-  const noted = here && tab().panels.journal.on ? openTrade() ? [item(`I closed at ${fmt(here.p)}`, () => gotOut(here.t, here.p))] : [item(`I bought at ${fmt(here.p)}`, () => gotIn(1, here.t, here.p)), item(`I sold at ${fmt(here.p)}`, () => gotIn(-1, here.t, here.p))] : [];
-  return [...noted, noted.length && rule(), here && !replay && item(`Alert at ${fmt(here.p)}`, () => addPrice(here.p)), here && item(`Line at ${fmt(here.p)}`, () => addDrawing('hline', [here])), item('Back to latest', resetView), item('Save picture', savePicture),
-    rule(), title('Chart templates'), ...names.map(n => make('div', {className:'pair'}, item(n + (G.usual === n ? ' (used for new charts)' : ''), () => apply(G.templates[n])), button('New charts', () => { G.usual = G.usual === n ? '' : n; persist(); openPopAgain(c, at); }, {title:'Use this template whenever a chart is added', ariaPressed:G.usual === n}), button('Delete', () => { delete G.templates[n]; if (G.usual === n) G.usual = ''; persist(); openPopAgain(c, at); }))),
-    nameForm('Save this chart as…', '', v => { G.templates[v] = {o:{...O}, inds:strip(S.inds)}; persist(); }), rule(), item('Back to standard settings', () => apply({o:{view:O.view, frame:O.frame}, inds:[]}))].filter(Boolean);
-}
-function openPopAgain(c, at) { const from = popFrom; closePop(); openPop(from, chartMenu(c, at)); }
+$('pictureButton').onclick = savePicture; $('indButton').onclick = () => openIndicators();
 
 /* ---- arranging charts and side panels ---- */
 let asked = '';          // the panel opened last: it gets its place first when the window is too narrow for all of them
@@ -132,7 +123,7 @@ function arrange() {
   const t = tab(), L = LAYOUTS[t.layout], box = $('charts'), one = t.max !== null && charts[t.max];
   box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' '); box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
   charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.title = one ? 'Show all charts' : 'Enlarge'; c.el.big.ariaPressed = !!one; c.el.big.hidden = charts.length < 2; c.s.dirty = true; });
-  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden ? 0 : 300); const at = t.row.indexOf('charts'); $('charts').style.order = at;
+  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden && $('sets').hidden ? 0 : 310); const at = t.row.indexOf('charts'); $('charts').style.order = at;
   for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), on = p.on && room >= p.w; if (on) room -= p.w; e.hidden = !on; e.style.order = i; e.style.width = p.w + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
   D.dirty = true; requestAnimationFrame(gutters);
 }
@@ -164,49 +155,6 @@ for (const k of Object.keys(PANELS)) {
 }
 new ResizeObserver(() => D.dirty = true).observe($('ladder')); new ResizeObserver(() => D.dirty = true).observe($('prints')); new ResizeObserver(() => eventsDue = D.dirty = true).observe($('eventsList'));
 
-/* ---- heatmap style and bubbles ---- */
-function setLook(k) { O.look = k; Object.assign(O, LOOKS[k].set); persist(); syncBar(active); closePop(); openPop($('setButton'), settings(), 'sheet'); $('pop').querySelector('[aria-pressed=true]')?.focus(); }
-const slider = (label, key, min, max, step, after) => { const b = make('input', {type:'range', min, max, step, value:O[key], oninput() { O[key] = +b.value; after?.(); persist(); S.dirty = true; }}); return make('label', {className:'row field'}, label, b); };
-const box = (t, ...rows) => make('fieldset', {}, make('legend', {textContent:t}), ...rows);
-const flowBoxes = () => [
-  box('Limit orders', slider('Brightness', 'gain', -1.5, 1.5, .1), slider('Auto hides', 'cut', 0, .98, .02, () => setLeast('orders', 0)), check('thick', 'Widen thin bands', 'Large orders stay visible when many prices are on screen'), choice('Best bid and ask', 'best', [['filled', 'Filled'], ['steps', 'Steps'], ['smooth', 'Smooth line'], ['none', 'Hidden']]), check('extend', 'Carry orders past the last trade', 'Shows the orders waiting now up to the right edge'), check('waiting', 'Orders waiting now, by price'), check('traded', 'Traded on screen, by price'), check('flowGrid', 'Grid lines'),
-    choice('Volume', 'pane', [['solid', 'Stronger side'], ['net', 'Shaded by side'], ['stack', 'Both sides'], ['split', 'Bought up, sold down'], ['none', 'Off']]), check('paneIn', 'Volume inside the chart')),
-  box('Bubbles (trades)', choice('Show', 'show', [['all', 'All trades'], ['large', 'Large only'], ['none', 'Off']]), choice('Look', 'dots', [['solid', 'One color'], ['blend', 'Blended color'], ['split', 'Split in two'], ['pie', 'Pie'], ['glossy', 'Glossy']]), choice('Group trades', 'join', [['smart', 'If they overlap'], ['price', 'At the same price'], ['time', 'By time'], ['volume', 'By volume']], () => { O.joinSize = 0; }),
-    number('Group size (0 = auto)', () => O.joinSize, v => O.joinSize = v, 0, 1), slider('Size', 'dotScale', .4, 3, .1), check('dotText', 'Show sizes on large bubbles'))];
-const HELP = {cvd:'Everything bought minus everything sold. Green above zero, red below. If price makes a new high and CVD does not, buyers are getting weaker.',
-  marks:'What happened to the largest waiting orders, on the Heatmap view. × pulled: gone without trading. ✓ filled: used up by trades. Tent shape: possible iceberg, the number is what traded there while the size kept coming back. The feed shows the total size per price and not who placed it, so these are estimates.',
-  absorb:'The number is how many contracts traded into one price that did not give way. Buyers absorbed the selling when it sits below the price, sellers absorbed the buying when it sits above. A mark never changes once it is shown.'};
-/* The two built-in indicators. They work on the Chart and Heatmap views. */
-const BUILT = {
-  cvd:['CVD (cumulative delta)', () => box('CVD', check('cvd', 'Show below the chart'), choice('Start from zero at', 'cvdFrom', [['full', 'Session, 18:00 NY'], ['day', 'Day open'], ['screen', 'Left edge']]), choice('Look', 'cvdLook', [['line', 'Line'], ['area', 'Filled']]), number('Smallest trade counted', () => O.cvdMin, v => O.cvdMin = Math.round(v), 0), check('cvdSplit', 'Mark where price and CVD disagree', 'Price makes a higher high but CVD a lower one, or the reverse at lows'), number('Minutes each side of a swing', () => O.splitMin, v => O.splitMin = v, 1, 1, 60))],
-  absorb:['Absorption', () => box('Absorption', check('absorb', 'Show on the chart'), number(`Contracts (0 = auto, now ${habit().size})`, () => O.absSize, v => O.absSize = Math.round(v), 0), number('Within seconds', () => O.absTime, v => O.absTime = v, 1, 1, 600), number('Ticks it may go past', () => O.absPast, v => O.absPast = Math.round(v), 0, 1, 100), check('absHold', 'Only after the price held', 'Off: shows at once, also when the price then goes through'))],
-  marks:['Large order events', () => box('Large order events', check('marks', 'Show on the Heatmap view'), check('markIce', 'Possible icebergs'), check('markFill', 'Filled'), check('markPull', 'Pulled'), check('markAdd', 'Placed'), number('At least (contracts, 0 = auto)', () => O.markSize, v => O.markSize = Math.round(v), 0), number('Pulled within (ticks, 0 = any)', () => O.markNear, v => O.markNear = Math.round(v), 0))]
-};
-const levelBox = key => box('Key levels', check(key, 'Show'), check('lvPrior', 'Prior day high, low and close'), check('lvValue', 'Prior day value area and POC', 'From the TPO profile of the day session: where 70% of the time was spent'), check('lvNight', 'Overnight high and low', 'From 18:00 New York time until the day session opens'), check('lvOpen', 'Open and first hour'), ...(key === 'flowLevels' ? [check('lvVwap', 'VWAP', 'Average price paid since 18:00 New York time')] : []), check('lvNext', 'Name the next one off screen'));
-function lookMenu() {
-  const everywhere = {bookmap:'Bookmap colors', atas:'ATAS colors', deep:'DeepCharts colors'}[O.look];
-  return [make('div', {className:'looks'}, ...Object.entries(LOOKS).map(([k, l]) => { const bar = make('span', {className:'strip'}, ...(l.pre ? l.heat ? l.heat.map((_, i) => C[`${l.pre}_heat${i}`]) : [...l.bids.map((_, i) => C[`${l.pre}_bid${3 - i}`]), ...l.asks.map((_, i) => C[`${l.pre}_ask${i}`])] : [C.heat0, C.heat1, C.heat2, C.heat3]).map(c => { const i = make('i'); i.style.background = c; return i; })); const b = button('', () => setLook(k), {ariaPressed:O.look === k}); b.append(bar, l.name); return b; })), ...flowBoxes(),
-    make('div', {className:'looks'}, button('Change these colors…', () => { const name = LOOKS[O.look].pre ? 'Heatmap, ' + LOOKS[O.look].name : 'Heatmap, my theme colors'; closePop(); openLook(); renderLook([name]); document.querySelector('#lookBody details[open]')?.scrollIntoView({block:'start'}); }), ...(everywhere ? [button('Use these colors in the whole app', () => { closePop(); setTheme(everywhere); })] : []))];
-}
-
-/* ---- settings of one chart ---- */
-const check = (key, label, hint, redo) => { const b = make('input', {type:'checkbox', checked:O[key], onchange() { O[key] = b.checked; persist(); redo ? rebuild() : S.dirty = true; if (key === 'tpoSplit') resetView(); }}); return make('label', {className:'row', title:hint || ''}, b, label); };
-const number = (label, get, set, min, step = 1, max = 1e6) => { const b = make('input', {type:'number', min, max, step, value:get(), onchange() { const v = +b.value; if (b.value !== '' && Number.isFinite(v) && v >= min && v <= max) { set(v); persist(); rebuild(); } b.value = get(); }}); return make('label', {className:'row field'}, label, b); };
-const pick = (label, get, set, opts) => { const b = make('select', {onchange() { set(b.value); persist(); redraw(); }}); for (const [v, t] of opts) b.append(make('option', {value:v, textContent:t})); b.value = get(); return make('label', {className:'row field'}, label, b); };
-const bare = row => { const b = row.lastElementChild; b.ariaLabel = b.title = row.firstChild.textContent; return b; };            // the control without its label in front
-const choice = (label, key, opts, after) => pick(label, () => O[key], v => { O[key] = v; after?.(); }, opts);
-function settings() {
-  if (O.view === 'flow') return [...flowBoxes(), levelBox('flowLevels'), BUILT.marks[1](), BUILT.cvd[1](), BUILT.absorb[1](), box('Order-flow events', number(`Big trade size (0 = auto, now ${bigSize()})`, () => G.bigBy[D.root] || 0, v => { G.bigBy[D.root] = Math.round(v); each(rebuild); }, 0), check('news', 'News events'), button('Change colors…', () => { closePop(); openLook(); }))];
-  const gain = make('input', {type:'range', min:-1.5, max:1.5, step:.1, value:O.gain, oninput() { O.gain = +gain.value; persist(); S.dirty = true; }});
-  return [box('Bars', choice('Style', 'style', [['candles', 'Candles'], ['hollow', 'Hollow candles'], ['bars', 'OHLC bars'], ['line', 'Line']]), choice('Color by', 'colorBy', [['direction', 'Up or down'], ['delta', 'Delta']]), check('countdown', 'Time left in the bar'), check('grid', 'Grid lines'), button('Change colors…', () => { closePop(); openLook(); })),
-    box('Footprint', check('footprint', 'Show when zoomed in'), choice('Numbers', 'footStyle', [['split', 'Sold × bought'], ['delta', 'Delta'], ['total', 'Total volume']]), choice('Shading', 'footColor', [['bars', 'Size bars'], ['volume', 'By volume'], ['delta', 'By delta'], ['none', 'Numbers only']]), number('Number size', () => O.footSize, v => O.footSize = v, 9, 1, 20), number('Ticks per row (0 = auto)', () => O.rows, v => O.rows = Math.round(v), 0)),
-    box('On the chart', check('heat', 'Heatmap behind bars'), make('label', {className:'row field'}, 'Heat brightness', gain), number('Limit orders from (0 = auto)', () => leastOf('orders'), v => setLeast('orders', v), 0), check('profile', 'Volume profile'), check('vwap', 'Session VWAP'), check('bands', 'VWAP bands'), check('singles', 'Open single prints'), check('news', 'News events')), levelBox('levels'),
-    box('Order-flow events', check('big', 'Big trades'), number(`Big trade size (0 = auto, now ${bigSize()})`, () => G.bigBy[D.root] || 0, v => { G.bigBy[D.root] = Math.round(v); each(rebuild); }, 0), check('combine', 'Join fills of one order', 'Same side within 50 ms', true), check('imbalance', 'Imbalances'), number('Imbalance ratio', () => O.ratio, v => O.ratio = v, 1, .5), number('Minimum contracts', () => O.minLots, v => O.minLots = Math.round(v), 1),
-      check('stacked', 'Stacked imbalance zones'), number('Rows in a stack', () => O.stack, v => O.stack = Math.round(v), 2), check('unfinished', 'Unfinished auctions')),
-    box('Below the chart', check('volume', 'Volume'), check('delta', 'Delta'), check('stats', 'Bar statistics (zoom in)')), BUILT.cvd[1](), BUILT.absorb[1](),
-    box('TPO', choice('Session', 'tpoDay', [['rth', 'Day session'], ['full', 'Full 23 hours']], resetView), number('Ticks per row (0 = auto)', () => O.tpoRow, v => { O.tpoRow = Math.round(v); resetView(); }, 0), check('tpoSplit', 'Spread letters by time'), check('tpoExtend', 'Extend single prints until traded'))];
-}
-
 /* ---- appearance ---- */
 /* A new theme keeps the changes made to the heatmap styles, which have colors of their own. */
 function setTheme(n) {
@@ -214,7 +162,7 @@ function setTheme(n) {
   G.theme = G.themes[n] ? cleanTheme(G.themes[n]) : cleanTheme({name:n, base:n, main:THEMES[n], own:kept, scale:t.scale}); applyTheme(); persist(); if (!$('look').hidden) renderLook();
 }
 $('startButton').hidden = !DESK; $('startButton').onclick = () => { flush(); askDesk('start').then(a => { location.href = a.url; }, e => toast(false, 'That did not work', e.message)); };
-function openLook() { $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); arrange(); renderLook(); }
+function openLook() { $('sets').hidden = true; $('setButton').setAttribute('aria-pressed', false); $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); arrange(); renderLook(); }
 $('lookButton').onclick = () => { if ($('look').hidden) return openLook(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); arrange(); };
 $('lookClose').onclick = () => $('lookButton').click();
 function renderLook(open = [...document.querySelectorAll('#lookBody details[open]')].map(d => d.dataset.k)) {
@@ -227,30 +175,6 @@ function renderLook(open = [...document.querySelectorAll('#lookBody details[open
     make('h3', {textContent:'Every single color'}), ...groups, make('label', {className:'row field'}, 'Chart text size', scale), make('h3', {textContent:'Keep it'}), nameForm('Theme name', mine ? t.name : '', v => { const n = THEMES[v] ? v + ' (mine)' : v; t.name = n; G.themes[n] = JSON.parse(JSON.stringify(t)); persist(); renderLook(); }),
     make('div', {className:'group'}, button('Undo all changes', () => { G.theme = mine ? cleanTheme(G.themes[t.name]) : cleanTheme({name:t.name, base:t.name, main:THEMES[t.name]}); applyTheme(); persist(); renderLook(); }), mine ? button('Delete theme', () => { delete G.themes[t.name]; G.theme = cleanTheme({name:'Tidemark'}); applyTheme(); persist(); renderLook(); }) : ''));
 }
-
-/* ---- indicators window (works on the active chart) ---- */
-let chosen = null, built = 'cvd';
-for (const name of Object.keys(PRESETS)) $('preset').append(make('option', {textContent:name}));
-function openIndicators() { if (!S.inds.includes(chosen)) chosen = null; built = chosen ? null : built || 'cvd'; renderInds(); renderEditor(); $('indicators').showModal(); }
-$('preset').onchange = e => { if (!e.target.value) return; built = null; chosen = addIndicator(e.target.value, PRESETS[e.target.value]); e.target.value = ''; renderInds(); renderEditor(); };
-$('blank').onclick = () => { built = null; chosen = addIndicator('My indicator', BLANK); renderInds(); renderEditor(); $('indName').select(); };
-function renderInds() {
-  const none = O.view === 'tpo';
-  $('builtList').replaceChildren(...Object.entries(BUILT).map(([k, [name]]) => make('li', {}, make('input', {type:'checkbox', checked:O[k], disabled:none, ariaLabel:`Show ${name}`, onchange(e) { O[k] = e.target.checked; persist(); S.dirty = true; renderEditor(); }}), button(name, () => { built = k; chosen = null; renderInds(); renderEditor(); }, {className:'pick', ariaPressed:built === k}))));
-  $('indList').replaceChildren(...S.inds.map(x => make('li', {}, make('input', {type:'checkbox', checked:x.on, ariaLabel:`Show ${x.name}`, onchange(e) { x.on = e.target.checked; persist(); if (x.on) runIndicator(x); S.dirty = true; }}),
-    button(x.name, () => { chosen = x; built = null; renderInds(); renderEditor(); }, {className:'pick' + (x.error ? ' bad' : ''), ariaPressed:x === chosen}), button('Remove', () => { S.inds = S.inds.filter(q => q !== x); if (chosen === x) chosen = S.inds[0] || null; persist(); renderInds(); renderEditor(); S.dirty = true; }))));
-  $('indEmpty').hidden = !!S.inds.length;
-}
-function renderInputs() {
-  const x = chosen, inputs = (x?.out?.inputs || []).map(i => { const b = make('input', {type:'number', step:'any', value:i.value, onchange() { const v = parseFloat(b.value); if (Number.isFinite(v)) { x.values[i.name] = v; persist(); runIndicator(x); } }}); return make('label', {}, i.name + ' ', b); });
-  const colors = (x?.out?.series || []).map(s => { const own = x.colors[s.name] || s.color || s.up || C.accent, b = make('input', {type:'color', value:COLOUR.test(own) ? own : '#8fb4e0', oninput() { x.colors[s.name] = b.value; persist(); S.dirty = true; }}); return make('label', {className:'swatch'}, b, s.name + ' color'); });
-  $('indInputs').replaceChildren(...inputs, ...colors);
-}
-function renderEditor() {
-  $('builtBox').hidden = !built; if (built) { const f = BUILT[built][1](); f.addEventListener('change', () => { renderInds(); }); $('builtBox').replaceChildren(f, make('p', {textContent:O.view === 'tpo' ? 'Switch this chart to Chart or Heatmap to see it.' : HELP[built]})); }
-  $('editor').hidden = !chosen; if (!chosen) return; $('indName').value = chosen.name; $('code').value = chosen.code; $('indError').textContent = chosen.error; renderInputs(); }
-$('editor').onsubmit = e => { e.preventDefault(); chosen.name = $('indName').value.trim() || 'My indicator'; chosen.code = $('code').value; chosen.on = true; chosen.error = ''; $('indError').textContent = 'Running…'; persist(); renderInds(); runIndicator(chosen); };
-onIndicator = x => { if (!$('indicators').open || x !== chosen) return; if ($('indError').textContent !== x.error) { $('indError').textContent = x.error; renderInds(); } if (!$('indInputs').contains(document.activeElement)) renderInputs(); };
 
 /* ---- news ---- */
 let calendar = [], mine = store.get('events', []), newsSeen = false;
@@ -311,13 +235,14 @@ setInterval(() => {                                // the page itself also notic
   if (!replay && ws?.readyState === 1 && (D.status === 'live' || D.status === 'demo') && performance.now() - D.at > 3000) { D.bids = []; D.asks = []; setStatus('stale', 'The app stopped sending'); redraw(); }
 }, 1000);
 let eventsAt = 0;
+let acted = 0; for (const k of ['pointerdown', 'pointerup', 'keydown', 'input', 'change', 'click']) addEventListener(k, () => { acted = performance.now(); }, true);    // what you do yourself shows at once
 function frame() {
   requestAnimationFrame(frame);                            // first, so one failed drawing cannot freeze the app
   each(c => {
     const here = S.geo && S.last ? Math.abs(S.last[1] - S.mid) * S.z[O.view].h < S.geo.ph / 2 : true, live = here && (O.view === 'bars' ? S.off > -1 : O.view === 'flow' ? S.end === null : S.tx < 60); if (c.el.latest.hidden !== live) c.el.latest.hidden = live; if (c.el.auto.hidden !== S.auto) c.el.auto.hidden = S.auto;
     // a picture that is slow to draw (many hours on screen) is drawn less often, but quickly while you move it
-    const t0 = performance.now(), busy = t0 - (S.moved || 0) < 600; if (!S.dirty || c.el.cell.hidden || S.cost > 12 && t0 - S.drawn < S.cost * (busy ? .5 : 6)) return;
-    S.dirty = false; if (S.tpo && S.cv.clientWidth > 160 && S.cv.clientHeight > 90) DRAW[O.view](); S.drawn = performance.now(); S.cost = S.drawn - t0;
+    const t0 = performance.now(), busy = t0 - Math.max(S.moved || 0, acted) < 600; if (!S.dirty || c.el.cell.hidden || S.cost > 12 && !S.resized && t0 - S.drawn < Math.min(1000, S.cost * (busy ? .5 : 6))) return;
+    S.dirty = false; if (S.tpo && S.cv.clientWidth > 160 && S.cv.clientHeight > 90) DRAW[O.view](); S.drawn = performance.now(); const took = S.drawn - t0; S.cost = Math.min(took, S.took ?? took); S.took = took; S.resized = false;    // one slow drawing alone does not count
   });
   if (D.dirty) { D.dirty = false; drawLadder(); drawTape(); tickJournal(); if (eventsDue && performance.now() - eventsAt > 400) { eventsAt = performance.now(); renderEvents(); } if (S.last) $('last').textContent = fmt(S.last[1]); }
 }
@@ -357,7 +282,7 @@ function pointers(c, cv) {
   };
   cv.onpointerleave = () => { s.mouse = null; hover = null; redraw(); };
   cv.ondblclick = e => { const [x, y] = inside(e), part = partAt(x, y); if (part === 'price') { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; } else if (!drawingTwice(c, x, y)) resetView(); };
-  cv.oncontextmenu = e => { e.preventDefault(); const [x, y] = inside(e); if (tool || draft) { setTool(null); return; } const h = S.geo && x < S.geo.pw && y < S.geo.ph && touch(x, y); if (h && h.part !== 'inside') { pickDrawing(h.d, c); return openPop({x:e.clientX, y:e.clientY}, drawingMenu(h.d), 'menu keys'); } openPop({x:e.clientX, y:e.clientY}, chartMenu(c, {x, y})); };
+  cv.oncontextmenu = e => { e.preventDefault(); const [x, y] = inside(e); if (tool || draft) { setTool(null); return; } const h = S.geo && x < S.geo.pw && y < S.geo.ph && touch(x, y); if (h && h.part !== 'inside') { pickDrawing(h.d, c); return openPop({x:e.clientX, y:e.clientY}, drawingMenu(h.d), 'menu keys'); } popAt = {x:e.clientX, y:e.clientY}; openPop(popAt, chartMenu(c, {x, y}), 'menu keys'); };
   cv.onkeydown = e => {
     if (replay || e.altKey || e.ctrlKey || e.metaKey) return; const step = {ArrowLeft:1, ArrowRight:-1}[e.key], k = {'+':1.2, '=':1.2, '-':1 / 1.2}[e.key];
     if (step) moveTime(step * Math.max(24, S.z[O.view].w)); else if (k) zoomTime(k); else if (e.key === 'Home') resetView(); else return; e.preventDefault();

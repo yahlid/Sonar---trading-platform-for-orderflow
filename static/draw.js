@@ -39,6 +39,8 @@ function legend(g, parts, w, more) {
   if (more) { const s = more.join('   '); font(g, 12.5); rect(g, C.bg, .92, 6, 29, g.measureText(s).width + 14, 22); text(g, s, 12, 40.5); }
 }
 const crossLines = (g, x, y, w, h) => { const c = .5; g.globalAlpha = .75; if (x !== null) seg(g, C.cross, [[Math.round(x) + c, 0], [Math.round(x) + c, h]], 1, [4, 4]); if (y !== null) seg(g, C.cross, [[0, Math.round(y) + c], [w, Math.round(y) + c]], 1, [4, 4]); g.globalAlpha = 1; };
+/* The vertical line of the crosshair can be locked to a moment, from the right-click menu. */
+let heldAt = null; const heldX = x => heldAt === null || !S.geo.X ? x : S.geo.X(heldAt);
 /* The pointer's price and time, each centered on its line, on the scales. */
 function crossLabels(g, x, y, W, H, ax, p, ms, extra) {
   if (y !== null) tag(g, p, ax, y, C.crossTag); if (ms === null || x === null) return;
@@ -53,22 +55,22 @@ function priceAxis(g, Y, lo, hi, h, w, H0, last = -99, below = 15) {
 
 /* ---- shared overlays ---- */
 /* Circles first; the numbers are returned as a function, so that they can be written on top of everything else. */
-function drawBigs(g, xAt, Y, from, to, hollow, taken) {
-  let list = [], left = Infinity, right = -Infinity;
-  for (let k = lowerBig(from); k < S.bigs.length && S.bigs[k].t <= to; k++) { const x = xAt(S.bigs[k].t); if (x !== null) { list.push([S.bigs[k], x]); left = Math.min(left, x); right = Math.max(right, x); } }
+function drawBigs(g, xAt, Y, from, to, foot, taken) {
+  const hollow = foot || O.bigLook === 'ring'; let list = [], left = Infinity, right = -Infinity; const size = b => Math.min(30, 4 + Math.sqrt(b.size) * .95) * O.bigScale;
+  for (let k = lowerBig(from); k < S.bigs.length && S.bigs[k].t <= to; k++) { const side = S.bigs[k].side; if (O.bigSide === 'buy' && side <= 0 || O.bigSide === 'sell' && side >= 0 || !shown(S.bigs[k].t)) continue; const x = xAt(S.bigs[k].t); if (x !== null) { list.push([S.bigs[k], x]); left = Math.min(left, x); right = Math.max(right, x); } }
   const room = Math.max(3, Math.round((right - left) / 30));    // when squeezed, keep the largest that fit
   if (list.length > room) list = list.sort((a, b) => b[0].size - a[0].size).slice(0, room);
   list.sort((a, b) => a[0].size - b[0].size);
   for (const [b, x] of list) {
-    const r = Math.min(30, 4 + Math.sqrt(b.size) * .95), y = Y(b.p);
+    const r = size(b), y = Y(b.p);
     g.beginPath(); g.arc(x, y, r, 0, 7);
-    if (!hollow) { g.globalAlpha = .8; g.fillStyle = tint(b.side, 'bigBuy', 'bigSell'); g.fill(); g.globalAlpha = 1; }
-    g.strokeStyle = hollow ? tint(b.side, 'bigBuy', 'bigSell') : C.bg; g.lineWidth = hollow ? 2 : 1.5; g.stroke(); g.lineWidth = 1;
+    if (!hollow) { g.globalAlpha = O.bigLook === 'soft' ? .38 : .8; g.fillStyle = tint(b.side, 'bigBuy', 'bigSell'); g.fill(); g.globalAlpha = 1; }
+    g.strokeStyle = hollow || O.bigLook === 'soft' ? tint(b.side, 'bigBuy', 'bigSell') : C.bg; g.lineWidth = hollow ? 2 : 1.5; g.stroke(); g.lineWidth = 1;
   }
-  const numbers = []; if (!hollow) for (const [b, x] of list.reverse()) {        // the largest first; a number that would sit on another one is left out
-    const r = Math.min(30, 4 + Math.sqrt(b.size) * .95), y = Y(b.p), q = {x:x - 10, y:y - 7, w:20, h:14}; if (r < 10 || covers(taken, q)) continue; taken.push(q); numbers.push([b, x, y]);
+  const numbers = []; if (O.bigText && !(foot && hollow)) for (const [b, x] of list.reverse()) {        // the largest first; a number that would sit on another one is left out
+    const r = size(b), y = Y(b.p), q = {x:x - 10, y:y - 7, w:20, h:14}; if (r < 10 || covers(taken, q)) continue; taken.push(q); numbers.push([b, x, y]);
   }
-  return () => { font(g, 11, 600); for (const [b, x, y] of numbers) { const col = mix(C.bg, tint(b.side, 'bigBuy', 'bigSell'), .8), w = g.measureText(b.size).width; rect(g, col, 1, x - w / 2 - 1, y - 5, w + 2, 10); text(g, b.size, x, y + .5, ink(col), 'center'); } };
+  return () => { font(g, 11, 600); for (const [b, x, y] of numbers) { const col = hollow ? C.bg : mix(C.bg, tint(b.side, 'bigBuy', 'bigSell'), O.bigLook === 'soft' ? .42 : .8), w = g.measureText(b.size).width; rect(g, col, 1, x - w / 2 - 1, y - 5, w + 2, 10); text(g, b.size, x, y + .5, ink(col), 'center'); } };
 }
 /* Key levels. The lines are drawn right away; the names are returned as a function, so that they can go on top of everything
    else. Names that would sit on each other share one text, and step aside for marks that are already there.
@@ -155,7 +157,7 @@ function drawBars() {
     if (O.style === 'line') seg(g, C.closeLine, Array.from({length:to - from + 1}, (_, k) => [X(from + k) + (foot ? 6 : z.w / 2), Y(bars[from + k].c)]), 1.7);
     if (O.vwap) drawVwap(g, from, to, i => X(i) + z.w / 2, Y);
     const taken = [], numbers = O.big && drawBigs(g, xAt, Y, t0, t1, foot, taken); drawSplits(g, ms => { const i = Math.floor(barAt(ms)); return i < from || i > to ? null : X(i) + (foot ? 6 : z.w / 2); }, Y, t0, pw, taken);
-    if (O.absorb) held = drawAbsorbed(g, e => { const i = Math.floor(barAt(e.t)), b = bars[i]; return !b || i < from || i > to ? null : [X(i) + (foot ? 6 : z.w / 2), e.side > 0 ? Math.max(Y(e.p), Y(b.l)) : Math.min(Y(e.p), Y(b.h)), i]; }, Y, t0, t1, pw, ph, taken); if (numbers) numbers();
+    if (O.absorb) held = drawAbsorbed(g, e => { const i = Math.floor(barAt(e.t)), b = bars[i]; return !b || i < from || i > to || !shown(e.t) ? null : [X(i) + (foot ? 6 : z.w / 2), e.side > 0 ? Math.max(Y(e.p), Y(b.l)) : Math.min(Y(e.p), Y(b.h)), i]; }, Y, t0, t1, pw, ph, taken); if (numbers) numbers();
     for (const x of S.inds) if (x.on && x.out) { if (x.out.pane === 'chart') plotSeries(g, x, from, to, X, z.w, v => Y(v / S.tick)); drawMarks(g, x.out, from, to, i => X(i) + z.w / 2, Y); }
     if (levelNames) levelNames(taken);
     hit = drawNews(g, xAt, pw, ph);
@@ -176,8 +178,8 @@ function drawBars() {
   }
   const m = S.mouse;
   if (m && m.x < pw && m.y < H - TIME) {
-    crossLines(g, m.x, m.y < ph ? m.y : null, pw, H - TIME);
-    const i = Math.floor((m.x - X(0)) / z.w), b = bars[i]; crossLabels(g, m.x, m.y < ph ? m.y : null, W, H, pw, Math.round(S.mid + (ph / 2 - m.y) / z.h), b ? b.t : timed ? momentAt(i) : null, !timed || S.frame.n < 6e4);
+    const mx = heldX(m.x); crossLines(g, mx, m.y < ph ? m.y : null, pw, H - TIME);
+    const i = Math.floor((mx - X(0)) / z.w), b = bars[i]; crossLabels(g, mx < 0 || mx > pw ? null : mx, m.y < ph ? m.y : null, W, H, pw, Math.round(S.mid + (ph / 2 - m.y) / z.h), b ? b.t : timed ? momentAt(i) : null, !timed || S.frame.n < 6e4);
     barLegend(g, b || bars[lastI], pw, hit ? newsLine(hit) : held);
   } else barLegend(g, bars[lastI], pw);
 }
@@ -237,7 +239,7 @@ function drawProfile(g, from, to, Y, h, pw, x0 = 0, wide = pw * O.profWidth / 10
   const list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]);
   if (look === 'side') for (const [q, r] of list) rect(g, q === va.poc ? C.profPoc : tint(r[1] || 1, 'profBuy', 'profSell'), q === va.poc ? .6 : q >= va.val && q <= va.vah ? .34 : .15, x0, y(q), r[0] / max * wide, bh);
   if (look === 'both' || look === 'volume') {
-    for (const [q, r] of list) { const part = r[0] / max, inside = q >= va.val && q <= va.vah; rect(g, inside ? mix(mix(C.profValue, C.text, .35), C.profValue, clamp((part - .35) * 2.4, 0, 1)) : C.profOut, inside ? .5 + .32 * clamp((part - .35) * 2.4, 0, 1) : .42, ax, y(q), part * right, rh + .3); }
+    for (const [q, r] of list) { const part = r[0] / max, inside = q >= va.val && q <= va.vah; if (o.sideColor) rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), inside ? .55 : .24, ax, y(q), part * right, rh + .3); else rect(g, inside ? mix(mix(C.profValue, C.text, .35), C.profValue, clamp((part - .35) * 2.4, 0, 1)) : C.profOut, inside ? .5 + .32 * clamp((part - .35) * 2.4, 0, 1) : .42, ax, y(q), part * right, rh + .3); }
     if (o.profLine) { g.strokeStyle = mix(C.bg, C.text, .75); g.globalAlpha = .7; g.beginPath(); g.moveTo(ax, y0); let was = null; for (const [q, r] of list) { const x = ax + r[0] / max * right; if (was !== null && was - q > 1) { g.lineTo(ax, y(was) + rh); g.lineTo(ax, y(q)); } g.lineTo(x, y(q)); g.lineTo(x, y(q) + rh); was = q; } g.lineTo(ax, y1); g.stroke(); g.globalAlpha = 1; }
   }
   if (look === 'both') { for (const [q, r] of list) { const w = Math.abs(r[1]) / most * left; rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), .85, ax - w, y(q), w, bh); } seg(g, C.dim, [[ax + .5, y0], [ax + .5, y1]]); }

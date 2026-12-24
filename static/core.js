@@ -10,7 +10,7 @@ const DAY = 864e5;
 const DEFAULTS = {
   view:'bars', frame:'1m', style:'candles', colorBy:'direction', grid:true, countdown:true,
   footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profWidth:22, profRow:0, profLine:true, profPoc:true, profArea:true, profExtend:true, nameTag:true, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
-  big:true, combine:true, imbalance:true, stacked:true, unfinished:false,
+  big:true, bigSide:'both', bigLook:'solid', bigScale:1, bigText:true, combine:true, sideColor:false, imbalance:true, stacked:true, unfinished:false,
   absorb:true, absSize:0, absTime:10, absPast:1, absHold:true,
   volume:true, delta:true, cvd:true, cvdFrom:'full', cvdLook:'line', cvdMin:0, cvdSplit:true, splitMin:3, stats:false,
   marks:true, markIce:true, markFill:true, markPull:true, markAdd:false, markSize:0, markNear:20,
@@ -18,9 +18,9 @@ const DEFAULTS = {
   tpoDay:'rth', tpoRow:0, tpoSplit:false, tpoExtend:true,
   look:'bookmap', dots:'solid', join:'smart', joinSize:0, show:'all', dotMin:0, dotScale:2, dotText:false, best:'filled', waiting:true, traded:true, pane:'solid', paneIn:true, extend:true, cut:.86, thick:true, heatMin:0, flowGrid:true, flowLevels:true, lvPrior:true, lvValue:true, lvNight:true, lvOpen:true, lvVwap:true, lvNext:true, least:{}
 };
-const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side'], profFrom:['screen', 'day'], hours:['eth', 'rth'],
+const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side'], profFrom:['screen', 'day'], bigSide:['both', 'buy', 'sell'], bigLook:['solid', 'soft', 'ring'], hours:['eth', 'rth'],
   look:['bookmap', 'atas', 'deep', 'mine'], dots:['solid', 'blend', 'split', 'pie', 'glossy'], join:['smart', 'price', 'time', 'volume'], show:['all', 'large', 'none'], best:['filled', 'steps', 'smooth', 'none'], pane:['solid', 'stack', 'net', 'split', 'none'], cvdFrom:['full', 'day', 'screen'], cvdLook:['line', 'area']};
-const LEAST = {profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0};
+const LEAST = {bigScale:.4, profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0};
 /* Charts saved before small orders were hidden: take the new look of each style, but keep what was changed by hand. */
 const BEFORE = {bookmap:{dots:'blend', best:'steps', pane:'stack', dotScale:1}, atas:{pane:'cvd'}, deep:{}, mine:{}};
 function upgrade(o) {

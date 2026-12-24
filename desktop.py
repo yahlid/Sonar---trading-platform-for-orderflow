@@ -305,7 +305,7 @@ def has_webview():
 def dark_title(window):
     """The title bar in the color of the app. Older Windows versions ignore this."""
     import ctypes
-    for what, value in ((20, 1), (35, 0x2E2B26), (36, 0xE3E1DB)):          # dark buttons, background, text (blue, green, red)
+    for what, value in ((20, 1), (35, 0x1F1D1D), (36, 0xE6E3E3)):          # dark buttons, background, text (blue, green, red)
         ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(window.native.Handle.ToInt64()), what, ctypes.byref(ctypes.c_int(value)), 4)
 
 
@@ -314,7 +314,7 @@ def run(program, watch=None):
     webview.settings["REMOTE_DEBUGGING_PORT"] = watch
     program.do(program.begin())
     url = program.start[1] if program.state()["filled"] else program.do(program.open("demo"))
-    w = program.window = webview.create_window(NAME, url, width=1500, height=900, min_size=(900, 600), maximized=True, background_color="#151a1d", text_select=True)
+    w = program.window = webview.create_window(NAME, url, width=1500, height=900, min_size=(900, 600), maximized=True, background_color="#161617", text_select=True)
     w.events.shown += lambda: dark_title(w)
     webview.start(gui="edgechromium", private_mode=False, storage_path=str(program.folder / "window"))
     if program.tray:

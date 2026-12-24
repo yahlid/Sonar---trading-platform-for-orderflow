@@ -51,20 +51,40 @@ reach the system called "Rithmic Test", asks for the test login Rithmic gives yo
 This was tested against a pretend Rithmic server, not the real one. Before trusting it, compare prices, delta and single prints with a platform you already use.
 
 ## How the screen is organized
-- **Workspaces** are the tabs at the top. Each one remembers its charts, side panels and settings, and saves itself.
-  Press **+** for a ready-made one. Click the open tab again to rename, copy, delete or save it to a file.
+- **At the top**: chart, heatmap or TPO, then indicators, settings, alerts and replay, then the market, its price and the timeframe. Hold the pointer on an icon to see its name.
+- **On the left**: the drawing tools. **At the bottom**: workspaces, side panels, the sound button, the clock and the trading hours.
+- **Workspaces** remember their charts, side panels and settings, and save themselves. Press **+** for a ready-made one. Click the open one again to
+  rename, copy, delete or save it to a file.
 - **Layout** puts up to four charts on screen. Drag the lines between them to resize. All charts show the same
   market; each has its own view, timeframe, indicators and settings.
-- **DOM, Tape, Events, News and Journal** can be switched on or off at the top, dragged by their title to another place, and
+- **DOM, Tape, Events, News and Journal** can be switched on or off, dragged by their title to another place, and
   resized at the edge. Arrows and × appear when your pointer is on a panel.
-- **Right-click a chart** (or press More) for its menu: templates, save picture, a line or an alert at that price.
-- **Templates** save one chart's settings and indicators so you can use them on any other chart.
-- **Draw** has lines, boxes, notes, retracement levels, a volume profile of any range, and a measuring tool.
-  Click a drawing to move it, recolor it or delete it (Delete key). Drawings show on every chart of that market.
+- **The clock** at the bottom right: press it to choose a time zone. Next to it, **RTH** shows the day session only and **ETH** all hours.
+
+## Moving a chart
+The same on the chart, the heatmap and the TPO.
+- **Wheel**: zoom in time. With Ctrl: around the pointer. With Shift, or sideways: scroll through time.
+- **Drag the chart**: move it in any direction.
+- **Drag or wheel on the prices**: stretch the price scale. Double-click it, or press **Auto**, to fit it again. The time scale works the same way.
+- **Double-click the chart** or Alt+R: back to the start view.
+- **Zoom in** until the candles are wide enough, and they turn into a footprint.
+
+## Drawing
+Press a tool on the left, then click on the chart. The small arrow on a tool shows the others of its group, with a star to keep one in the floating bar.
+- Click a drawing to change its color, width and text. Double-click it for all settings. **Template** saves a look, and can make it the standard for that tool.
+- Drag a point to change it, or the drawing to move it. Delete removes it, Ctrl+Z takes the last step back, Ctrl+C and Ctrl+V copy it.
+- The magnet snaps to open, high, low and close. The other buttons keep a tool switched on, lock all drawings, hide them, or remove them.
+- Drawings show on every chart of that market. The **Object tree** in the right-click menu lists them.
+
+## Settings
+Press **Settings**, or right-click the chart. Every topic is one line with a switch. Press its name to open what is under it, colors included.
+**Find a setting** searches all of them. **Chart templates** saves everything about a chart, to use on another one.
+
+The right-click menu also copies the price, sets an alert or a line there, shows the bars as a table and removes all indicators at once (with a button to put them back).
 
 ## Colors
 The frame is grey so that color is kept for the market. Press **Colors** to change anything. Pick a theme
-(*Mint and orange* is the look of earlier versions), change a main color (everything that uses it follows), or open a group and change
+(*Tidemark* and *Mint and orange* are the looks of earlier versions), change a main color (everything that uses it follows), or open a group and change
 one color on its own. Save the result as your own theme. Indicator line colors are in the Indicators window.
 
 ## The three views
@@ -157,6 +177,7 @@ called spoofing. Rithmic also has an order-by-order feed. Tidemark does not use 
 Press **Alerts** to choose what you want to be told about, with a message on screen, a sound, or a desktop notification.
 Reaching a key level rings too, unless you turn it off. For a price alert, right-click a chart or type the price. It goes off once, when the price touches or passes it, and only for the
 market that is open. The same alert at the same price is held back for 30 seconds. Alerts need the page to be open.
+The speaker at the bottom right turns every sound off or on. **Settings**, *Sound* has the volume, which alerts ring, and whether messages show on the screen.
 
 ## Recording and replay
 With Rithmic, everything you see is saved minute by minute in the folder `recordings` on your computer: order book, trades and
@@ -203,9 +224,9 @@ Outside trading hours this message is normal.
 ## Timeframes
 Use the buttons, or press the timeframe (or Other) to type your own: `10s`, `3m`, `2h` (up to 12h), `500t` trades, `2000v` contracts, `20r` ticks of range.
 
-## Settings: what each order-flow event means here
+## What each order-flow event means here
 - **Big trades**: fills on the same side within 50 ms are joined. Automatic size picks about 20 trades an hour.
-  When the chart is squeezed, only the largest that fit are drawn.
+  When the chart is squeezed, only the largest that fit are drawn. Show bought, sold or both, filled, transparent or as a ring.
 - **Imbalance** (bold): at least 3x the opposite side one row diagonally, and at least 10 contracts.
 - **Stacked imbalance**: 3 or more imbalanced rows together. The zone stays until price trades through it.
 - **CVD**: everything bought minus everything sold, green above zero and red below. It starts from zero at 18:00 New York
@@ -220,7 +241,7 @@ Use the buttons, or press the timeframe (or Other) to type your own: `10s`, `3m`
   hour is higher but CVD there is lower, buying got weaker. The reverse for lows. It can only be known 3 minutes later.
 - **Bar above the DOM**: all orders waiting within 10 to 60 prices on each side. The percentage is (buy − sell) / (buy + sell).
 
-CVD, absorption and large order events are at the top of the **Indicators** window.
+All of these are in the **Indicators** window too, each with a switch and its own settings.
 - **Unfinished auction** (dotted line): both buyers and sellers traded at the bar's extreme price.
 - **Open single prints**: the part of earlier sessions' single prints that later trading has not touched.
 
@@ -245,4 +266,4 @@ You can add your own events. Turn the download off with `python app.py --no-news
 - One market at a time: changing it changes every chart.
 - Rithmic can limit simultaneous logins, so another open platform may conflict.
 
-The typeface is IBM Plex Sans Condensed, free to use under the license in `static/fonts/LICENSE.txt`.
+The typefaces are Open Sans and IBM Plex Sans Condensed, free to use under the license in `static/fonts/LICENSE.txt`.

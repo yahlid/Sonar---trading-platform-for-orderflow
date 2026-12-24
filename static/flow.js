@@ -244,7 +244,7 @@ function flowView() {
   const m = S.mouse;
   if (m && (m.x < ax || m.x >= ax + AXIS) && m.y < ph) {
     const p = Math.round(S.mid + (ph / 2 - m.y) / z.h), t = end + (m.x - edge) / z.w * 1000, b = [...dots].reverse().find(q => Math.hypot(q.x - m.x, q.y - m.y) <= Math.max(5, q.r));
-    crossLines(g, m.x < pw ? m.x : null, m.y, ax, H - TIME); if (!outer) { g.globalAlpha = .75; seg(g, C.cross, [[ax + AXIS, Math.round(m.y) + .5], [W, Math.round(m.y) + .5]], 1, [4, 4]); g.globalAlpha = 1; } crossLabels(g, m.x < pw ? m.x : null, m.y, W, H, ax, p, m.x < pw ? t : null, true); if (m.x >= pw) return legend(g, [], pw);
+    const mx = heldAt === null ? m.x : X(heldAt), over = mx >= 0 && mx < pw; crossLines(g, over ? mx : null, m.y, ax, H - TIME); if (!outer) { g.globalAlpha = .75; seg(g, C.cross, [[ax + AXIS, Math.round(m.y) + .5], [W, Math.round(m.y) + .5]], 1, [4, 4]); g.globalAlpha = 1; } crossLabels(g, over ? mx : null, m.y, W, H, ax, p, over ? heldAt ?? t : null, true); if (m.x >= pw) return legend(g, [], pw);
     const s = t > D.ms ? current() && bookNow() : cols[Math.floor(t / ms) - first], q = s?.v?.[p - s.lo];
     legend(g, [[`${fmt(p)}`, C.text], q ? [`${Math.abs(q)} waiting to ${q < 0 ? 'buy' : 'sell'}`, q < 0 ? C.bestBid : C.bestAsk] : s?.v ? 'nothing waiting' : 'not recorded'], pw, hit ? newsLine(hit) : event || held ? event || held : b ? [`${short(b.n)} traded`, `${short(b.buy)} bought, ${short(b.sell)} sold`, `around ${fmt(Math.round(b.p))}`, clock(b.t0, true) + (b.t1 - b.t0 > 1000 ? '–' + clock(b.t1, true) : '')] : null);
   } else legend(g, [], pw);

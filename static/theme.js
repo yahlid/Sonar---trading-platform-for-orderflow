@@ -2,10 +2,6 @@
 /* Every color in the app. A theme is a few main colors plus any individual changes on top. */
 const THEMES = {
   'Desk': {bg:'#161617', text:'#e3e3e6', buy:'#3ccf4e', sell:'#9d6bf0', mark:'#f0b429', cool:'#57b6e8', extra:'#e23fd2', heat0:'#16161c', heat1:'#2a1050', heat2:'#7a2be0', heat3:'#c99bff', own:{app:'#1d1d1f', panel:'#2a2a2d', profValue:'#e06a1f', profPoc:'#ee35e0', vwap:'#f0b429'}},
-  'Slate': {bg:'#14181c', text:'#d9dee3', buy:'#2bab8b', sell:'#e4564f', mark:'#e5b64a', cool:'#5f9fe0', extra:'#b08ae0', heat0:'#16323f', heat1:'#2f86b5', heat2:'#f0e25c', heat3:'#ee6a14', own:{app:'#1c2126', panel:'#2a3037'}},
-  'Ink': {bg:'#181818', text:'#ececec', buy:'#47c27d', sell:'#ee5f55', mark:'#e9c65a', cool:'#9db4c8', extra:'#c9a6ea', heat0:'#1c1c1c', heat1:'#4a4a4a', heat2:'#a0a0a0', heat3:'#ffffff', own:{app:'#212121', panel:'#303030', upBody:'#efefef', upEdge:'#efefef', upWick:'#bdbdbd', downBody:'#4c4c4c', downEdge:'#8c8c8c', downWick:'#8c8c8c', volUp:'#b4b4b4', volDown:'#666666', profValue:'#c9c9c9', profOut:'#5a5a5a', profPoc:'#e9c65a', vwap:'#9db4c8'}},
-  'Harbor': {bg:'#0f1a29', text:'#dbe5f1', buy:'#3fa9f0', sell:'#f2883a', mark:'#f4dc74', cool:'#6fd0c5', extra:'#d58fd6', heat0:'#122033', heat1:'#1f5c96', heat2:'#e9a24b', heat3:'#fff1c2', own:{app:'#17263a', panel:'#22354e', profValue:'#5d83ad', profPoc:'#f4dc74'}},
-  'Sheets': {bg:'#211f1c', text:'#ede7dc', buy:'#8dbb74', sell:'#d9694e', mark:'#e3b65c', cool:'#7fb0bf', extra:'#c79ac6', heat0:'#26241f', heat1:'#5a4a35', heat2:'#c98a3f', heat3:'#fbe9b7', own:{app:'#151311', panel:'#34302b'}},
   'Tidemark': {bg:'#151a1d', text:'#dbe1e3', buy:'#2fae70', sell:'#dd4f40', mark:'#dfb648', cool:'#5aa9d8', extra:'#b3a4e6', heat0:'#16323f', heat1:'#2f86b5', heat2:'#f0e25c', heat3:'#ee6a14'},
   'Mint and orange': {bg:'#17191c', text:'#dfe2dc', buy:'#62bfa6', sell:'#e58d5c', mark:'#e6cf73', cool:'#8fb4e0', extra:'#b9a3e3', heat0:'#1b1e23', heat1:'#4e3a5c', heat2:'#a65862', heat3:'#eed68c'},
   'Deep water': {bg:'#0d1824', text:'#d8e4ea', buy:'#4cc3d9', sell:'#e8798c', mark:'#f0c36a', cool:'#8aa9f0', extra:'#c49be0', heat0:'#0f1c2a', heat1:'#1d4a6b', heat2:'#3a9d9b', heat3:'#f3e6a0'},
@@ -56,7 +52,10 @@ for (const l of Object.values(LOOKS)) if (l.pre) {
   PARTS['Heatmap, ' + l.name] = [...(l.heat ? ramp('heat', l.heat, 'Orders') : [...ramp('bid', l.bids, 'Buy orders'), ...ramp('ask', l.asks, 'Sell orders')]), ...Object.entries(l.c).map(([k, v]) => [`${l.pre}_${k}`, LOOK_LABELS[k], () => v])];
 }
 const COLOUR = /^#[0-9a-f]{6}$/i, C = {};
-/* The colors Tidemark started with before its second design. Whoever still has them gets the new ones; colors changed by hand stay. */
+const deskTheme = (scale, own) => cleanTheme({name:'Desk', main:THEMES.Desk, own, scale});
+/* The look of version 1.2. Whoever still has the colors Tidemark came with gets the new ones. Colors changed by hand stay. */
+const newLook = t => t.name === 'Tidemark' && Object.keys(t.own).every(k => /^(bk|at|dc)_/.test(k)) && Object.entries(THEMES.Tidemark).every(([k, v]) => t.main[k].toLowerCase() === v) ? deskTheme(t.scale, t.own) : t;
+/* The same for the change before that one. */
 function newDesign(t) { const old = THEMES['Mint and orange']; if (t?.name === 'Tidemark' && t.main) t.main = Object.fromEntries(Object.entries(t.main).filter(([k, v]) => String(v).toLowerCase() !== old[k])); return t; }
 /* Accept only known keys with real color values, wherever a theme came from. */
 function cleanTheme(t) {
