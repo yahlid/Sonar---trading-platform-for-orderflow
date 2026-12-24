@@ -196,7 +196,12 @@ class Program:
 
     def notify(self, title, text):
         if self.window and WINDOWS:
-            self.window.native.BeginInvoke(delegate(lambda: self.balloon(title, text)))
+            def show():
+                try:
+                    self.balloon(title, text)
+                except Exception:              # a missing notification must never stop the chart
+                    log.exception("the notification failed")
+            self.window.native.BeginInvoke(delegate(show))
 
     def balloon(self, title, text):
         import System.Windows.Forms as Forms
@@ -207,7 +212,9 @@ class Program:
             front = lambda *_: show_window(form.Handle.ToInt64())
             t.BalloonTipClicked += front
             t.Click += front
+            t.BalloonTipShown += lambda *_: log.info("Windows showed a notification")
         self.tray.ShowBalloonTip(8000, title, text, getattr(Forms.ToolTipIcon, "None"))
+        log.info("notification sent")
 
 
 # ---- Windows ----
