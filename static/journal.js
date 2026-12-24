@@ -73,7 +73,7 @@ function renderLimits() {
   const L = G.limits, [head, more] = limitWords(), old = L.at && fullDay(L.at) !== fullDay(Date.now()), field = (label, k, hint, whole) => { const b = make('input', {type:'number', min:0, step:whole ? 1 : 'any', value:L[k] || '', placeholder:'–', onchange() { const v = +b.value; if (v >= 0 && v < 1e9) { L[k] = whole ? Math.round(v) : v; if (k !== 'stop') L.at = Date.now(); if (k === 'room') L.roomAt = Date.now(); persist(); } renderLimits(); }}); return make('label', {className:'row field', title:hint}, label, b); };
   const d = make('details', {open:G.book.open}, make('summary', {}, make('b', {textContent:head}))); d.ontoggle = () => { if (G.book.open !== d.open) { G.book.open = d.open; persist(); } };
   d.append(make('p', {textContent:more}), field(`Stop, ticks (${dollars(TICK_VALUE[D.root] || 0)} each)`, 'stop', 'Also used for trades you write down', true), field('Daily loss limit, $', 'dayLoss', 'What you may lose in one day. Only losses you write down here as live trades are taken off.'), field('Room to max loss now, $', 'room', 'Your balance minus the balance at which the account is closed. It can move, so type it again each day.'), field('Risk per trade, $', 'per', 'What you want to lose at most on one trade'), field('Most contracts allowed', 'most', 'What your account may hold in this market', true), field('Fees per contract, $', 'fees', 'For buying and selling together'),
-    ...(old ? [make('p', {className:'warn', textContent:`Typed in on ${new Date(L.at).toLocaleDateString([], {weekday:'long', day:'numeric', month:'short'})}. Check them, above all the room to max loss.`})] : []));
+    ...(old ? [make('p', {className:'warn', textContent:`Typed in on ${dateText(L.at, {weekday:'long', day:'numeric', month:'short'})}. Check them, above all the room to max loss.`})] : []));
   const off = lostToday(); if (L.dayLoss && off < 0) d.append(make('p', {textContent:`${dollars(-off)} lost in live trades written down today is taken off the daily limit.`}));
   const focus = document.activeElement?.closest?.('#limits') && [...$('limits').querySelectorAll('input')].indexOf(document.activeElement); $('limits').replaceChildren(d); if (focus >= 0 && focus !== false) $('limits').querySelectorAll('input')[focus]?.focus();
 }
@@ -87,7 +87,7 @@ function renderJournal() {
   $('journalSum').replaceChildren(...(done.length ? [make('b', {textContent:gain(sum), className:sum < 0 ? 'down' : 'up'}), ` in ${done.length} trade${done.length === 1 ? '' : 's'}, ${Math.round(won.length / done.length * 100)}% won. `, won.length && lost.length ? `Average win ${dollars(avg(won))}, loss ${dollars(-avg(lost))}.` : '', G.limits.fees ? '' : ' Before fees.'] : ['']));
   const rows = []; let day = '';
   for (const q of [...list].reverse().slice(0, 300)) {
-    const d = new Date(q.t1).toLocaleDateString([], {weekday:'long', day:'numeric', month:'short'}); if (d !== day) rows.push(make('li', {className:'day', textContent:day = d})); const m = money(q), open = bookPick === q.id;
+    const d = dateText(q.t1, {weekday:'long', day:'numeric', month:'short'}); if (d !== day) rows.push(make('li', {className:'day', textContent:day = d})); const m = money(q), open = bookPick === q.id;
     const li = make('li', {className:q.side > 0 ? 'long' : 'short'}, button('', () => { bookPick = open ? null : q.id; renderJournal(); }, {ariaExpanded:open, className:'line'})), b = li.firstChild;
     b.append(make('time', {textContent:clock(q.t1)}), make('b', {textContent:`${q.side > 0 ? 'Long' : 'Short'} ${q.n} ${q.root}`}), make('data', {textContent:q.t2 ? gain(m) : 'open', className:!q.t2 ? '' : m < 0 ? 'down' : m > 0 ? 'up' : ''}), make('span', {textContent:q.t2 ? `${at(q, q.p1)} to ${at(q, q.p2)}` : `at ${at(q, q.p1)}`}), q.note && !open ? make('small', {textContent:q.note.split('\n')[0]}) : '');
     if (open) li.append(tradeForm(q)); rows.push(li);
@@ -115,7 +115,7 @@ async function goTo(q) {
   say(q.of || q.kind === 'live' ? 'This moment is not in your recordings.' : 'This moment is gone. Practice on simulated prices is only kept while the app is open.');
 }
 function journalFile() {
-  const cell = v => `"${String(v).replace(/^([=+@]|-(?![\d.]))/, "'$1").replace(/"/g, '""')}"`, day = ms => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${clock(ms, true)}`; };
+  const cell = v => `"${String(v).replace(/^([=+@]|-(?![\d.]))/, "'$1").replace(/"/g, '""')}"`, day = ms => { const d = inZone(ms); return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${clock(ms, true)}`; };
   const rows = trades.map(t => [t.kind === 'live' ? 'live' : t.sim ? 'practice, simulated' : 'practice, replay', t.contract, t.side > 0 ? 'long' : 'short', t.n, day(t.t1), at(t, t.p1), t.t2 ? day(t.t2) : '', t.t2 ? at(t, t.p2) : '', t.t2 ? ticksOf(t) : '', t.t2 ? money(t).toFixed(2) : '', t.best ?? '', t.worst ?? '', t.note]);
   download('tidemark-journal.csv', new Blob(['\ufeff' + [['kind', 'contract', 'side', 'contracts', 'in', 'price in', 'out', 'price out', 'ticks', 'dollars', 'best ticks', 'worst ticks', 'note'], ...rows].map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv'}));
 }

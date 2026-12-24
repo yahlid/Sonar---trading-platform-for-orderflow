@@ -2,21 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tidemark</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/static/style.css"></head>
 <body>
-<header>
-  <select id="symbol" aria-label="Market"></select>
-  <output id="last">–</output>
-  <div class="group" id="tabs" role="group" aria-label="Workspaces"></div>
-  <span id="next" hidden></span>
-  <span id="status" role="status"></span>
-  <div class="group" role="group" aria-label="Side panels"><button id="domButton">DOM</button><button id="tapeButton">Tape</button><button id="eventsButton">Events</button><button id="newsButton">News</button><button id="journalButton">Journal</button></div>
-  <div class="group menus"><button id="updateButton" title="A new version of Tidemark is ready" hidden>Update</button><button id="startButton" title="Live data, simulated market, Rithmic login" hidden>Data</button><button id="layoutButton" aria-haspopup="true">Layout</button><button id="alertButton" aria-haspopup="true">Alerts</button><button id="replayButton" aria-haspopup="true">Replay</button><button id="lookButton" aria-pressed="false">Colors</button></div>
-</header>
+<header id="top" class="bar"></header>
 <div id="replayBar" role="group" aria-label="Replay" hidden>
   <button id="replayPlay">Play</button><button id="replayBack" title="One change back (left arrow)">Step back</button><button id="replayOn" title="One change forward (right arrow)">Step</button>
   <select id="replaySpeed" aria-label="Speed"></select><input id="replayAt" type="range" aria-label="Moment"><output id="replayClock"></output><button id="replayEnd">Back to live</button>
 </div>
 <main>
-  <div id="charts"></div>
+  <nav id="side" class="rail" aria-label="Menu"></nav><nav id="tools" class="rail" aria-label="Drawing tools"></nav>
+  <div id="charts"></div><div id="favs" role="toolbar" aria-label="Starred tools" hidden></div>
   <section id="dom" aria-label="DOM"><div id="balance"><canvas id="sides" title="Contracts waiting to buy and to sell, how one-sided that is, and the largest order on each side"></canvas><select id="depth" aria-label="Prices counted on each side" title="How many prices on each side are counted"></select></div><h2 class="five" title="Sold and bought: traded in the last 5 minutes. Bid and ask: orders waiting now."><span>Sold</span><span>Bid</span><span>Price</span><span>Ask</span><span>Bought</span></h2><canvas id="ladder"></canvas></section>
   <section id="events" aria-label="Events"><div id="eventsFilter" class="filter pairs"></div><ul id="eventsList" class="list"></ul></section>
   <section id="news" aria-label="News"><div id="newsFilter" class="filter pairs"></div><p id="newsNote"></p><ul id="newsList" class="list"></ul>
@@ -25,7 +18,20 @@
   <section id="tape" aria-label="Tape"><h2><span>Time</span><span>Price</span><span>Size</span></h2><canvas id="prints"></canvas></section>
   <div id="flag" role="alert" hidden></div><div id="toasts" role="log" aria-label="Alerts"></div>
   <aside id="look" aria-label="Colors" hidden><div class="head"><span>Colors</span><button id="lookClose">Close</button></div><div id="lookBody"></div></aside>
+  <nav id="edge" class="rail" aria-label="Panels"></nav>
 </main>
+<footer id="foot" class="bar"></footer>
+<div id="parts" hidden>
+  <div id="market" class="set"><select id="symbol" aria-label="Market"></select><output id="last">–</output></div>
+  <div id="frames" class="set" role="group" aria-label="Timeframe"></div>
+  <div id="views" class="set" role="group" aria-label="Chart type"></div>
+  <div id="acts" class="set"><button id="indButton" data-icon="indicators">Indicators</button><button id="setButton" data-icon="settings" aria-haspopup="true">Settings</button><button id="alertButton" data-icon="alert" aria-haspopup="true">Alerts</button><button id="replayButton" data-icon="replay" aria-haspopup="true">Replay</button></div>
+  <div id="info" class="set"><span id="next" hidden></span><span id="status" role="status"></span></div>
+  <div id="wins" class="set"><button id="updateButton" title="A new version of Tidemark is ready" data-icon="update" hidden>Update</button><button id="startButton" title="Live data, simulated market, Rithmic login" data-icon="data" hidden>Data</button><button id="layoutButton" data-icon="layout" aria-haspopup="true">Layout</button><button id="pictureButton" data-icon="camera">Picture</button><button id="lookButton" data-icon="colors" aria-pressed="false">Colors</button></div>
+  <div id="panels" class="set" role="group" aria-label="Side panels"><button id="domButton" data-icon="dom">DOM</button><button id="tapeButton" data-icon="tape">Tape</button><button id="eventsButton" data-icon="events">Events</button><button id="newsButton" data-icon="news">News</button><button id="journalButton" data-icon="journal">Journal</button></div>
+  <div id="tabs" class="set" role="group" aria-label="Workspaces"></div>
+  <div id="time" class="set"><button id="zone" aria-haspopup="true" title="Time zone"></button><button id="hours" aria-haspopup="true" title="Trading hours"></button></div>
+</div>
 <div id="pop" hidden></div><input id="file" type="file" accept=".json" hidden>
 <dialog id="indicators" aria-label="Indicators">
   <form method="dialog" class="top"><h1>Indicators</h1><button>Close</button></form>
@@ -57,5 +63,5 @@
   </div>
 </dialog>
 <dialog id="study" aria-label="Signal check"><div class="top"><h1>Signal check</h1><button id="studyClose">Close</button></div><div id="studyBody"></div></dialog>
-<script src="/static/core.js"></script><script src="/static/theme.js"></script><script src="/static/indicators.js"></script><script src="/static/draw.js"></script><script src="/static/signals.js"></script><script src="/static/flow.js"></script><script src="/static/filter.js"></script><script src="/static/drawings.js"></script><script src="/static/events.js"></script><script src="/static/study.js"></script><script src="/static/journal.js"></script><script src="/static/ui.js"></script><script src="/static/replay.js"></script><script src="/static/update.js"></script>
+<script src="/static/core.js"></script><script src="/static/theme.js"></script><script src="/static/icons.js"></script><script src="/static/indicators.js"></script><script src="/static/draw.js"></script><script src="/static/signals.js"></script><script src="/static/flow.js"></script><script src="/static/filter.js"></script><script src="/static/tools.js"></script><script src="/static/drawings.js"></script><script src="/static/events.js"></script><script src="/static/study.js"></script><script src="/static/journal.js"></script><script src="/static/ui.js"></script><script src="/static/replay.js"></script><script src="/static/shell.js"></script><script src="/static/update.js"></script>
 </body></html>

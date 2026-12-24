@@ -9,7 +9,7 @@ const DAY = 864e5;
 /* Settings that belong to one chart. */
 const DEFAULTS = {
   view:'bars', frame:'1m', style:'candles', colorBy:'direction', grid:true, countdown:true,
-  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, vwap:true, bands:false, levels:false, singles:false, news:true,
+  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profWidth:22, profRow:0, profLine:true, profPoc:true, profArea:true, profExtend:true, nameTag:true, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
   big:true, combine:true, imbalance:true, stacked:true, unfinished:false,
   absorb:true, absSize:0, absTime:10, absPast:1, absHold:true,
   volume:true, delta:true, cvd:true, cvdFrom:'full', cvdLook:'line', cvdMin:0, cvdSplit:true, splitMin:3, stats:false,
@@ -18,9 +18,9 @@ const DEFAULTS = {
   tpoDay:'rth', tpoRow:0, tpoSplit:false, tpoExtend:true,
   look:'bookmap', dots:'solid', join:'smart', joinSize:0, show:'all', dotMin:0, dotScale:2, dotText:false, best:'filled', waiting:true, traded:true, pane:'solid', paneIn:true, extend:true, cut:.86, thick:true, heatMin:0, flowGrid:true, flowLevels:true, lvPrior:true, lvValue:true, lvNight:true, lvOpen:true, lvVwap:true, lvNext:true, least:{}
 };
-const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'],
+const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side'], profFrom:['screen', 'day'], hours:['eth', 'rth'],
   look:['bookmap', 'atas', 'deep', 'mine'], dots:['solid', 'blend', 'split', 'pie', 'glossy'], join:['smart', 'price', 'time', 'volume'], show:['all', 'large', 'none'], best:['filled', 'steps', 'smooth', 'none'], pane:['solid', 'stack', 'net', 'split', 'none'], cvdFrom:['full', 'day', 'screen'], cvdLook:['line', 'area']};
-const LEAST = {footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0};
+const LEAST = {profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0};
 /* Charts saved before small orders were hidden: take the new look of each style, but keep what was changed by hand. */
 const BEFORE = {bookmap:{dots:'blend', best:'steps', pane:'stack', dotScale:1}, atas:{pane:'cvd'}, deep:{}, mine:{}};
 function upgrade(o) {
@@ -47,7 +47,7 @@ const D = {tick:.25, root:'', contract:'', day:[570, 960], trades:[], minutes:[]
 let S = D, O = DEFAULTS, G = null, charts = [], active = null;
 function newChart(o, list) {
   const s = Object.assign(Object.create(D), {bars:[], bigs:[], run:null, last:null, gen:0, group:1, zones:[], tpo:null, inds:cleanInds(list), indsDue:true,
-    right:0, end:null, tx:0, mid:null, follow:true, refit:true, mouse:null, dirty:true, geo:null, z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
+    off:8, end:null, ahead:0, tx:0, mid:null, auto:true, refit:true, mouse:null, dirty:true, geo:null, z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
   const chart = {o:cleanOptions(o), s}; s.frame = parseFrame(chart.o.frame); return chart;
 }
 const use = c => { S = c.s; O = c.o; };
@@ -99,7 +99,8 @@ function startOf(ms) {
 
 /* ---- bars ---- */
 const newBar = (t, p, ms) => ({t, end:t, o:p, h:p, l:p, c:p, v:0, d:0, buy:0, sell:0, n:0, pv:0, pvv:0, dMax:0, dMin:0, day:fullDay(ms), cells:new Map(), mins:null, known:true, flow:null});
-function pushBar(b) { S.bars.push(b); if (!S.follow && S.bars.length > 1) S.right++; return b; }
+/* off: empty bars right of the last one. Below zero the last bar is out of view, and then new bars do not move the picture. */
+function pushBar(b) { S.bars.push(b); if (!S.loading && S.off < 0) S.off--; return b; }
 function addMinute(r) {
   const [ms, o, h, l, c, v, buy, sell] = r, t = startOf(ms); let b = S.bars[S.bars.length - 1];
   if (!b || t > b.t) b = pushBar(newBar(t, o, ms));
@@ -126,14 +127,16 @@ function addBig(ms, p, size, side) {
   else S.run = {t:ms, end:ms, p, size, side, pv:p * size, listed:false};
   if (!S.run.listed && S.run.size >= bigSize()) { S.run.listed = true; S.bigs.push(S.run); }
 }
+/* Is this moment inside the day session? With RTH the bars show only that. */
+const inDay = ms => { const m = Math.floor((ms + nyOffset(ms)) % DAY / 6e4); return m >= S.day[0] && m < S.day[1]; }, shown = ms => O.hours === 'eth' || inDay(ms);
 function add(t) {
   const [ms, p, size, side] = t; S.last = t;
   addBig(ms, p, size, side);
-  if (ms >= S.barFrom) addBarTrade(ms, p, size, side);
+  if (ms >= S.barFrom && shown(ms)) addBarTrade(ms, p, size, side);
   if (ms >= S.tickFrom) tpoAdd(ms, p, p, p, size);
 }
 function rebuild() {
-  const follow = S.follow; S.follow = true; S.gen++;
+  S.loading = true; S.gen++;
   Object.assign(S, {bars:[], bigs:[], run:null, last:null, zones:[], settled:0, supports:[], resists:[], tpo:{rth:[], full:[]}, seed:new Map()});
   // Minute bars cover the days before the individual trades start; never count a minute twice.
   S.tickFrom = S.minutes.length ? (S.trades.length ? Math.ceil(S.trades[0][0] / 6e4) * 6e4 : S.minutes[S.minutes.length - 1][0] + 6e4) : 0;
@@ -142,7 +145,7 @@ function rebuild() {
   for (const r of S.minutes) {
     if (r[0] >= S.tickFrom) break;
     tpoAdd(r[0], r[3], r[2], r[4], r[5], r[1]);
-    if (useMin) addMinute(r);
+    if (useMin) { if (shown(r[0])) addMinute(r); }
     else if (!S.trades.length || r[0] + 6e4 <= S.trades[0][0]) {  // lets VWAP start at the session open on fast charts
       const k = fullDay(r[0]), s = S.seed.get(k) || [0, 0, 0], y = (r[2] + r[3] + r[4]) / 3; s[0] += y * r[5]; s[1] += r[5]; s[2] += y * y * r[5]; S.seed.set(k, s);
     }
@@ -152,17 +155,17 @@ function rebuild() {
   S.pace = S.trades.length > 1 ? S.trades.reduce((a, t) => a + t[2], 0) / Math.max(1, S.trades[S.trades.length - 1][0] - S.trades[0][0]) : 0;   // contracts per millisecond
   if (!S.last && S.minutes.length) { const r = S.minutes[S.minutes.length - 1]; S.last = [r[0], r[4], 0, 0]; }
   S.group = O.rows || nice(median(S.bars.slice(-400).map(b => b.h - b.l + 1)) / 12);
-  S.follow = follow; S.dirty = true; S.inds.forEach(x => x.out = null); S.indsDue = true;
+  S.loading = false; S.dirty = true; S.inds.forEach(x => x.out = null); S.indsDue = true;
 }
 
 /* ---- grouped footprint rows and events for one bar ---- */
-function rowsOf(b, g = S.group) {
+function rowsOf(b, g) {
   const rows = new Map();
   for (const [p, c] of b.cells) { const q = Math.floor(p / g); let r = rows.get(q); if (!r) rows.set(q, r = [0, 0, 0]); r[0] += c[0]; r[1] += c[1]; r[2] += c[2]; }
   return rows;
 }
-function analyse(b) {
-  const f = {rows:rowsOf(b), poc:null, max:0, buys:new Set(), sells:new Set(), stacks:[], open:[]};
+function analyse(b, g = S.group) {
+  const f = {rows:rowsOf(b, g), poc:null, max:0, buys:new Set(), sells:new Set(), stacks:[], open:[]};
   if (b.mins || !f.rows.size) return f;                      // no price-level detail in minute history
   const keys = [...f.rows.keys()].sort((x, y) => x - y);
   for (const q of keys) {
@@ -175,7 +178,7 @@ function analyse(b) {
     let run = [];
     for (const q of [...keys, Infinity]) {
       if (set.has(q) && (!run.length || q === run[run.length - 1] + 1)) { run.push(q); continue; }
-      if (run.length >= O.stack) f.stacks.push({side, lo:run[0] * S.group, hi:(run[run.length - 1] + 1) * S.group - 1});
+      if (run.length >= O.stack) f.stacks.push({side, lo:run[0] * g, hi:(run[run.length - 1] + 1) * g - 1});
       run = set.has(q) ? [q] : [];
     }
   }
@@ -184,7 +187,11 @@ function analyse(b) {
   if (lo && lo[0] && lo[1]) f.open.push([-1, b.l]);
   return f;
 }
-const flowOf = (b, i) => i < S.settled ? b.flow : analyse(b);
+/* The rows of one bar as shown. The size of a row follows the zoom, so numbers are readable; the zones keep the size of their own. */
+function flowOf(b, i, g) {
+  if (g === S.group) return i < S.settled ? b.flow : analyse(b); const old = b.near; if (old && old.g === g && old.n === b.n && old.by === `${O.minLots}/${O.ratio}`) return old.f;
+  const f = analyse(b, g); b.near = {g, n:b.n, by:`${O.minLots}/${O.ratio}`, f}; return f;
+}
 /* Close out finished bars: end zones they traded through, then add their own. */
 function settle() {
   const put = (list, z, key) => { let a = 0, e = list.length; while (a < e) { const m = a + e >> 1; key(list[m]) < key(z) ? a = m + 1 : e = m; } list.splice(a, 0, z); };

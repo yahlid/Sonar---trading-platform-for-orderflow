@@ -1,9 +1,17 @@
 'use strict';
-const FONT = '"Plex Condensed","Segoe UI",system-ui,sans-serif', AXIS = 74, TIME = 22;
+const FONT = '"Plex Condensed","Segoe UI",system-ui,sans-serif', AXIS = 74, TIME = 24;
 const fmt = p => (p * S.tick).toFixed(S.tick === .1 ? 1 : 2);
 const two = n => String(n).padStart(2, '0');
-const clock = (ms, sec) => { const d = new Date(ms); return `${two(d.getHours())}:${two(d.getMinutes())}${sec ? ':' + two(d.getSeconds()) : ''}`; };
-const dayName = ms => new Date(ms).toLocaleDateString([], {day:'numeric', month:'short'});
+/* Every time on screen is in the time zone chosen at the bottom right. */
+const zoneCache = new Map(), zoneFmt = {};
+function zoneShift(ms) {
+  if (G.zone === 'local') return -new Date(ms).getTimezoneOffset() * 6e4; const h = Math.floor(ms / 9e5), key = G.zone + h; let o = zoneCache.get(key);
+  if (o === undefined) { const f = zoneFmt[G.zone] ||= new Intl.DateTimeFormat('en-US', {timeZone:G.zone, hourCycle:'h23', year:'numeric', month:'numeric', day:'numeric', hour:'numeric', minute:'numeric'}), p = {}; f.formatToParts(h * 9e5).forEach(x => p[x.type] = +x.value); if (zoneCache.size > 2e4) zoneCache.clear(); zoneCache.set(key, o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - h * 9e5); }
+  return o;
+}
+const inZone = ms => new Date(ms + zoneShift(ms)), dateText = (ms, o) => inZone(ms).toLocaleDateString([], {timeZone:'UTC', ...o});
+const clock = (ms, sec) => { const d = inZone(ms); return `${two(d.getUTCHours())}:${two(d.getUTCMinutes())}${sec ? ':' + two(d.getUTCSeconds()) : ''}`; };
+const dayName = ms => dateText(ms, {day:'numeric', month:'short'});
 const short = n => { const a = Math.abs(n); return a >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : a >= 1e4 ? (n / 1e3).toFixed(a >= 1e5 ? 0 : 1) + 'k' : String(Math.round(n)); };
 const signed = n => (n > 0 ? '+' : '') + short(n);
 const tint = (side, up, down) => side > 0 ? C[up] : side < 0 ? C[down] : C.dim;
@@ -22,9 +30,19 @@ function seg(g, color, pts, width = 1, dash = []) { g.strokeStyle = color; g.lin
 function clip(g, x, y, w, h, f) { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); f(); g.restore(); }
 function note(g, s, W, H) { font(g, 14); text(g, s, W / 2, H / 2, C.dim, 'center'); }
 function tag(g, p, x, y, bg) { rect(g, bg, 1, x, y - 9, AXIS, 18); font(g, 12, 600); text(g, fmt(p), x + 8, y, ink(bg)); }
-function readout(g, parts, w) {                    // drops details from the end when the chart is narrow
-  font(g, 12); let s = parts.join('   '); while (parts.length > 1 && g.measureText(s).width > w - 34) { parts.pop(); s = parts.join('   '); }
-  rect(g, C.bg, .9, 8, 6, g.measureText(s).width + 16, 22); text(g, s, 16, 17);
+/* The line at the top left: which market and bars this is, and the numbers under the pointer. Each part is a text or [text, color].
+   Drops details from the end when the chart is narrow. "More" is a second line, for a mark you point at. */
+function legend(g, parts, w, more) {
+  font(g, 13, 600); const name = `${D.contract || D.root}  ${O.view === 'bars' ? O.frame : VIEWS[O.view]}`, gap = 12, room = w - 60; let x = 12; const wide = g.measureText(name).width; parts = parts.map(p => [p].flat());
+  font(g, 12.5); const ws = parts.map(([s]) => g.measureText(s).width); while (parts.length && wide + ws.reduce((a, b) => a + b + gap, 0) > room) { parts.pop(); ws.pop(); }
+  rect(g, C.bg, .82, 6, 5, 12 + wide + ws.reduce((a, b) => a + b + gap, 0), 22); font(g, 13, 600); text(g, name, x, 16.5); x += wide + gap; font(g, 12.5); parts.forEach(([s, col], i) => { text(g, s, x, 16.5, col || C.dim); x += ws[i] + gap; });
+  if (more) { const s = more.join('   '); font(g, 12.5); rect(g, C.bg, .92, 6, 29, g.measureText(s).width + 14, 22); text(g, s, 12, 40.5); }
+}
+const crossLines = (g, x, y, w, h) => { const c = .5; g.globalAlpha = .75; if (x !== null) seg(g, C.cross, [[Math.round(x) + c, 0], [Math.round(x) + c, h]], 1, [4, 4]); if (y !== null) seg(g, C.cross, [[0, Math.round(y) + c], [w, Math.round(y) + c]], 1, [4, 4]); g.globalAlpha = 1; };
+/* The pointer's price and time, each centered on its line, on the scales. */
+function crossLabels(g, x, y, W, H, ax, p, ms, extra) {
+  if (y !== null) tag(g, p, ax, y, C.crossTag); if (ms === null || x === null) return;
+  const d = inZone(ms), s = `${dateText(ms, {weekday:'short', day:'numeric', month:'short'})} '${two(d.getUTCFullYear() % 100)}  ${clock(ms, extra)}`; font(g, 12, 600); const w = g.measureText(s).width + 16, l = clamp(x - w / 2, 0, W - w); rect(g, C.crossTag, 1, l, H - TIME + 2, w, TIME - 4); text(g, s, l + w / 2, H - TIME / 2 + .5, ink(C.crossTag), 'center');
 }
 function gridLines(g, Y, lo, hi, h, w) { if (!O.grid) return; const every = nice(44 / h); for (let p = Math.ceil(lo / every) * every; p <= hi; p += every) seg(g, C.line, [[0, Y(p)], [w, Y(p)]]); }
 function priceAxis(g, Y, lo, hi, h, w, H0, last = -99, below = 15) {
@@ -95,15 +113,16 @@ function drawBars() {
   settle();
   const below = S.inds.filter(x => x.on && x.out && x.out.pane === 'below');
   const panes = [O.volume && 'volume', O.delta && 'delta', O.cvd && 'cvd', O.stats && 'stats', ...below].filter(Boolean);
-  const each = panes.length ? Math.min(92, (H - TIME) * .5 / panes.length) : 0, pw = W - AXIS, ph = H - TIME - each * panes.length, lastI = bars.length - 1, gap = 90;
+  const each = panes.length ? Math.min(92, (H - TIME) * .5 / panes.length) : 0, pw = W - AXIS, ph = H - TIME - each * panes.length, lastI = bars.length - 1; S.pw = pw;
   if (S.refit) {
-    S.refit = false; z.w = 11; const n = Math.max(0, lastI - Math.floor((pw - gap) / z.w)); let a = Infinity, b = -Infinity;
-    for (let i = n; i <= lastI; i++) { a = Math.min(a, bars[i].l); b = Math.max(b, bars[i].h); }
-    z.h = Math.max(.002, Math.min(16, ph * .82 / (b - a + 1))); S.mid = (a + b) / 2;
+    S.refit = false; z.w = 11; S.off = 8;
   }
-  S.plotMid = ph / 2; const half = ph / 2 / z.h, X = i => pw - gap - (lastI - S.right - i + 1) * z.w;
-  if (S.mid === null || S.follow && Math.abs(S.last[1] - S.mid) > half * .88) S.mid = S.last[1];
-  const from = clamp(Math.floor(lastI - S.right - (pw - gap) / z.w), 0, lastI), to = Math.max(from, Math.min(lastI, Math.ceil(lastI - S.right + gap / z.w)));
+  S.off = clamp(S.off, 2 - lastI, Math.max(0, pw / z.w - 2)); const X = i => pw - (lastI - i + 1 + S.off) * z.w;
+  const from = clamp(Math.floor(lastI + 1 + S.off - pw / z.w), 0, lastI), to = clamp(Math.ceil(lastI + S.off), from, lastI);
+  if (S.auto || S.mid === null) {                  // the price scale fits the bars on screen, until you move it yourself
+    let a = Infinity, b = -Infinity; for (let i = from; i <= to; i++) { a = Math.min(a, bars[i].l); b = Math.max(b, bars[i].h); } z.h = clamp(ph * .84 / (b - a + 1), .002, 40); S.mid = (a + b) / 2;
+  }
+  S.plotMid = ph / 2; const half = ph / 2 / z.h;
   const Y = p => ph / 2 - (p - S.mid) * z.h, lo = Math.floor(S.mid - half) - 1, hi = Math.ceil(S.mid + half) + 1, timed = S.frame.kind === 'time';
   const xAt = ms => {                             // any moment, also inside a bar or just ahead of the last one
     let a = from, b = to + 1; while (a < b) { const m = a + b >> 1; bars[m].t <= ms ? a = m + 1 : b = m; }
@@ -111,12 +130,12 @@ function drawBars() {
     const len = timed ? S.frame.n : (i < lastI ? bars[i + 1].t : Math.max(nowMs(), bars[i].t + 1)) - bars[i].t, f = (ms - bars[i].t) / (len || 1);
     return X(i) + (i === lastI && timed ? f : Math.min(1, f)) * z.w;
   };
-  const rowPx = z.h * S.group, foot = O.footprint && z.w >= 64 && rowPx >= 11, t0 = bars[from].t, t1 = to === lastI ? Infinity : bars[to].end;
+  const foot0 = O.footprint && z.w >= 58, grp = foot0 && !O.rows ? nice((O.footSize + 3) / z.h) : S.group, rowPx = z.h * grp, foot = foot0 && rowPx >= 11, t0 = bars[from].t, t1 = to === lastI ? Infinity : bars[to].end;
   let hit = null, held = null;
   clip(g, 0, 0, pw, ph, () => {
     if (O.heat) heatBehindBars(g, t0, Math.min(t1, D.ms), pw, xAt, Y, lo, hi);
     if (O.heat) g.globalAlpha = .4; gridLines(g, Y, lo, hi, z.h, pw); g.globalAlpha = 1;
-    if (O.profile) drawProfile(g, from, to, Y, z.h, pw);
+    if (O.profile) drawProfile(g, O.profFrom === 'day' ? dayStart(to) : from, to, Y, z.h, pw);
     if (O.singles) for (const s of openSingles(tpoGroup())) {
       if (s.end && s.end < t0) continue;
       const a = xAt(Math.max(s.from, t0)), b = s.end ? xAt(s.end) : pw; if (a !== null) rect(g, C.singles, .16, a, Y(s.hi + .5), Math.max(2, (b ?? pw) - a), (s.hi - s.lo + 1) * z.h);
@@ -131,7 +150,7 @@ function drawBars() {
     const cw = foot ? 5 : Math.max(1, Math.min(z.w * .66, 26));
     for (let i = from; i <= to; i++) {
       const b = bars[i], x = X(i), cx = foot ? x + 6 : x + z.w / 2; drawCandle(g, b, cx, cw, Y);
-      if (foot && !b.mins) drawFoot(g, b, flowOf(b, i), x, z.w, Y, rowPx, lo, hi);
+      if (foot && !b.mins) drawFoot(g, b, flowOf(b, i, grp), x, z.w, Y, rowPx, lo, hi, grp);
     }
     if (O.style === 'line') seg(g, C.closeLine, Array.from({length:to - from + 1}, (_, k) => [X(from + k) + (foot ? 6 : z.w / 2), Y(bars[from + k].c)]), 1.7);
     if (O.vwap) drawVwap(g, from, to, i => X(i) + z.w / 2, Y);
@@ -140,7 +159,7 @@ function drawBars() {
     for (const x of S.inds) if (x.on && x.out) { if (x.out.pane === 'chart') plotSeries(g, x, from, to, X, z.w, v => Y(v / S.tick)); drawMarks(g, x.out, from, to, i => X(i) + z.w / 2, Y); }
     if (levelNames) levelNames(taken);
     hit = drawNews(g, xAt, pw, ph);
-    S.geo = {pw, ph, X:ms => X(barAt(ms)), T:x => momentAt((x - X(0)) / z.w), Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h};
+    S.geo = {pw, ph, X:ms => X(barAt(ms)), T:x => momentAt((x - X(0)) / z.w), Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:z.w};
     drawDrawings(g); drawShared(g);
   });
   priceAxis(g, Y, lo, hi, z.h, pw, ph, Y(S.last[1]), O.countdown && timed ? 31 : 15);
@@ -157,14 +176,18 @@ function drawBars() {
   }
   const m = S.mouse;
   if (m && m.x < pw && m.y < H - TIME) {
-    g.globalAlpha = .6; seg(g, C.cross, [[m.x, 0], [m.x, H - TIME]]); if (m.y < ph) seg(g, C.cross, [[0, m.y], [pw, m.y]]); g.globalAlpha = 1;
-    if (m.y < ph) tag(g, Math.round(S.mid + (ph / 2 - m.y) / z.h), pw, m.y, C.text);
-    const b = bars[Math.floor((m.x - X(0)) / z.w)];
-    if (hit || held) readout(g, hit ? newsLine(hit) : held, pw);
-    else if (b) readout(g, [`${dayName(b.t)} ${clock(b.t, true)}`, `O ${fmt(b.o)}  H ${fmt(b.h)}  L ${fmt(b.l)}  C ${fmt(b.c)}`, `Vol ${b.v}`, `Delta ${b.known ? signed(b.d) : 'not available'}`], pw);
-  }
+    crossLines(g, m.x, m.y < ph ? m.y : null, pw, H - TIME);
+    const i = Math.floor((m.x - X(0)) / z.w), b = bars[i]; crossLabels(g, m.x, m.y < ph ? m.y : null, W, H, pw, Math.round(S.mid + (ph / 2 - m.y) / z.h), b ? b.t : timed ? momentAt(i) : null, !timed || S.frame.n < 6e4);
+    barLegend(g, b || bars[lastI], pw, hit ? newsLine(hit) : held);
+  } else barLegend(g, bars[lastI], pw);
 }
-const lastTag = (g, x, y) => tag(g, S.last[1], x, y, S.last[3] >= 0 ? C.tagUp : C.tagDown);
+function barLegend(g, b, w, more) {
+  const col = b.c >= b.o ? C.upWick : C.downWick, v = (k, p) => [`${k} ${fmt(p)}`, col]; legend(g, [v('O', b.o), v('H', b.h), v('L', b.l), v('C', b.c), [`Vol ${short(b.v)}`, C.text], b.known ? [`Delta ${signed(b.d)}`, tint(b.d, 'deltaUp', 'deltaDown')] : ['Delta not available']], w, more);
+}
+/* The last price on the scale, with the name of the market in front of it. */
+function lastTag(g, x, y) {
+  const col = S.last[3] >= 0 ? C.tagUp : C.tagDown; tag(g, S.last[1], x, y, col); if (!O.nameTag) return; font(g, 12, 600); const w = g.measureText(D.root).width + 12; rect(g, col, 1, x - w - 1, y - 9, w, 18); text(g, D.root, x - w / 2 - 1, y, ink(col), 'center');
+}
 function drawCandle(g, b, cx, cw, Y) {
   if (O.style === 'line') return;
   const up = O.colorBy === 'delta' && b.known ? b.d >= 0 : b.c >= b.o, k = up ? 'up' : 'down', top = Math.min(Y(b.o), Y(b.c)), h = Math.max(1.5, Math.abs(Y(b.o) - Y(b.c))), hollow = O.style === 'hollow' && b.c >= b.o && cw >= 3;
@@ -174,11 +197,11 @@ function drawCandle(g, b, cx, cw, Y) {
   else { g.fillRect(cx - .5, Y(b.h), 1, Math.max(1, Y(b.l) - Y(b.h))); g.fillStyle = C[k + 'Body']; g.fillRect(cx - cw / 2, top, cw, h); }
   if (cw >= 3 && (hollow || C[k + 'Edge'] !== C[k + 'Body'])) { g.strokeStyle = C[k + 'Edge']; g.strokeRect(cx - cw / 2 + .5, top + .5, Math.max(1, cw - 1), Math.max(1, h - 1)); }
 }
-function drawFoot(g, b, f, x, w, Y, rowPx, lo, hi) {
+function drawFoot(g, b, f, x, w, Y, rowPx, lo, hi, grp) {
   const mx = x + w / 2 + 4, hw = w / 2 - 9, px = Math.min(O.footSize, rowPx - 2), split = O.footStyle === 'split', shade = O.footColor; let most = 1;
   for (const r of f.rows.values()) most = Math.max(most, Math.abs(r[1] - r[0]));
   for (const [q, r] of f.rows) {
-    const y0 = Y((q + 1) * S.group - .5), y = y0 + rowPx / 2; if ((q + 1) * S.group < lo || q * S.group > hi) continue;
+    const y0 = Y((q + 1) * grp - .5), y = y0 + rowPx / 2; if ((q + 1) * grp < lo || q * grp > hi) continue;
     const d = r[1] - r[0], total = r[0] + r[1] + r[2], bi = O.imbalance && f.buys.has(q), si = O.imbalance && f.sells.has(q), v = O.footStyle === 'delta' ? d : total;
     rect(g, C.footRow, .74, mx - hw, y0, hw * 2, rowPx - 1);
     if (shade === 'volume') rect(g, HEAT[Math.min(11, total / f.max * 11 | 0)], .75, mx - hw, y0, hw * 2, rowPx - 1);
@@ -195,6 +218,7 @@ function drawFoot(g, b, f, x, w, Y, rowPx, lo, hi) {
     if (q === f.poc) { g.strokeStyle = C.footPoc; g.strokeRect(mx - hw + .5, y0 + .5, hw * 2 - 1, rowPx - 2); }
   }
 }
+const dayStart = to => { let i = to; while (i > 0 && S.bars[i - 1].day === S.bars[to].day) i--; return i; };
 function profileRows(from, to, grp) {
   const prof = new Map(), put = (q, v, d) => { const r = prof.get(q); r ? (r[0] += v, r[1] += d) : prof.set(q, [v, d]); };
   for (let i = from; i <= to; i++) {
@@ -204,12 +228,23 @@ function profileRows(from, to, grp) {
   }
   return prof;
 }
-function drawProfile(g, from, to, Y, h, pw, x0 = 0, wide = Math.min(150, pw * .16)) {
-  const grp = Math.max(1, nice(3 / h)), prof = profileRows(from, to, grp);
-  if (!prof.size) return;
-  let lo = Infinity, hi = -Infinity, max = 0; for (const [q, r] of prof) { lo = Math.min(lo, q); hi = Math.max(hi, q); max = Math.max(max, r[0]); }
-  const va = valueArea(new Map([...prof].map(([q, r]) => [q, r[0]])), lo, hi);
-  for (const [q, r] of prof) rect(g, q === va.poc ? C.profPoc : tint(r[1] || 1, 'profBuy', 'profSell'), q === va.poc ? .6 : q >= va.val && q <= va.vah ? .34 : .15, x0, Y((q + 1) * grp - .5), r[0] / max * wide, Math.max(1, h * grp - 1));
+/* Volume at each price, and how much more was bought or sold there.
+   both: volume to the right of the line, delta to the left. volume, delta: one of them. side: volume colored by the stronger side. */
+function drawProfile(g, from, to, Y, h, pw, x0 = 0, wide = pw * O.profWidth / 100, o = O, x1 = pw) {
+  const grp = o.profRow || Math.max(1, nice(3 / h)), prof = profileRows(from, to, grp); if (!prof.size) return;
+  let lo = Infinity, hi = -Infinity, max = 1, most = 1; for (const [q, r] of prof) { lo = Math.min(lo, q); hi = Math.max(hi, q); max = Math.max(max, r[0]); most = Math.max(most, Math.abs(r[1])); }
+  const va = valueArea(new Map([...prof].map(([q, r]) => [q, r[0]])), lo, hi), rh = h * grp, bh = Math.max(1, rh - (rh > 4 ? 1 : 0)), y = q => Y((q + 1) * grp - .5), look = o.profLook, left = look === 'both' ? wide * .3 : 0, right = wide - left, ax = x0 + left, y0 = y(hi), y1 = y(lo) + rh;
+  const list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]);
+  if (look === 'side') for (const [q, r] of list) rect(g, q === va.poc ? C.profPoc : tint(r[1] || 1, 'profBuy', 'profSell'), q === va.poc ? .6 : q >= va.val && q <= va.vah ? .34 : .15, x0, y(q), r[0] / max * wide, bh);
+  if (look === 'both' || look === 'volume') {
+    for (const [q, r] of list) { const part = r[0] / max, inside = q >= va.val && q <= va.vah; rect(g, inside ? mix(mix(C.profValue, C.text, .35), C.profValue, clamp((part - .35) * 2.4, 0, 1)) : C.profOut, inside ? .5 + .32 * clamp((part - .35) * 2.4, 0, 1) : .42, ax, y(q), part * right, rh + .3); }
+    if (o.profLine) { g.strokeStyle = mix(C.bg, C.text, .75); g.globalAlpha = .7; g.beginPath(); g.moveTo(ax, y0); let was = null; for (const [q, r] of list) { const x = ax + r[0] / max * right; if (was !== null && was - q > 1) { g.lineTo(ax, y(was) + rh); g.lineTo(ax, y(q)); } g.lineTo(x, y(q)); g.lineTo(x, y(q) + rh); was = q; } g.lineTo(ax, y1); g.stroke(); g.globalAlpha = 1; }
+  }
+  if (look === 'both') { for (const [q, r] of list) { const w = Math.abs(r[1]) / most * left; rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), .85, ax - w, y(q), w, bh); } seg(g, C.dim, [[ax + .5, y0], [ax + .5, y1]]); }
+  if (look === 'delta') { const mid = x0 + wide / 2; for (const [q, r] of list) { const w = Math.abs(r[1]) / most * wide / 2; rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), .7, r[1] < 0 ? mid - w : mid, y(q), w, bh); } seg(g, C.dim, [[mid + .5, y0], [mid + .5, y1]]); }
+  const mid = q => y(q) + rh / 2, end = o.profExtend ? x1 : x0 + wide;
+  if (o.profPoc && look !== 'delta') { if (look !== 'side') seg(g, C.profPoc, [[ax, mid(va.poc)], [ax + right, mid(va.poc)]], 2); if (end > x0 + wide) seg(g, C.profPoc, [[x0 + wide, mid(va.poc)], [end, mid(va.poc)]], 1.2, [4, 3]); }
+  if (o.profArea && look !== 'delta') for (const yy of [y(va.vah), y(va.val) + rh]) { g.globalAlpha = .8; seg(g, C.profValue, [[ax, yy], [end, yy]], 1, [5, 4]); g.globalAlpha = 1; }
 }
 function drawVwap(g, from, to, X, Y) {
   let day = null, pv = 0, v = 0, pvv = 0, parts = [];
@@ -289,9 +324,10 @@ function drawTpo() {
   if (!list.length) return note(g, 'No session data yet. TPO needs past 1-minute bars or trades from the day session.', W, H);
   const grp = tpoGroup(), profs = list.map(s => tpoProfile(s, grp));
   const wide = profs.map((p, i) => O.tpoSplit ? list[i].periods.length : Math.max(...[...p.rows.values()].map(r => r.length)));
-  if (S.refit) { S.refit = false; const s = list.slice(-3), a = Math.min(...s.map(x => x.lo)), b = Math.max(...s.map(x => x.hi)); z.h = Math.min(16 / grp, ph * .9 / (b - a + 1)); z.w = Math.max(3, Math.min(13, z.h * grp * .95)); S.mid = (a + b) / 2; S.tx = 0; }
+  S.pw = pw; if (S.refit) { S.refit = false; const s = list.slice(-3), n = Math.max(...wide.slice(-3)); z.w = clamp((pw - 120) / s.length / (n + 3), 3, 13); S.tx = 0; }
+  const place = () => { const xs = []; let x = pw - 34 + S.tx; for (let i = list.length - 1; i >= 0; i--) { x -= Math.max(56, wide[i] * z.w); xs[i] = x; x -= 26; } return xs; }; let xs = place(); if (xs[0] > pw - 120) { S.tx -= xs[0] - pw + 120; xs = place(); }
+  if (S.auto || S.mid === null) { const s = list.filter((_, i) => xs[i] < pw && xs[i] + Math.max(56, wide[i] * z.w) > 0), t = s.length ? s : list.slice(-1), a = Math.min(...t.map(x => x.lo)), b = Math.max(...t.map(x => x.hi)); z.h = clamp(ph * .9 / (b - a + 1), .002, 40); S.mid = (a + b) / 2; }
   S.plotMid = ph / 2; const Y = p => ph / 2 - (p - S.mid) * z.h, half = ph / 2 / z.h, lo = Math.floor(S.mid - half) - 1, hi = Math.ceil(S.mid + half) + 1, rowPx = z.h * grp, letters = rowPx >= 8 && z.w >= 7, px = Math.min(13, rowPx, z.w * 1.35);
-  const xs = []; let x = pw - 34 + S.tx; for (let i = list.length - 1; i >= 0; i--) { x -= Math.max(56, wide[i] * z.w); xs[i] = x; x -= 26; }
   const yOf = q => Y((q + 1) * grp - .5);
   clip(g, 0, 0, pw, ph, () => {
     gridLines(g, Y, lo, hi, z.h, pw);
@@ -318,7 +354,7 @@ function drawTpo() {
       const ib = s.periods.slice(0, 2).filter(Boolean); if (ib.length && s.periods[0]) { const a = Math.max(...ib.map(v => v.hi)), b = Math.min(...ib.map(v => v.lo)); rect(g, C.tpoHour, .9, x0 - 9, Y(a + .5), 3, (a - b + 1) * z.h); }
       for (const [v, col] of [[s.open, C.text], [s.close, i === list.length - 1 ? tint(S.last[3] || 1, 'tagUp', 'tagDown') : C.tagDown]]) { g.fillStyle = col; const y = Y(v); g.beginPath(); g.moveTo(x0 - 12, y - 4); g.lineTo(x0 - 5, y); g.lineTo(x0 - 12, y + 4); g.fill(); }
     });
-    S.geo = {pw, ph, X:null, T:null, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h};
+    S.geo = {pw, ph, X:null, T:null, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:0};
     drawDrawings(g); drawShared(g);
   });
   font(g, 11);
@@ -328,9 +364,10 @@ function drawTpo() {
   const m = S.mouse;
   if (m && m.x < pw && m.y < ph) {
     const v = Math.round(S.mid + (ph / 2 - m.y) / z.h), i = xs.findIndex((a, k) => m.x >= a - 14 && m.x < a + Math.max(56, wide[k] * z.w) + 12);
-    g.globalAlpha = .5; seg(g, C.cross, [[0, m.y], [pw, m.y]]); g.globalAlpha = 1; tag(g, v, pw, m.y, C.text);
-    if (i >= 0) { const p = profs[i], up = q => (q + 1) * grp - 1, singles = p.singles.map(([a, b]) => `${fmt(a * grp)}–${fmt(up(b))}`).join(', '); readout(g, [`High ${fmt(list[i].hi)}  Low ${fmt(list[i].lo)}`, `Value ${fmt(p.val * grp)}–${fmt(up(p.vah))}`, `POC ${fmt(p.poc * grp)}`, `Single prints ${singles || 'none'}`], pw); }
+    crossLines(g, m.x, m.y, pw, ph); crossLabels(g, null, m.y, W, H, pw, v, null);
+    if (i >= 0) { const p = profs[i], up = q => (q + 1) * grp - 1, singles = p.singles.map(([a, b]) => `${fmt(a * grp)}–${fmt(up(b))}`).join(', '); legend(g, [[`High ${fmt(list[i].hi)}`, C.text], [`Low ${fmt(list[i].lo)}`, C.text], [`Value ${fmt(p.val * grp)}–${fmt(up(p.vah))}`, C.text], [`POC ${fmt(p.poc * grp)}`, C.tpoPoc], [`Single prints ${singles || 'none'}`]], pw); return; }
   }
+  legend(g, [], pw);
 }
 
 /* ---- depth ladder and tape ---- */

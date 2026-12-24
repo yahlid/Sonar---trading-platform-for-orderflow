@@ -16,6 +16,7 @@ const STARTERS = {
 const NEXT = [{}, {view:'flow'}, {view:'tpo'}, {frame:'5m'}], PANELS = {dom:270, news:280, tape:168, events:250, journal:300};
 
 /* ---- saved state ---- */
+const goodZone = z => { try { return !!new Intl.DateTimeFormat('en', {timeZone:z}); } catch { return false; } };
 function cleanTab(t) {
   const layout = LAYOUTS[t?.layout] ? t.layout : 'one', L = LAYOUTS[layout], size = (a, n) => Array.isArray(a) && a.length === n && a.every(v => v > .05 && v < 20) ? a : Array(n).fill(1);
   const row = ['charts', 'dom', 'news', 'tape', 'events', 'journal'], saved = Array.isArray(t?.row) ? t.row.filter((v, i, a) => row.includes(v) && a.indexOf(v) === i) : [];
@@ -27,10 +28,10 @@ function cleanTab(t) {
 const strip = list => list.map(({name, code, on, values, colors}) => ({name, code, on, values, colors}));
 const starter = name => { const [layout, ...o] = STARTERS[name]; return cleanTab({name, layout, charts:o.map(o => ({o})), panels:{'Heatmap styles':{dom:{on:false}, tape:{on:false}}, 'Order flow':{tape:{on:false}, events:{on:true}}}[name] || {}}); };
 function loadState() {
-  const raw = store.get('state', null), g = {tab:0, bigBy:{}, impact:'Medium', country:'USD', sync:true, usual:'', depth:20, ...(raw || {})}; g.alerts = cleanAlerts(g.alerts); g.prices = cleanPrices(g.prices); if (![10, 20, 40, 60].includes(g.depth)) g.depth = 20;
+  const raw = store.get('state', null), g = {tab:0, bigBy:{}, impact:'Medium', country:'USD', sync:true, style:'slate', zone:'local', frames:['15s', '1m', '5m', '15m', '1h'], usual:'', depth:20, ...(raw || {})}; g.alerts = cleanAlerts(g.alerts); g.prices = cleanPrices(g.prices); if (![10, 20, 40, 60].includes(g.depth)) g.depth = 20;
   g.events = {kind:['all', 'main', ...Object.keys(KINDS)].includes(g.events?.kind) ? g.events.kind : 'main', least:Math.max(0, +g.events?.least || 0)};
-  g.study = cleanStudy(g.study); g.limits = cleanLimits(g.limits); g.book = cleanBook(g.book); G = g; g.templates = Object.fromEntries(Object.entries(g.templates || {}).slice(0, 60).map(([k, v]) => [k, {o:cleanOptions(v?.o), inds:strip(cleanInds(v?.inds))}]));
-  g.theme = cleanTheme(g.design === 2 ? g.theme : newDesign(g.theme)); g.design = 2; g.themes = Object.fromEntries(Object.entries(g.themes || {}).slice(0, 60).map(([k, v]) => [k, cleanTheme(v)])); g.drawings = cleanDrawings(g.drawings);
+  if (typeof g.zone !== 'string' || g.zone !== 'local' && !goodZone(g.zone)) g.zone = 'local'; g.frames = (Array.isArray(g.frames) ? g.frames : []).filter(f => FRAMES.includes(f)); g.study = cleanStudy(g.study); g.limits = cleanLimits(g.limits); g.book = cleanBook(g.book); G = g; g.templates = Object.fromEntries(Object.entries(g.templates || {}).slice(0, 60).map(([k, v]) => [k, {o:cleanOptions(v?.o), inds:strip(cleanInds(v?.inds))}]));
+  g.theme = cleanTheme(g.design === 2 ? g.theme : newDesign(g.theme)); g.design = 2; g.themes = Object.fromEntries(Object.entries(g.themes || {}).slice(0, 60).map(([k, v]) => [k, cleanTheme(v)])); g.drawings = cleanDrawings(g.drawings); g.tools = cleanTools(g.tools);
   if (raw?.tabs?.length) g.tabs = raw.tabs.map(cleanTab);
   else {                                                       // first start, or an upgrade from the single-chart version
     const o = store.get('options', {}), main = cleanTab({name:'Main', charts:[{o, inds:store.get('indicators', [])}], panels:{dom:{on:o.dom ?? true}, tape:{on:o.tape ?? true}, news:{on:o.newsPanel ?? false}}});
@@ -49,8 +50,8 @@ let popFrom = null;
 function closePop(refocus) { if ($('pop').hidden) return; $('pop').hidden = true; $('pop').replaceChildren(); popFrom?.setAttribute?.('aria-expanded', false); if (refocus) popFrom?.focus?.(); popFrom = null; }
 function openPop(from, content, cls = 'menu') {
   if (popFrom === from && from.nodeType) return closePop(); closePop(); popFrom = from;
-  const p = $('pop'); p.className = cls; p.replaceChildren(...content); p.hidden = false; const r = from.nodeType ? from.getBoundingClientRect() : {left:from.x, bottom:from.y - 4}, w = p.offsetWidth, h = p.offsetHeight;
-  p.style.left = clamp(r.left, 8, Math.max(8, innerWidth - w - 8)) + 'px'; p.style.top = clamp(r.bottom + 4, 8, Math.max(8, innerHeight - h - 8)) + 'px'; from.setAttribute?.('aria-expanded', true); p.querySelector('button,input,select')?.focus({preventScroll:true});
+  const p = $('pop'); p.className = cls; p.replaceChildren(...content); p.hidden = false; const r = from.nodeType ? from.getBoundingClientRect() : {left:from.x, bottom:from.y - 4}, w = p.offsetWidth, h = p.offsetHeight, beside = from.closest?.('.rail'); if (beside) { const b = beside.getBoundingClientRect(), right = b.left > innerWidth / 2; p.style.left = clamp(right ? b.left - w - 6 : b.right + 4, 8, Math.max(8, innerWidth - w - 8)) + 'px'; p.style.top = clamp(r.top - 4, 8, Math.max(8, innerHeight - h - 8)) + 'px'; }
+  else p.style.left = clamp(r.left, 8, Math.max(8, innerWidth - w - 8)) + 'px'; if (!beside) p.style.top = clamp(r.bottom + 4, 8, Math.max(8, innerHeight - h - 8)) + 'px'; from.setAttribute?.('aria-expanded', true); p.querySelector('button,input,select')?.focus({preventScroll:true});
 }
 addEventListener('pointerdown', e => { if (!e.target.closest('#pop') && !popFrom?.contains?.(e.target)) closePop(); }, true);
 const item = (label, f, props) => button(label, () => { closePop(); f(); }, props), rule = () => make('hr');
@@ -80,9 +81,9 @@ function download(name, blob) {
   const a = make('a', {href:URL.createObjectURL(blob), download:name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function openTab(i) {
-  if (charts.length) flush(); G.tab = i; const t = tab(); picked = draft = measured = hover = null; tool = null; queue = [];
+  if (charts.length) flush(); G.tab = i; const t = tab(); picked = draft = measured = hover = over = moving = null; tool = null; queue = [];
   charts = LAYOUTS[t.layout].cells.map((_, k) => newChart(t.charts[k].o, t.charts[k].inds)); active = charts[0]; use(active);
-  $('charts').replaceChildren(...charts.map(makeCell)); each(() => { if (D.trades.length || D.minutes.length) rebuild(); }); renderTabs(); arrange(); persist();
+  $('charts').replaceChildren(...charts.map(makeCell)); syncBar(active); each(() => { if (D.trades.length || D.minutes.length) rebuild(); }); renderTabs(); arrange(); persist();
 }
 function setLayout(k) { flush(); const t = tab(); t.layout = k; Object.assign(t, cleanTab(t)); charts = []; openTab(G.tab); }
 $('layoutButton').onclick = e => openPop(e.currentTarget, [title('Charts on screen'), ...Object.entries(LAYOUTS).map(([k, l]) => { const pic = make('span', {className:'pic'}, ...l.cells.map(c => { const i = make('i'); i.style.gridArea = c; return i; })); const b = item('', () => setLayout(k), {ariaPressed:tab().layout === k}); b.append(pic, l.name); return b; }),
@@ -92,39 +93,34 @@ const toggle = (label, get, set) => { const b = make('input', {type:'checkbox', 
 /* ---- one chart cell ---- */
 function makeCell(c) {
   const el = c.el = {}, act = f => e => { activate(c); f(e); };
-  el.views = make('div', {className:'group wide views', role:'group', ariaLabel:'View'}, ...Object.entries(VIEWS).map(([k, n]) => button(n, act(() => setView(k)))));
-  el.view = make('select', {className:'slim', ariaLabel:'View', onchange:act(e => setView(e.target.value))}, ...Object.entries(VIEWS).map(([k, n]) => make('option', {value:k, textContent:n})));
-  el.frames = make('div', {className:'group roomy', role:'group', ariaLabel:'Timeframe'}, ...FRAMES.map(f => button(f, act(() => setFrame(f)))));
-  el.tf = button('', act(e => openPop(e.currentTarget, frameMenu())), {title:'Timeframe', ariaHasPopup:'true'}); el.look = button('', act(e => openPop(e.currentTarget, lookMenu(), 'sheet half')), {title:'Heatmap style and bubbles', ariaHasPopup:'true'}); el.draw = button('Draw', act(e => tool ? setTool(null) : openPop(e.currentTarget, drawMenu())), {ariaHasPopup:'true'});
-  el.big = button('', act(() => enlarge(c)), {}); el.set = button('Settings', act(e => openPop(e.currentTarget, settings(), 'sheet')), {ariaHasPopup:'true'}); el.ind = button('Indicators', act(openIndicators)); el.more = button('More', act(e => openPop(e.currentTarget, chartMenu(c))), {ariaHasPopup:'true'}); el.latest = button('Back to latest', act(resetView), {className:'latest', hidden:true}); el.mini = make('div', {className:'mini'});
-  el.bar = make('div', {className:'bar'}, el.views, el.view, el.frames, el.tf, el.look, el.set, el.ind, el.draw, make('span', {className:'gap'}), el.latest, el.big, el.more);
-  const cv = c.s.cv = make('canvas', {tabIndex:0, ariaLabel:'Price chart'}); el.cell = make('div', {className:'cell'}, el.bar, el.filter = makeFilter(c), el.mini, make('div', {className:'plot'}, cv));
-  el.cell.addEventListener('pointerdown', () => activate(c), true); new ResizeObserver(() => c.s.dirty = true).observe(cv); new ResizeObserver(() => fitBar(c)).observe(el.bar); pointers(c, cv); syncBar(c); return el.cell;
+  el.big = button('', act(() => enlarge(c)), {className:'corner', title:'Enlarge'}); el.big.append(icon('enlarge')); el.latest = button('', act(resetView), {className:'latest', hidden:true, title:'Back to the latest price'}); el.latest.append(icon('latest')); el.auto = button('Auto', act(() => { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; }), {className:'auto', hidden:true, title:'Fit the price scale to the chart again'}); el.mini = make('div', {className:'mini'});
+  const cv = c.s.cv = make('canvas', {tabIndex:0, ariaLabel:'Price chart'}); el.cell = make('div', {className:'cell'}, el.filter = makeFilter(c), make('div', {className:'plot'}, cv, el.mini, el.big, el.latest, el.auto));
+  el.cell.addEventListener('pointerdown', () => activate(c), true); new ResizeObserver(() => c.s.dirty = true).observe(cv); pointers(c, cv); syncBar(c); return el.cell;
 }
-function activate(c) { if (active === c) return; active = c; use(c); arrange(); }
+function activate(c) { if (active === c) return; active = c; use(c); arrange(); syncBar(c); }
+/* The bars around the charts always show and change the chart you used last. */
 function syncBar(c) {
-  const {el, o} = c; [...el.views.children].forEach((b, i) => b.setAttribute('aria-pressed', Object.keys(VIEWS)[i] === o.view)); el.view.value = o.view;
-  [...el.frames.children].forEach(b => b.setAttribute('aria-pressed', b.textContent === o.frame)); { const own = !FRAMES.includes(o.frame); el.tf.replaceChildren(make('span', {className:'short', textContent:o.frame}), make('span', {className:'long', textContent:own ? o.frame : 'Other'})); el.tf.setAttribute('aria-pressed', own); } el.frames.hidden = el.tf.hidden = o.view !== 'bars'; el.look.hidden = o.view !== 'flow'; el.look.textContent = LOOKS[o.look].name.replace(' style', '').replace('My theme colors', 'My colors'); el.filter.hidden = o.view !== 'flow'; skin(c); fitBar(c); c.s.dirty = true;
+  c.el.filter.hidden = c.o.view !== 'flow'; skin(c); c.s.dirty = true; if (c !== active) return; const o = c.o;
+  $('views').replaceChildren(...Object.entries(VIEWS).map(([k, n]) => iconButton({bars:'chart', flow:'heat', tpo:'tpo'}[k], n, () => setView(k), {ariaPressed:o.view === k})));
+  const pinned = G.frames.includes(o.frame), own = button('', e => openPop(e.currentTarget, frameMenu()), {ariaHasPopup:'true', title:'Timeframe', className:'now', ariaPressed:!pinned}); own.append(make('span', {textContent:o.frame, className:pinned ? 'known' : ''}), icon('more'));
+  $('frames').hidden = o.view !== 'bars'; $('frames').replaceChildren(...G.frames.map(f => button(f, () => setFrame(f), {ariaPressed:o.frame === f})), own); syncTime();
 }
-function resetView() { Object.assign(S, {right:0, end:null, tx:0, follow:true, refit:true, dirty:true}); }
+function resetView() { Object.assign(S, {off:8, end:null, ahead:0, tx:0, auto:true, refit:true, dirty:true}); }
 function setView(v) { O.view = v; persist(); syncBar(active); resetView(); }
 function setFrame(text) { const f = parseFrame(text); if (!f) return false; S.frame = f; O.frame = f.id; persist(); syncBar(active); rebuild(); resetView(); return true; }
 function frameMenu() {
-  const box = make('input', {placeholder:'10s, 3m, 500t', ariaLabel:'Your own timeframe', value:FRAMES.includes(O.frame) ? '' : O.frame}), say = make('small', {textContent:'s, m, h = time   t = trades   v = volume   r = range in ticks'});
-  return [title('Timeframe'), make('div', {className:'grid5'}, ...FRAMES.map(f => item(f, () => setFrame(f), {ariaPressed:f === O.frame}))), make('form', {className:'name', onsubmit(e) { e.preventDefault(); if (setFrame(box.value)) closePop(); else { box.setAttribute('aria-invalid', true); say.textContent = 'Use a number and one letter, like 10s or 500t. Time goes up to 12h.'; } }}, box, make('button', {textContent:'Use'})), say];
+  const box = make('input', {placeholder:'10s, 3m, 500t', ariaLabel:'Your own timeframe', value:FRAMES.includes(O.frame) ? '' : O.frame}), say = make('small', {textContent:'s, m, h = time   t = trades   v = volume   r = range in ticks'}), pin = f => { G.frames = G.frames.includes(f) ? G.frames.filter(q => q !== f) : [...G.frames, f].sort((a, b) => FRAMES.indexOf(a) - FRAMES.indexOf(b)); persist(); syncBar(active); const from = $('frames').lastChild; closePop(); openPop(from, frameMenu()); };
+  return [title('Timeframe'), ...FRAMES.map(f => make('div', {className:'pair'}, item(f, () => setFrame(f), {ariaPressed:f === O.frame}), starButton(G.frames.includes(f), () => pin(f), 'Keep in the bar'))), make('form', {className:'name', onsubmit(e) { e.preventDefault(); if (setFrame(box.value)) closePop(); else { box.setAttribute('aria-invalid', true); say.textContent = 'Use a number and one letter, like 10s or 500t. Time goes up to 12h.'; } }}, box, make('button', {textContent:'Use'})), say];
 }
-const drawMenu = () => [title('Draw'), ...Object.entries(TOOLS).map(([k, n]) => item(n, () => setTool(k), {disabled:O.view === 'tpo' && k !== 'hline'})), rule(), item('Remove all drawings on this market', () => { G.drawings[D.root] = []; picked = null; showMini(); persist(); redraw(); }, {disabled:!drawingList().length})];
+const starButton = (on, f, label) => { const b = button('', f, {className:'star', ariaPressed:on, title:label, ariaLabel:label}); b.append(icon('star')); return b; };
 function enlarge(c) { const t = tab(), i = charts.indexOf(c); t.max = t.max === i ? null : i; arrange(); }
-function fitBar(c) {     // what does not fit in a narrow bar moves into the More menu
-  const {bar, big, draw, latest, ind, set, look, tf} = c.el, all = [big, draw, latest, ind, set, look, tf]; for (const b of all) b.classList.remove('off');
-  for (const b of all) { if (bar.scrollWidth <= bar.clientWidth) return; b.classList.add('off'); }
-}
+function savePicture() { const p = make('canvas', {width:S.cv.width, height:S.cv.height}), g = p.getContext('2d'); g.fillStyle = C.bg; g.fillRect(0, 0, p.width, p.height); g.drawImage(S.cv, 0, 0); p.toBlob(b => download(`${D.root}-${O.view === 'bars' ? O.frame : O.view}.png`, b)); }
+$('pictureButton').onclick = savePicture; $('indButton').onclick = () => openIndicators(); $('setButton').onclick = e => openPop(e.currentTarget, settings(), 'sheet');
 function chartMenu(c, at) {
   const names = Object.keys(G.templates), here = at && c.s.geo ? pointAt(at.x, at.y) : null;
   const apply = t => { c.o = cleanOptions(t.o); c.s.inds = cleanInds(t.inds); c.s.frame = parseFrame(c.o.frame); use(c); rebuild(); resetView(); syncBar(c); persist(); };
-  const e = c.el, no = b => b.classList.contains('off') && !b.hidden, spare = [no(e.look) && item('Heatmap style', () => openPop(e.more, lookMenu(), 'sheet half')), no(e.tf) && item('Timeframe', () => openPop(e.more, frameMenu())), no(e.set) && item('Settings', () => openPop(e.more, settings(), 'sheet')), no(e.ind) && item('Indicators', openIndicators), no(e.draw) && item('Draw', () => openPop(e.more, drawMenu())), no(e.big) && item(e.big.textContent, () => enlarge(c))].filter(Boolean);     // what a narrow bar has no room for
   const noted = here && tab().panels.journal.on ? openTrade() ? [item(`I closed at ${fmt(here.p)}`, () => gotOut(here.t, here.p))] : [item(`I bought at ${fmt(here.p)}`, () => gotIn(1, here.t, here.p)), item(`I sold at ${fmt(here.p)}`, () => gotIn(-1, here.t, here.p))] : [];
-  return [...spare, spare.length && rule(), ...noted, noted.length && rule(), here && !replay && item(`Alert at ${fmt(here.p)}`, () => addPrice(here.p)), here && item(`Line at ${fmt(here.p)}`, () => { drawingList().push({type:'hline', a:here, b:{...here}, color:C.draw, text:''}); persist(); redraw(); }), item('Back to latest', resetView), item('Save picture', () => { const p = make('canvas', {width:S.cv.width, height:S.cv.height}), g = p.getContext('2d'); g.fillStyle = C.bg; g.fillRect(0, 0, p.width, p.height); g.drawImage(S.cv, 0, 0); p.toBlob(b => download(`${D.root}-${O.view === 'bars' ? O.frame : O.view}.png`, b)); }),
+  return [...noted, noted.length && rule(), here && !replay && item(`Alert at ${fmt(here.p)}`, () => addPrice(here.p)), here && item(`Line at ${fmt(here.p)}`, () => addDrawing('hline', [here])), item('Back to latest', resetView), item('Save picture', savePicture),
     rule(), title('Chart templates'), ...names.map(n => make('div', {className:'pair'}, item(n + (G.usual === n ? ' (used for new charts)' : ''), () => apply(G.templates[n])), button('New charts', () => { G.usual = G.usual === n ? '' : n; persist(); openPopAgain(c, at); }, {title:'Use this template whenever a chart is added', ariaPressed:G.usual === n}), button('Delete', () => { delete G.templates[n]; if (G.usual === n) G.usual = ''; persist(); openPopAgain(c, at); }))),
     nameForm('Save this chart as…', '', v => { G.templates[v] = {o:{...O}, inds:strip(S.inds)}; persist(); }), rule(), item('Back to standard settings', () => apply({o:{view:O.view, frame:O.frame}, inds:[]}))].filter(Boolean);
 }
@@ -135,8 +131,8 @@ let asked = '';          // the panel opened last: it gets its place first when 
 function arrange() {
   const t = tab(), L = LAYOUTS[t.layout], box = $('charts'), one = t.max !== null && charts[t.max];
   box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' '); box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
-  charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.textContent = one ? 'Show all' : 'Enlarge'; c.el.big.hidden = charts.length < 2; fitBar(c); c.s.dirty = true; });
-  let room = innerWidth - 340 * (one ? 1 : L.cols) - ($('look').hidden ? 0 : 300); const at = t.row.indexOf('charts'); $('charts').style.order = at;
+  charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.title = one ? 'Show all charts' : 'Enlarge'; c.el.big.ariaPressed = !!one; c.el.big.hidden = charts.length < 2; c.s.dirty = true; });
+  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden ? 0 : 300); const at = t.row.indexOf('charts'); $('charts').style.order = at;
   for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), on = p.on && room >= p.w; if (on) room -= p.w; e.hidden = !on; e.style.order = i; e.style.width = p.w + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
   D.dirty = true; requestAnimationFrame(gutters);
 }
@@ -169,7 +165,7 @@ for (const k of Object.keys(PANELS)) {
 new ResizeObserver(() => D.dirty = true).observe($('ladder')); new ResizeObserver(() => D.dirty = true).observe($('prints')); new ResizeObserver(() => eventsDue = D.dirty = true).observe($('eventsList'));
 
 /* ---- heatmap style and bubbles ---- */
-function setLook(k) { O.look = k; Object.assign(O, LOOKS[k].set); persist(); syncBar(active); const {look, more} = active.el, from = look.classList.contains('off') ? more : look; closePop(); openPop(from, lookMenu(), 'sheet half'); $('pop').querySelector('[aria-pressed=true]')?.focus(); }
+function setLook(k) { O.look = k; Object.assign(O, LOOKS[k].set); persist(); syncBar(active); closePop(); openPop($('setButton'), settings(), 'sheet'); $('pop').querySelector('[aria-pressed=true]')?.focus(); }
 const slider = (label, key, min, max, step, after) => { const b = make('input', {type:'range', min, max, step, value:O[key], oninput() { O[key] = +b.value; after?.(); persist(); S.dirty = true; }}); return make('label', {className:'row field'}, label, b); };
 const box = (t, ...rows) => make('fieldset', {}, make('legend', {textContent:t}), ...rows);
 const flowBoxes = () => [
@@ -215,7 +211,7 @@ function settings() {
 /* A new theme keeps the changes made to the heatmap styles, which have colors of their own. */
 function setTheme(n) {
   const t = G.theme, kept = Object.fromEntries(Object.entries(t.own).filter(([k]) => /^(bk|at|dc)_/.test(k)));
-  G.theme = G.themes[n] ? cleanTheme(G.themes[n]) : cleanTheme({name:n, main:THEMES[n], own:kept, scale:t.scale}); applyTheme(); persist(); if (!$('look').hidden) renderLook();
+  G.theme = G.themes[n] ? cleanTheme(G.themes[n]) : cleanTheme({name:n, base:n, main:THEMES[n], own:kept, scale:t.scale}); applyTheme(); persist(); if (!$('look').hidden) renderLook();
 }
 $('startButton').hidden = !DESK; $('startButton').onclick = () => { flush(); askDesk('start').then(a => { location.href = a.url; }, e => toast(false, 'That did not work', e.message)); };
 function openLook() { $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); arrange(); renderLook(); }
@@ -229,7 +225,7 @@ function renderLook(open = [...document.querySelectorAll('#lookBody details[open
   const mine = !!G.themes[t.name];
   $('lookBody').replaceChildren(make('label', {className:'row field'}, 'Theme', theme), make('h3', {textContent:'Main colors'}), make('p', {textContent:'Change one and everything that uses it follows.'}), ...Object.entries(MAIN).map(([k, label]) => swatch(label, () => t.main[k], v => t.main[k] = v)),
     make('h3', {textContent:'Every single color'}), ...groups, make('label', {className:'row field'}, 'Chart text size', scale), make('h3', {textContent:'Keep it'}), nameForm('Theme name', mine ? t.name : '', v => { const n = THEMES[v] ? v + ' (mine)' : v; t.name = n; G.themes[n] = JSON.parse(JSON.stringify(t)); persist(); renderLook(); }),
-    make('div', {className:'group'}, button('Undo all changes', () => { G.theme = mine ? cleanTheme(G.themes[t.name]) : cleanTheme({name:t.name, main:THEMES[t.name]}); applyTheme(); persist(); renderLook(); }), mine ? button('Delete theme', () => { delete G.themes[t.name]; G.theme = cleanTheme({name:'Tidemark'}); applyTheme(); persist(); renderLook(); }) : ''));
+    make('div', {className:'group'}, button('Undo all changes', () => { G.theme = mine ? cleanTheme(G.themes[t.name]) : cleanTheme({name:t.name, base:t.name, main:THEMES[t.name]}); applyTheme(); persist(); renderLook(); }), mine ? button('Delete theme', () => { delete G.themes[t.name]; G.theme = cleanTheme({name:'Tidemark'}); applyTheme(); persist(); renderLook(); }) : ''));
 }
 
 /* ---- indicators window (works on the active chart) ---- */
@@ -263,7 +259,7 @@ function countdown(ms) { const s = Math.max(0, Math.round(ms / 1000)), h = Math.
 function renderNews() {
   const list = $('newsList'), now = Date.now(), shown = newsShown(), upcoming = shown.find(e => e.t > now), out = []; let day = '';
   for (const e of shown) {
-    const d = new Date(e.t).toLocaleDateString([], {weekday:'long', day:'numeric', month:'short'}); if (d !== day) out.push(make('li', {className:'day', textContent:day = d}));
+    const d = dateText(e.t, {weekday:'long', day:'numeric', month:'short'}); if (d !== day) out.push(make('li', {className:'day', textContent:day = d}));
     const facts = [e.actual && 'Actual ' + e.actual, e.forecast && 'forecast ' + e.forecast, e.previous && 'previous ' + e.previous].filter(Boolean).join(', ');
     const li = make('li', {className:`${e.t < now ? 'past ' : ''}${e.impact === 'High' ? 'high' : ''}`}, make('time', {textContent:clock(e.t)}), make('div', {}, make('b', {textContent:e.title}), facts ? make('small', {textContent:facts}) : ''));
     if (e.mine) li.append(button('Remove', () => { mine = mine.filter(m => m.t !== e.t || m.title !== e.title); store.set('events', mine); mergeNews(); })); if (e === upcoming) li.classList.add('next'); out.push(li);
@@ -273,7 +269,7 @@ function renderNews() {
   if (!newsSeen && list.clientHeight && shown.length) { newsSeen = true; list.scrollTop = upcoming ? Math.max(0, list.querySelector('.next').offsetTop - list.offsetTop - 60) : list.scrollHeight; }
 }
 function tickNews() { const e = newsShown().find(x => x.t > Date.now()), soon = e && e.t - Date.now() < 36e5; $('next').textContent = e ? `${e.title} in ${countdown(e.t - Date.now())}` : ''; $('next').hidden = !e || !soon && !tab().panels.news.on; }
-$('newsForm').onsubmit = e => { e.preventDefault(); const t = new Date($('newsWhen').value).getTime(), name = $('newsTitle').value.trim(); if (!t || !name) return; mine = [...mine, {t, title:name}]; store.set('events', mine); e.target.reset(); mergeNews(); };
+$('newsForm').onsubmit = e => { e.preventDefault(); const at = Date.parse($('newsWhen').value + 'Z'), t = at - zoneShift(at), name = $('newsTitle').value.trim(); if (!t || !name) return; mine = [...mine, {t, title:name}]; store.set('events', mine); e.target.reset(); mergeNews(); };
 
 /* ---- events and alerts ---- */
 $('alertButton').onclick = e => openPop(e.currentTarget, alertMenu(), 'sheet half');
@@ -292,7 +288,7 @@ function receive(m) {
   if (m.type === 'init') {
     const same = D.contract === m.contract; if (!same) setTimeout(renderJournal); Object.assign(D, {tick:m.tick, root:m.root, contract:m.contract, day:m.day, bigDefault:m.big, minutes:m.minutes, trades:m.trades}); loadBook(m.book); loadEvents(m.events);
     if (m.symbols) $('symbol').replaceChildren(...m.symbols.map(s => make('option', {textContent:s}))); $('symbol').value = m.root; document.title = `${replay ? 'Replay ' : ''}${m.contract} Tidemark`;
-    if (!same) { domMid = null; picked = null; clearMeasure(); showMini(); heard.clear(); } each(() => { rebuild(); if (!same || S.follow) resetView(); });
+    if (!same) { domMid = null; draft = moving = null; clearMeasure(); pickDrawing(null); keepNow(); heard.clear(); syncTools(); } each(() => { rebuild(); if (!same) resetView(); else if (replay) S.end = null; });
   } else {
     for (const t of m.trades) D.trades.push(t); if (m.trades.length) each(() => { for (const t of m.trades) add(t); S.indsDue = true; });
     if (D.trades.length > 420000) D.trades.splice(0, 20000); for (const r of m.rows || (m.book ? [m.book] : [])) addBook(r); for (const e of m.events) D.log.push(e);
@@ -318,7 +314,7 @@ let eventsAt = 0;
 function frame() {
   requestAnimationFrame(frame);                            // first, so one failed drawing cannot freeze the app
   each(c => {
-    const live = S.follow && S.end === null && !S.right && !S.tx; if (c.el.latest.hidden !== live) { c.el.latest.hidden = live; fitBar(c); }
+    const here = S.geo && S.last ? Math.abs(S.last[1] - S.mid) * S.z[O.view].h < S.geo.ph / 2 : true, live = here && (O.view === 'bars' ? S.off > -1 : O.view === 'flow' ? S.end === null : S.tx < 60); if (c.el.latest.hidden !== live) c.el.latest.hidden = live; if (c.el.auto.hidden !== S.auto) c.el.auto.hidden = S.auto;
     // a picture that is slow to draw (many hours on screen) is drawn less often, but quickly while you move it
     const t0 = performance.now(), busy = t0 - (S.moved || 0) < 600; if (!S.dirty || c.el.cell.hidden || S.cost > 12 && t0 - S.drawn < S.cost * (busy ? .5 : 6)) return;
     S.dirty = false; if (S.tpo && S.cv.clientWidth > 160 && S.cv.clientHeight > 90) DRAW[O.view](); S.drawn = performance.now(); S.cost = S.drawn - t0;
@@ -326,45 +322,50 @@ function frame() {
   if (D.dirty) { D.dirty = false; drawLadder(); drawTape(); tickJournal(); if (eventsDue && performance.now() - eventsAt > 400) { eventsAt = performance.now(); renderEvents(); } if (S.last) $('last').textContent = fmt(S.last[1]); }
 }
 
-/* ---- mouse and keyboard on a chart ---- */
+/* ---- moving a chart ----
+   Wheel: stretch time, the right edge stays. With Ctrl: around the pointer. With Shift, or sideways: scroll through time.
+   Drag the chart: move it any way. Drag or wheel on the prices: stretch prices around the middle. Drag or wheel on the times: stretch time.
+   Double-click the prices: fit them again. Double-click the chart: back to the start view. */
+const WIDTHS = {bars:[1.2, 420], flow:[.03, 80], tpo:[1, 40]}, setEnd = e => { const now = nowMs(); if (e >= now) { S.end = null; S.ahead = Math.min(e - now, S.edge * .8 / S.z.flow.w * 1000); } else { S.end = e; S.ahead = 0; } };
+function zoomTime(k, at = null) {
+  const v = O.view, z = S.z[v], w0 = z.w, pw = S.pw; if (!pw) return; const w = z.w = clamp(w0 * k, ...WIDTHS[v]);
+  if (v === 'bars') { const was = S.off; S.off += (pw - (at ?? pw)) * (1 / w - 1 / w0); if (at === null && was > 0) S.off = Math.min(was, Math.max(pw * .22, was * w0) / w); }       // empty space at the right never takes over the picture
+  else if (v === 'flow') { if (S.end !== null || at !== null) { const x = (at ?? pw) - S.edge, end = S.end ?? nowMs() + S.ahead; setEnd(end + x * 1000 * (1 / w0 - 1 / w)); } else S.ahead = Math.min(S.ahead, Math.max(S.edge * .2, S.ahead / 1000 * w0) / w * 1000); if (S.auto) S.fitPrice = true; }
+  else if (at !== null) S.tx = at - pw + 34 - (at - pw + 34 - S.tx) * w / w0; else if (S.tx > 0) S.tx *= w / w0;
+  S.dirty = true;
+}
+function moveTime(px) { const z = S.z[O.view]; if (O.view === 'flow') { if (S.edge) setEnd((S.end ?? nowMs() + S.ahead) - px / z.w * 1000); } else if (O.view === 'tpo') S.tx = Math.max(S.tx + px, -S.pw * .8); else S.off -= px / z.w; S.dirty = true; }
+function zoomPrice(k) { const z = S.z[O.view]; if (S.mid === null) return; z.h = clamp(z.h * k, .002, 60); S.auto = false; S.dirty = true; }
+/* Which part of the canvas is under the pointer: the chart, the prices, or the times. */
+function partAt(x, y) { const v = S.geo, W = S.cv.clientWidth, H = S.cv.clientHeight, ax = v?.ax ?? W - AXIS; return y > (O.view === 'tpo' ? v?.ph ?? H : H - TIME) ? 'time' : x >= ax && x < ax + AXIS ? 'price' : 'chart'; }
 function pointers(c, cv) {
-  let drag = null; const s = c.s, inside = e => { activate(c); return [e.offsetX, e.offsetY]; };
-  cv.onpointerdown = e => { if (e.button) return; const [x, y] = inside(e), had = measured; clearMeasure(); cv.setPointerCapture(e.pointerId); if (had && !tool) return; if (drawingDown(c, x, y)) return; drag = {x:e.clientX, y:e.clientY, r:S.right, m:S.mid, tx:S.tx, end:S.end ?? nowMs()}; };
-  cv.onpointerup = cv.onpointercancel = () => { drag = null; if (draft && !measured || moving) drawingUp(); };
+  let drag = null; const s = c.s, inside = e => { activate(c); return [e.offsetX, e.offsetY]; }, cursor = k => { if (cv.dataset.at !== k) cv.dataset.at = k; };
+  cv.onpointerdown = e => {
+    if (e.button) return; const [x, y] = inside(e), had = measured, part = partAt(x, y); clearMeasure(); cv.setPointerCapture(e.pointerId); if (had && !tool && !e.shiftKey) return; if (part === 'chart' && drawingDown(c, x, y, e)) return;
+    drag = {part, x:e.clientX, y:e.clientY, lx:e.clientX, ly:e.clientY, h:S.z[O.view].h, from:x, y0:y, free:!S.auto, moved:false};
+  };
+  cv.onpointerup = cv.onpointercancel = e => { const was = drag; drag = null; cursor(partAt(e.offsetX, e.offsetY)); if (!was) drawingUp(e.offsetX, e.offsetY); else if (!was.moved && was.part === 'chart') drawingClick(c, e.offsetX, e.offsetY); };
   cv.onpointermove = e => {
     s.mouse = {x:e.offsetX, y:e.offsetY}; s.dirty = true; s.moved = performance.now(); const v = s.geo;
     if (v && G.sync && charts.length > 1) { use(c); hover = e.offsetX < v.pw && e.offsetY < v.ph ? {s, p:Math.round(v.P(e.offsetY)), t:v.T ? v.T(e.offsetX) : null} : null; use(active); for (const q of charts) q.s.dirty = true; }
-    if ((draft && !measured || moving) && active === c) return void drawingMove(e.offsetX, e.offsetY);
-    if (!drag || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) <= 3) return;
-    const dx = e.clientX - drag.x, z = S.z[O.view]; S.follow = false; S.mid = drag.m + (e.clientY - drag.y) / z.h;
-    if (O.view === 'flow') { const e = drag.end - dx / z.w * 1000; S.end = e >= nowMs() ? null : e; } else if (O.view === 'tpo') S.tx = Math.max(0, drag.tx + dx); else S.right = clamp(drag.r + dx / z.w, 0, S.bars.length - 1);
+    if (!drag) { use(c); const part = partAt(e.offsetX, e.offsetY); cursor(part); use(active); if (active === c) drawingMove(e.offsetX, e.offsetY, e); return; }
+    const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly, far = Math.hypot(e.clientX - drag.x, e.clientY - drag.y); if (!drag.moved && far <= 3) return;
+    if (!drag.moved) { drag.moved = true; drag.lx = drag.x; drag.ly = drag.y; return cv.onpointermove(e); } drag.lx = e.clientX; drag.ly = e.clientY; if (S.mid === null) return;
+    if (drag.part === 'price') { const H = S.geo.ph, at = y => H - y + H * .2, k = at(Math.min(H, drag.y0 + e.clientY - drag.y)) / at(drag.y0); S.z[O.view].h = clamp(drag.h * k, .002, 60); S.auto = false; }
+    else if (drag.part === 'time') { const pw = S.pw, left = x => clamp(pw - x, 8, pw * 3); zoomTime(left(e.offsetX) / left(e.offsetX - dx)); }
+    else { cursor('hand'); moveTime(dx); if (drag.free) S.mid += dy / S.z[O.view].h; else if (Math.abs(e.clientY - drag.y) > 10) { drag.free = true; S.auto = false; S.mid += (e.clientY - drag.y) / S.z[O.view].h; } }
   };
   cv.onpointerleave = () => { s.mouse = null; hover = null; redraw(); };
-  cv.ondblclick = () => { if (!picked) resetView(); };
-  cv.oncontextmenu = e => { e.preventDefault(); const [x, y] = inside(e); openPop({x:e.clientX, y:e.clientY}, chartMenu(c, {x, y})); };
-  cv.onkeydown = e => { if ((e.key === 'Delete' || e.key === 'Backspace') && picked) { e.preventDefault(); removeDrawing(picked); } };
-  /* Zoom keeps the latest price in place while following, otherwise whatever is under the pointer. */
+  cv.ondblclick = e => { const [x, y] = inside(e), part = partAt(x, y); if (part === 'price') { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; } else if (!drawingTwice(c, x, y)) resetView(); };
+  cv.oncontextmenu = e => { e.preventDefault(); const [x, y] = inside(e); if (tool || draft) { setTool(null); return; } const h = S.geo && x < S.geo.pw && y < S.geo.ph && touch(x, y); if (h && h.part !== 'inside') { pickDrawing(h.d, c); return openPop({x:e.clientX, y:e.clientY}, drawingMenu(h.d), 'menu keys'); } openPop({x:e.clientX, y:e.clientY}, chartMenu(c, {x, y})); };
+  cv.onkeydown = e => {
+    if (replay || e.altKey || e.ctrlKey || e.metaKey) return; const step = {ArrowLeft:1, ArrowRight:-1}[e.key], k = {'+':1.2, '=':1.2, '-':1 / 1.2}[e.key];
+    if (step) moveTime(step * Math.max(24, S.z[O.view].w)); else if (k) zoomTime(k); else if (e.key === 'Home') resetView(); else return; e.preventDefault();
+  };
   cv.addEventListener('wheel', e => {
-    e.preventDefault(); activate(c); if (S.mid === null) return; S.moved = performance.now(); const v = O.view, z = S.z[v], f = Math.exp(-(e.deltaY || e.deltaX) * .0015), axis = e.offsetX > (S.geo?.ax ?? cv.clientWidth - AXIS), h0 = z.h, w0 = z.w;
-    if (axis || !e.shiftKey) {
-      z.h = clamp(z.h * f, .002, 40);
-      // zooming into bars: stop at readable footprint rows, so whole bars stay in view
-      if (!axis && v === 'bars' && f > 1) z.h = Math.min(z.h, Math.max(h0, (O.footSize + 5) / S.group));
-      if (S.follow && v !== 'tpo') S.mid = S.last[1] - (S.last[1] - S.mid) * h0 / z.h; else { const y = S.plotMid - e.offsetY; S.mid += y / h0 - y / z.h; }
-    }
-    if (!axis) {
-      z.w = clamp(z.w * f, v === 'flow' ? .06 : v === 'tpo' ? 1 : 1.5, v === 'flow' ? 60 : v === 'tpo' ? 24 : 240);
-      if (v === 'tpo') S.tx *= z.w / w0; else if (!S.follow && v === 'bars') { const d = cv.clientWidth - AXIS - 90 - e.offsetX; S.right = clamp(S.right + d / w0 - d / z.w, 0, S.bars.length - 1); }
-    }
-    S.dirty = true;
+    e.preventDefault(); activate(c); if (S.mid === null) return; S.moved = performance.now(); const line = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1, dx = e.deltaX * line, dy = e.deltaY * line, f = Math.exp(-clamp(dy, -240, 240) * .0014);
+    if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) return moveTime(-(dx || dy)); if (partAt(e.offsetX, e.offsetY) === 'price') return zoomPrice(f); zoomTime(f, e.ctrlKey ? clamp(e.offsetX, 0, S.pw) : null);
   }, {passive:false});
 }
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; closePop(true); if (tool) setTool(null); clearMeasure(); if (picked) { picked = null; showMini(); redraw(); } });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; closePop(true); if (draft?.d && TOOL[draft.d.type].n === 0 && draft.d.pts.length > 2) { draft.d.pts.pop(); finishDraft(); } else if (tool) setTool(null); clearMeasure(); if (picked) pickDrawing(null); });
 
-loadState(); applyTheme(); openTab(G.tab); Promise.all([400, 500, 600].map(w => document.fonts.load(`${w} 12px "Plex Condensed"`))).then(redraw, () => {});
-$('eventsFilter').append(bare(pick('Show', () => G.events.kind, v => { G.events.kind = v; renderEvents(); }, [['main', 'Most important'], ['all', 'All events'], ...Object.entries(KINDS)])), number('from', () => G.events.least, v => { G.events.least = Math.round(v); renderEvents(); }, 0));
-$('dom').querySelector('.head span').after($('depth')); $('depth').append(...[10, 20, 40, 60].map(n => make('option', {value:n, textContent:n + ' prices'}))); $('depth').value = G.depth; $('depth').onchange = e => { G.depth = +e.target.value; persist(); redraw(); };
-$('journalKind').onchange = e => { G.book.kind = e.target.value; bookPick = null; persist(); renderJournal(); }; $('journalShow').checked = G.book.show; $('journalShow').onchange = e => { G.book.show = e.target.checked; persist(); redraw(); }; $('journalSave').onclick = journalFile; addEventListener('focus', () => bookSend());
-$('newsFilter').append(bare(pick('Importance', () => G.impact, v => { G.impact = v; renderNews(); }, [['High', 'High only'], ['Medium', 'Medium and up'], ['Low', 'All']])), bare(pick('Currency', () => G.country, v => { G.country = v; renderNews(); }, ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CAD', 'AUD', 'All'].map(c => [c, c]))));
-setInterval(tickNews, 1000); setInterval(renderNews, 60000); new ResizeObserver(() => { if (!newsSeen) renderNews(); }).observe($('newsList'));
-mergeNews(); bookSend(); connect(); frame();

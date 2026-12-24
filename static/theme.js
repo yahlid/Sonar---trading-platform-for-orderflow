@@ -1,6 +1,11 @@
 'use strict';
 /* Every color in the app. A theme is a few main colors plus any individual changes on top. */
 const THEMES = {
+  'Desk': {bg:'#161617', text:'#e3e3e6', buy:'#3ccf4e', sell:'#9d6bf0', mark:'#f0b429', cool:'#57b6e8', extra:'#e23fd2', heat0:'#16161c', heat1:'#2a1050', heat2:'#7a2be0', heat3:'#c99bff', own:{app:'#1d1d1f', panel:'#2a2a2d', profValue:'#e06a1f', profPoc:'#ee35e0', vwap:'#f0b429'}},
+  'Slate': {bg:'#14181c', text:'#d9dee3', buy:'#2bab8b', sell:'#e4564f', mark:'#e5b64a', cool:'#5f9fe0', extra:'#b08ae0', heat0:'#16323f', heat1:'#2f86b5', heat2:'#f0e25c', heat3:'#ee6a14', own:{app:'#1c2126', panel:'#2a3037'}},
+  'Ink': {bg:'#181818', text:'#ececec', buy:'#47c27d', sell:'#ee5f55', mark:'#e9c65a', cool:'#9db4c8', extra:'#c9a6ea', heat0:'#1c1c1c', heat1:'#4a4a4a', heat2:'#a0a0a0', heat3:'#ffffff', own:{app:'#212121', panel:'#303030', upBody:'#efefef', upEdge:'#efefef', upWick:'#bdbdbd', downBody:'#4c4c4c', downEdge:'#8c8c8c', downWick:'#8c8c8c', volUp:'#b4b4b4', volDown:'#666666', profValue:'#c9c9c9', profOut:'#5a5a5a', profPoc:'#e9c65a', vwap:'#9db4c8'}},
+  'Harbor': {bg:'#0f1a29', text:'#dbe5f1', buy:'#3fa9f0', sell:'#f2883a', mark:'#f4dc74', cool:'#6fd0c5', extra:'#d58fd6', heat0:'#122033', heat1:'#1f5c96', heat2:'#e9a24b', heat3:'#fff1c2', own:{app:'#17263a', panel:'#22354e', profValue:'#5d83ad', profPoc:'#f4dc74'}},
+  'Sheets': {bg:'#211f1c', text:'#ede7dc', buy:'#8dbb74', sell:'#d9694e', mark:'#e3b65c', cool:'#7fb0bf', extra:'#c79ac6', heat0:'#26241f', heat1:'#5a4a35', heat2:'#c98a3f', heat3:'#fbe9b7', own:{app:'#151311', panel:'#34302b'}},
   'Tidemark': {bg:'#151a1d', text:'#dbe1e3', buy:'#2fae70', sell:'#dd4f40', mark:'#dfb648', cool:'#5aa9d8', extra:'#b3a4e6', heat0:'#16323f', heat1:'#2f86b5', heat2:'#f0e25c', heat3:'#ee6a14'},
   'Mint and orange': {bg:'#17191c', text:'#dfe2dc', buy:'#62bfa6', sell:'#e58d5c', mark:'#e6cf73', cool:'#8fb4e0', extra:'#b9a3e3', heat0:'#1b1e23', heat1:'#4e3a5c', heat2:'#a65862', heat3:'#eed68c'},
   'Deep water': {bg:'#0d1824', text:'#d8e4ea', buy:'#4cc3d9', sell:'#e8798c', mark:'#f0c36a', cool:'#8aa9f0', extra:'#c49be0', heat0:'#0f1c2a', heat1:'#1d4a6b', heat2:'#3a9d9b', heat3:'#f3e6a0'},
@@ -33,11 +38,11 @@ const ink = h => light(h) ? '#17191c' : '#f4f4f0';          // readable text on 
 /* [key, label, which main color it follows until changed] */
 const PARTS = {
   'App': [['app', 'Frame around the charts', q => mix(q.bg, q.text, .085)], ['panel', 'Menus and buttons', q => mix(q.bg, q.text, .145)], ['edge', 'Lines', q => mix(q.bg, q.text, .2)], ['uiText', 'Text', q => q.text], ['uiDim', 'Quiet text', q => mix(q.bg, q.text, .64)], ['accent', 'Switches and focus', q => mix(q.bg, q.text, .88)], ['notice', 'Simulated and replay', q => q.mark]],
-  'Chart': [['bg', 'Chart background', q => q.bg], ['line', 'Grid lines', q => mix(q.bg, q.text, .09)], ['text', 'Chart text', q => q.text], ['dim', 'Price and time scale', q => mix(q.bg, q.text, .62)], ['cross', 'Crosshair', q => mix(q.bg, q.text, .62)], ['tagUp', 'Last price, bought', q => q.buy], ['tagDown', 'Last price, sold', q => q.sell], ['draw', 'New drawings', q => q.cool]],
+  'Chart': [['bg', 'Chart background', q => q.bg], ['line', 'Grid lines', q => mix(q.bg, q.text, .09)], ['text', 'Chart text', q => q.text], ['dim', 'Price and time scale', q => mix(q.bg, q.text, .62)], ['cross', 'Crosshair', q => mix(q.bg, q.text, .62)], ['crossTag', 'Crosshair labels', q => mix(q.bg, q.text, .78)], ['tagUp', 'Last price, bought', q => q.buy], ['tagDown', 'Last price, sold', q => q.sell], ['draw', 'New drawings', q => q.cool]],
   'Candles': [['upBody', 'Up body', q => q.buy], ['downBody', 'Down body', q => q.sell], ['upEdge', 'Up border', q => q.buy], ['downEdge', 'Down border', q => q.sell], ['upWick', 'Up wick', q => q.buy], ['downWick', 'Down wick', q => q.sell], ['closeLine', 'Line chart', q => q.cool]],
   'Footprint': [['footSell', 'Sold', q => q.sell], ['footBuy', 'Bought', q => q.buy], ['footSellImb', 'Sell imbalance', q => q.sell], ['footBuyImb', 'Buy imbalance', q => q.buy], ['footText', 'Numbers', q => q.text], ['footRow', 'Row background', q => q.bg], ['footPoc', 'Busiest price', q => q.mark]],
   'Order-flow events': [['bigBuy', 'Big buy', q => q.buy], ['bigSell', 'Big sell', q => q.sell], ['stackBuy', 'Stacked buying', q => q.buy], ['stackSell', 'Stacked selling', q => q.sell], ['absBuy', 'Absorbed by buyers', q => mix(q.buy, q.text, .25)], ['absSell', 'Absorbed by sellers', q => mix(q.sell, q.text, .25)], ['open', 'Unfinished auction', q => q.cool], ['alert', 'Price alerts', q => q.mark]],
-  'Profile and levels': [['profBuy', 'Profile, more bought', q => q.buy], ['profSell', 'Profile, more sold', q => q.sell], ['profPoc', 'Profile, busiest price', q => q.mark], ['vwap', 'VWAP and bands', q => q.extra], ['levels', 'Key levels', q => q.cool], ['singles', 'Open single prints', q => q.mark]],
+  'Profile and levels': [['profBuy', 'Profile, more bought', q => q.buy], ['profSell', 'Profile, more sold', q => q.sell], ['profValue', 'Profile, value area', q => mix(q.sell, q.mark, .45)], ['profOut', 'Profile, outside value', q => mix(q.bg, q.text, .4)], ['profPoc', 'Profile, busiest price', q => q.extra], ['vwap', 'VWAP and bands', q => q.extra], ['levels', 'Key levels', q => q.cool], ['singles', 'Open single prints', q => q.mark]],
   'Heatmap, my theme colors': [['heat0', 'Least waiting', q => q.heat0], ['heat1', 'Some', q => q.heat1], ['heat2', 'More', q => q.heat2], ['heat3', 'Most waiting', q => q.heat3], ['bestBid', 'Best bid line', q => q.buy], ['bestAsk', 'Best ask line', q => q.sell], ['dotBuy', 'Bought bubbles', q => q.buy], ['dotSell', 'Sold bubbles', q => q.sell], ['dotMix', 'Bubbles with both', q => mix(q.buy, q.sell, .5)], ['bookBid', 'Orders now, to buy', q => q.buy], ['bookAsk', 'Orders now, to sell', q => q.sell], ['evAdd', 'Order placed', q => q.text], ['evPull', 'Order pulled', q => q.mark], ['evFill', 'Order filled', q => q.cool], ['evIce', 'Possible iceberg', q => q.extra]],
   'TPO': [['tpoIn', 'Letters in value', q => q.text], ['tpoOut', 'Letters outside value', q => mix(q.bg, q.text, .62)], ['tpoTail', 'Tails', q => q.cool], ['tpoSingle', 'Single prints', q => q.mark], ['tpoPoc', 'POC row', q => q.mark], ['tpoValue', 'Value area', q => q.cool], ['tpoHour', 'First hour', q => q.extra]],
   'Below the chart': [['volUp', 'Volume, up bar', q => q.buy], ['volDown', 'Volume, down bar', q => q.sell], ['deltaUp', 'Positive delta', q => q.buy], ['deltaDown', 'Negative delta', q => q.sell], ['cvdUp', 'CVD above zero', q => q.buy], ['cvdDown', 'CVD below zero', q => q.sell], ['cvdSplit', 'CVD and price disagree', q => q.text]],
@@ -59,11 +64,11 @@ function cleanTheme(t) {
   for (const k in main) if (COLOUR.test(t?.main?.[k])) main[k] = t.main[k];
   for (const k of keys) if (COLOUR.test(t?.own?.[k])) own[k] = t.own[k];
   for (const p of ['', 'bk_', 'at_', 'dc_']) if (COLOUR.test(t?.own?.[p + 'cvd'])) for (const k of ['cvdUp', 'cvdDown']) own[p + k] ||= t.own[p + 'cvd'];   // one color in older versions
-  return {name:String(t?.name || 'Tidemark').slice(0, 40), main, own, scale:Math.min(1.25, Math.max(.9, +t?.scale || 1))};
+  return {name:String(t?.name || 'Tidemark').slice(0, 40), base:THEMES[t?.base] ? t.base : THEMES[t?.name] ? t.name : '', main, own, scale:Math.min(1.25, Math.max(.9, +t?.scale || 1))};
 }
 function applyTheme() {
-  const t = G.theme;
-  for (const list of Object.values(PARTS)) for (const [k, , from] of list) C[k] = t.own[k] || from(t.main);
+  const t = G.theme, stock = THEMES[t.base]?.own || {};
+  for (const list of Object.values(PARTS)) for (const [k, , from] of list) C[k] = t.own[k] || stock[k] || from(t.main);
   const css = document.documentElement.style;
   for (const [v, k] of [['bg', 'app'], ['chart', 'bg'], ['panel', 'panel'], ['line', 'edge'], ['text', 'uiText'], ['dim', 'uiDim'], ['mark', 'accent'], ['buy', 'tagUp'], ['sell', 'tagDown'], ['news', 'newsHigh'], ['notice', 'notice']]) css.setProperty('--' + v, C[k]);
   css.setProperty('--ink', ink(C.uiText)); css.setProperty('color-scheme', light(C.app) ? 'light' : 'dark');

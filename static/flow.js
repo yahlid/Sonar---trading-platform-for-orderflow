@@ -194,20 +194,21 @@ function flowView() {
   const band = Math.min(110, H * .16), within = O.paneIn && O.pane !== 'none', volH = O.pane === 'none' || within ? 0 : band, cvdH = O.cvd ? band : 0, roomy = W > 560, wideW = O.waiting && roomy ? Math.min(92, W * .1) : 0, wideT = O.traded && roomy ? Math.min(82, W * .09) : 0, pw = W - AXIS - wideW - wideT, ph = H - TIME - volH - cvdH;
   const outer = O.look === 'deep', ax = outer ? W - AXIS : pw, side = outer ? pw : pw + AXIS;     // prices beside the heatmap and contracts to their right; DeepCharts has its prices on the outside
   const edge = pw - (O.extend ? Math.min(110, pw * .12) : 14);
-  if (S.refit) {                                   // fit the price range of the visible time
-    S.refit = false; z.w = 1.6; const from = nowMs() - edge / z.w * 1000; let a = S.last[1], b = a; for (let k = seek(S.trades, from); k < S.trades.length; k++) { const p = S.trades[k][1]; if (p < a) a = p; if (p > b) b = p; }
-    z.h = Math.max(1.5, Math.min(14, ph * .55 / (b - a + 1))); S.mid = (a + b) / 2; S.glide = false;
+  S.pw = pw; S.edge = edge; if (S.refit) { z.w = 1.6; S.ahead = 0; }
+  if (S.refit || S.fitPrice) {                      // fit the price range of the visible time
+    S.refit = S.fitPrice = false; const from = (S.end ?? nowMs()) - edge / z.w * 1000, stop = S.end ?? Infinity; let a = Infinity, b = -Infinity; if (S.end === null) a = b = S.last[1]; for (let k = seek(S.trades, from); k < S.trades.length && S.trades[k][0] <= stop; k++) { const p = S.trades[k][1]; if (p < a) a = p; if (p > b) b = p; }
+    if (b >= a) { z.h = clamp(ph * .55 / (b - a + 1), .3, 14); S.mid = (a + b) / 2; } S.glide = false;
   }
   S.plotMid = ph / 2; const half = ph / 2 / z.h;
   if (S.mid === null) S.mid = S.last[1];
-  if (S.follow) {                                  // slide back to the price instead of jumping
+  if (S.auto && live) {                                  // slide back to the price instead of jumping
     const d = S.last[1] - S.mid; if (Math.abs(d) > half * 3) S.mid = S.last[1]; else if (Math.abs(d) > half * .72) S.glide = true;
     if (S.glide) { S.mid += d * .1; S.dirty = true; if (Math.abs(d) < half * .1) S.glide = false; }
   }
   const Y = p => ph / 2 - (p - S.mid) * z.h, lo = Math.floor(S.mid - half) - 1, hi = Math.ceil(S.mid + half) + 1;
   // between updates the picture keeps moving at an even pace, up to a quarter second
   const smooth = live && z.w >= 8 && current() && D.ms && D.pace; if (smooth) S.dirty = true;
-  const end = S.end ?? nowMs() + (smooth ? Math.min(250, performance.now() - D.at) * D.pace : 0), X = ms => edge + (ms - end) / 1000 * z.w, t0 = end - edge / z.w * 1000, t1 = end + (pw - edge) / z.w * 1000;
+  const end = S.end ?? nowMs() + S.ahead + (smooth ? Math.min(250, performance.now() - D.at) * D.pace : 0), X = ms => edge + (ms - end) / 1000 * z.w, t0 = end - edge / z.w * 1000, t1 = end + (pw - edge) / z.w * 1000;
   const ms = LENGTHS.find(n => n / 1000 * z.w >= .99) || LENGTHS[LENGTHS.length - 1], first = Math.floor(Math.max(t0, D.book[0]?.t ?? t1) / ms), last = Math.floor(Math.min(t1, D.ms) / ms), cols = [], now = X(Math.max(end, D.ms));
   if (last >= first) { const cache = sliceRange(ms, first, last); for (let i = first; i <= last; i++) cols.push(cache.get(i)); }
   const fresh = live && D.depth.size && current(), seam = Math.floor(Math.min(now, X((last + 1) * ms))), dots = O.show === 'none' ? [] : bubbles(t0 - 3e4 / z.w, Math.min(t1, nowMs()), z.w, z.h); let hit, held, event;
@@ -229,7 +230,7 @@ function flowView() {
     const taken = [], marks = O.marks ? placeEvents(g, X, Y, t0, Math.min(t1, nowMs()), pw, ph, taken) : []; drawSplits(g, X, Y, t0, pw, taken);
     if (O.absorb) held = drawAbsorbed(g, e => [X(e.t), Y(e.p)], Y, t0, Math.min(t1, nowMs()), pw, ph, taken); event = drawEvents(g, marks, X); names?.(taken);
     hit = drawNews(g, X, pw, ph);
-    S.geo = {pw, ph, ax, X, T:x => end + (x - edge) / z.w * 1000, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h};
+    S.geo = {pw, ph, ax, X, T:x => end + (x - edge) / z.w * 1000, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:S.frame.kind === 'time' ? S.frame.n / 1000 * z.w : 0};
     drawDrawings(g); drawShared(g);
   });
   if (wideW) waitingColumn(g, side + wideT, wideW, Y, lo, hi, z.h, ph);     // the two columns face each other
@@ -243,10 +244,10 @@ function flowView() {
   const m = S.mouse;
   if (m && (m.x < ax || m.x >= ax + AXIS) && m.y < ph) {
     const p = Math.round(S.mid + (ph / 2 - m.y) / z.h), t = end + (m.x - edge) / z.w * 1000, b = [...dots].reverse().find(q => Math.hypot(q.x - m.x, q.y - m.y) <= Math.max(5, q.r));
-    g.globalAlpha = .5; if (m.x < pw) seg(g, C.cross, [[m.x, 0], [m.x, H - TIME]]); seg(g, C.cross, [[0, m.y], [ax, m.y]]); if (!outer) seg(g, C.cross, [[ax + AXIS, m.y], [W, m.y]]); g.globalAlpha = 1; tag(g, p, ax, m.y, C.text); if (m.x >= pw) return;
+    crossLines(g, m.x < pw ? m.x : null, m.y, ax, H - TIME); if (!outer) { g.globalAlpha = .75; seg(g, C.cross, [[ax + AXIS, Math.round(m.y) + .5], [W, Math.round(m.y) + .5]], 1, [4, 4]); g.globalAlpha = 1; } crossLabels(g, m.x < pw ? m.x : null, m.y, W, H, ax, p, m.x < pw ? t : null, true); if (m.x >= pw) return legend(g, [], pw);
     const s = t > D.ms ? current() && bookNow() : cols[Math.floor(t / ms) - first], q = s?.v?.[p - s.lo];
-    readout(g, hit ? newsLine(hit) : event || held ? event || held : b ? [`${short(b.n)} traded`, `${short(b.buy)} bought, ${short(b.sell)} sold`, `around ${fmt(Math.round(b.p))}`, clock(b.t0, true) + (b.t1 - b.t0 > 1000 ? '–' + clock(b.t1, true) : '')] : [t > D.ms ? 'Now' : clock(t, true), fmt(p), q ? `${Math.abs(q)} waiting to ${q < 0 ? 'buy' : 'sell'}` : s?.v ? 'nothing waiting' : 'not recorded'], pw);
-  }
+    legend(g, [[`${fmt(p)}`, C.text], q ? [`${Math.abs(q)} waiting to ${q < 0 ? 'buy' : 'sell'}`, q < 0 ? C.bestBid : C.bestAsk] : s?.v ? 'nothing waiting' : 'not recorded'], pw, hit ? newsLine(hit) : event || held ? event || held : b ? [`${short(b.n)} traded`, `${short(b.buy)} bought, ${short(b.sell)} sold`, `around ${fmt(Math.round(b.p))}`, clock(b.t0, true) + (b.t1 - b.t0 > 1000 ? '–' + clock(b.t1, true) : '')] : null);
+  } else legend(g, [], pw);
 }
 /* VWAP as it was at each moment, and from now on where it is. It starts again at 18:00 New York time. */
 function flowVwap(g, X, Y, t0, stop, pw, pxSec) {

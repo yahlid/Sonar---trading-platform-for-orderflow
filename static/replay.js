@@ -45,7 +45,7 @@ setInterval(() => {
 }, 100);
 function syncReplay() {
   const R = replay; $('replayPlay').textContent = R.play ? 'Pause' : 'Play'; $('replayPlay').setAttribute('aria-pressed', R.play); if (document.activeElement !== $('replayAt') || !R.drag) $('replayAt').value = R.t;
-  $('replayClock').textContent = `${new Date(R.t).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short'})} ${clock(R.t, true)}.${Math.floor(R.t % 1000 / 100)}`; D.pace = R.play ? R.speed : 0;
+  $('replayClock').textContent = `${dateText(R.t, {weekday:'short', day:'numeric', month:'short'})} ${clock(R.t, true)}.${Math.floor(R.t % 1000 / 100)}`; D.pace = R.play ? R.speed : 0;
 }
 $('replayPlay').onclick = play; $('replayOn').onclick = stepOn; $('replayBack').onclick = stepBack; $('replayEnd').onclick = stopReplay;
 $('replaySpeed').append(...SPEEDS.map(v => make('option', {value:v, textContent:v + '×'}))); $('replaySpeed').value = 1; $('replaySpeed').onchange = e => { replay.speed = +e.target.value; syncReplay(); };
@@ -59,7 +59,7 @@ const replayLoaded = () => startReplay({root:D.root, contract:D.contract, tick:D
 /* ---- choosing what to replay ---- */
 async function replayMenu(from) {
   const say = make('small', {role:'status'}), hours = h => `${clock(h * 36e5)}`, list = await fetch('/recordings').then(r => r.json()).catch(() => []);
-  const days = new Map(); for (const r of list) for (const h of r.hours) { const d = new Date(h * 36e5).toLocaleDateString([], {weekday:'short', day:'numeric', month:'short', year:'numeric'}), k = `${r.id}|${d}`; if (!days.has(k)) days.set(k, {r, d, hours:[]}); days.get(k).hours.push(h); }
+  const days = new Map(); for (const r of list) for (const h of r.hours) { const d = dateText(h * 36e5, {weekday:'short', day:'numeric', month:'short', year:'numeric'}), k = `${r.id}|${d}`; if (!days.has(k)) days.set(k, {r, d, hours:[]}); days.get(k).hours.push(h); }
   const all = [...days.values()].sort((a, b) => b.hours[0] - a.hours[0]), day = make('select', {ariaLabel:'Day'}, ...all.map((x, i) => make('option', {value:i, textContent:`${x.d}, ${x.r.contract}${x.r.simulated ? ' (simulated)' : ''}`}))), hour = make('select', {ariaLabel:'From'}), size = list.reduce((a, r) => a + r.bytes, 0);
   const fill = () => hour.replaceChildren(...all[day.value].hours.map(h => make('option', {value:h, textContent:'from ' + hours(h)}))); if (all.length) { day.onchange = fill; fill(); }
   const go = async () => {
