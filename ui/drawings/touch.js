@@ -1,30 +1,12 @@
 /* Which drawing is under the mouse. */
 
-import { clamp } from '../common/math.js';
+import { inside, offLine } from '../common/math.js';
 import { handles } from './draw.js';
 import { mouse } from './hand.js';
 import { TOOL } from './tools.js';
 import { chart } from '../state.js';
 
 /* ---- what is under the pointer ---- */
-export const inside = (pts, x, y) => {
-  let r = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [a, b] = pts[i],
-      [c, d] = pts[j];
-    if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) r = !r;
-  }
-  return r;
-};
-
-export const offLine = (a, b, x, y) => {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1],
-    n = dx * dx + dy * dy,
-    t = n ? clamp(((x - a[0]) * dx + (y - a[1]) * dy) / n, 0, 1) : 0;
-  return Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
-};
-
 export function touch(x, y) {
   const all = [...(chart.hits || [])].filter(h => h.d !== mouse.measured?.d).reverse(),
     first = all.find(h => h.d === mouse.picked),

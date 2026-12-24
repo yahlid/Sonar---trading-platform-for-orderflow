@@ -8,8 +8,7 @@ import { short } from '../common/format.js';
 import { rampsOf, tones } from './colors.js';
 import { strength } from './slices.js';
 import { market } from '../market/data.js';
-import { leastOf } from '../options.js';
-import { chart, options, settings } from '../state.js';
+import { chart, leastOf, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
 const STOPS = [

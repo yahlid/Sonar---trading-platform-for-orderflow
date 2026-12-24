@@ -1,7 +1,7 @@
 /* The parts below the chart. */
 
-import { check, choice, num, number, range } from '../../common/fields.js';
-import { part } from '../../drawings/settings.js';
+import { check, choice, num, number, range } from '../fields.js';
+import { part } from '../../common/controls.js';
 import { options } from '../../state.js';
 import { paint } from '../rows.js';
 

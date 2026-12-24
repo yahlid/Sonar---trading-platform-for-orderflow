@@ -5,8 +5,7 @@ import { fmt, short } from '../common/format.js';
 import { covers } from '../market/cvd.js';
 import { market } from '../market/data.js';
 import { SURE, lasted, sizeOf } from '../market/order-events.js';
-import { leastOf } from '../options.js';
-import { chart, options, settings } from '../state.js';
+import { chart, leastOf, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
 /* One event in words: [what, how much and where, the details]. */

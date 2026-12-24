@@ -1,6 +1,6 @@
 /* What the mouse is doing: the tool in it, and the drawing under it. */
 
-import { showMini } from './settings.js';
+import { showMini } from './settings/mini.js';
 import { syncTools } from './toolbar.js';
 import { active, charts, redraw } from '../state.js';
 

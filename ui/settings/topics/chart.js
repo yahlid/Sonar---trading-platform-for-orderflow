@@ -3,7 +3,7 @@
 import { ZONES, offsetName, setHours, timeChanged } from '../../app/clock.js';
 import { ratioNow } from '../../app/move-chart.js';
 import { $, make } from '../../common/dom.js';
-import { check, choice, num, number, pick, range } from '../../common/fields.js';
+import { check, choice, num, number, pick, range } from '../fields.js';
 import { options, settings } from '../../state.js';
 import { HOURS, hoursNow } from '../../time/session.js';
 import { DATES, fullDate } from '../../time/zones.js';
@@ -165,7 +165,11 @@ const lastPrice = () => {
     all = [7, 3, 6, 5, 2, 1, 4].map(n => parts.filter((_, i) => n & (1 << i)).map(p => p[1]));
   return pick(
     'Symbol',
-    () => parts.filter(p => options[p[0]]).map(p => p[1]).join(', '),
+    () =>
+      parts
+        .filter(p => options[p[0]])
+        .map(p => p[1])
+        .join(', '),
     v => parts.forEach(([key, word]) => (options[key] = v.split(', ').includes(word))),
     [...all.map(l => [l.join(', '), say(l.join(', '))]), ['', 'Hidden']],
   );
@@ -287,7 +291,9 @@ const canvas = {
   rows: () => [
     head('Chart basic styles'),
     backgroundRow(),
-    ...(options.view === 'tpo' ? [] : [tick('gridV', 'Vertical grid lines', hue('gridV', 'Vertical grid lines', 'gridVW', 'gridVD'))]),
+    ...(options.view === 'tpo'
+      ? []
+      : [tick('gridV', 'Vertical grid lines', hue('gridV', 'Vertical grid lines', 'gridVW', 'gridVD'))]),
     tick(
       options.view === 'flow' ? 'flowGrid' : 'grid',
       'Horizontal grid lines',

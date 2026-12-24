@@ -1,8 +1,9 @@
 /* The limits of your account, typed in by hand. */
 
+import { MICRO, TICK_VALUE } from '../market/markets.js';
 import { persist } from '../app/saved.js';
 import { $, make } from '../common/dom.js';
-import { MICRO, TICK_VALUE, dollars, money, trades } from './trades.js';
+import { dollars, money, trades } from './trades.js';
 import { market } from '../market/data.js';
 import { settings } from '../state.js';
 import { fullDay } from '../time/session.js';

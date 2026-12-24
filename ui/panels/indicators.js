@@ -1,16 +1,14 @@
 /* The list of what is drawn on the chart you work with: switch it on and off, or open its settings. */
 
-import { syncBar } from '../app/toolbar.js';
-import { persist } from '../app/saved.js';
+import { small, switchBox } from '../common/controls.js';
 import { $, button, make } from '../common/dom.js';
 import { icon } from '../common/icons.js';
-import { small } from '../drawings/settings.js';
-import { runIndicator } from '../indicators/engine.js';
+import { removeIndicator, turnIndicator } from '../indicators/engine.js';
 import { openIndicators, showIndicator } from '../indicators/window.js';
 import { isOn, topicSwitch } from '../settings/rows.js';
 import { topicsHere } from '../settings/topics.js';
 import { openSettings } from '../settings/window.js';
-import { active, chart, options, redraw } from '../state.js';
+import { active, chart, options } from '../state.js';
 
 let drawn = ''; // what the list shows now
 
@@ -22,30 +20,14 @@ const line = (sign, name, open, ...more) => {
 
 const built = t => line(t.icon, t.name, () => openSettings(t.id), topicSwitch(t));
 
-function own(x) {
-  const drop = small('trash', `Remove ${x.name}`, () => {
-      chart.inds = chart.inds.filter(y => y !== x);
-      done();
-    }),
-    toggle = make('input', {
-      type: 'checkbox',
-      className: 'switch',
-      checked: x.on,
-      ariaLabel: x.name,
-      onchange() {
-        x.on = toggle.checked;
-        if (x.on) runIndicator(x);
-        done();
-      },
-    });
-  return line('', x.name, () => showIndicator(x), drop, toggle);
-}
-
-function done() {
-  persist();
-  redraw();
-  syncBar(active);
-}
+const own = x =>
+  line(
+    '',
+    x.name,
+    () => showIndicator(x),
+    small('trash', `Remove ${x.name}`, () => removeIndicator(x)),
+    switchBox(x.on, v => turnIndicator(x, v), { ariaLabel: x.name }),
+  );
 
 /* Called whenever something is drawn; does nothing while the list is still right. */
 export function drawIndicatorList() {

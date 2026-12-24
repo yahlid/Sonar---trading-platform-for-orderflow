@@ -4,7 +4,7 @@ import { persist } from '../app/saved.js';
 import { syncBar } from '../app/toolbar.js';
 import { $, button, make } from '../common/dom.js';
 import { nameForm } from '../common/popup.js';
-import { part } from '../drawings/settings.js';
+import { part } from '../common/controls.js';
 import { hueButton, repaintHues } from './hue.js';
 import { head, hue } from './rows.js';
 import { openSettings, renderSettings } from './window.js';

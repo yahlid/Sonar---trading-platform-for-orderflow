@@ -4,7 +4,7 @@
 //!   GET  /ws                                    live data
 //!   GET  /recordings  /recording                saved sessions
 //!   GET  /journal            POST /journal      the trades you wrote down
-//!   GET  /settings           POST /settings     how you set up the pages
+//!                            POST /settings     how you set up the pages; GET / has it inside
 //!   GET  /program/state      POST /program/…    the program around the pages
 
 mod files;
@@ -20,7 +20,7 @@ use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::json;
-use tidemark_core::storage::Problem;
+use tidemark_core::storage::{Problem, Settings};
 
 use crate::guard::local_only;
 use crate::pages;
@@ -62,7 +62,7 @@ pub fn all(p: Arc<Program>) -> Router {
         .route("/recordings", get(files::recordings))
         .route("/recording", get(files::recording))
         .route("/journal", get(files::journal).post(files::change_journal))
-        .route("/settings", get(files::settings).post(files::change_settings).layer(DefaultBodyLimit::max(16 << 20)))
+        .route("/settings", post(files::change_settings).layer(DefaultBodyLimit::max(16 << 20)))
         .route("/program/state", get(program::state))
         .route("/program/open", post(program::open))
         .route("/program/login", post(program::login))
@@ -76,12 +76,13 @@ pub fn all(p: Arc<Program>) -> Router {
 }
 
 /// The charts, or the start page when nothing is open yet.
-async fn chart(State(p): Shared) -> Response {
-    if p.engine().is_some() {
-        pages::page("index.html", p.desktop.is_some()).into_response()
-    } else {
-        Redirect::to("/start").into_response()
+async fn chart(State(p): Shared) -> Result<Response, Failed> {
+    if p.engine().is_none() {
+        return Ok(Redirect::to("/start").into_response());
     }
+    let settings = Settings::new(p.home());
+    let settings = with_files(move || settings.read()).await?;
+    Ok(pages::charts(p.desktop.is_some(), settings).into_response())
 }
 
 async fn start(State(p): Shared) -> impl IntoResponse {

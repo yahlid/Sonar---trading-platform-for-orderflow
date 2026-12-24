@@ -1,6 +1,6 @@
 /* The settings window: topics at the left, the settings of one topic at the right. It floats on the chart. */
 
-import { VIEWS } from '../app/workspaces.js';
+import { VIEWS } from '../options.js';
 import { isAbout, putBack, rememberSettings } from './before.js';
 import { $, button, make } from '../common/dom.js';
 import { floatIn, keepIn } from '../common/floating.js';
@@ -42,12 +42,7 @@ function fillList() {
 
 /* ---- the settings at the right ---- */
 const page = t =>
-  make(
-    'div',
-    { className: 'inside' },
-    ...(t.help ? [make('p', { textContent: t.help })] : []),
-    ...t.rows(),
-  );
+  make('div', { className: 'inside' }, ...(t.help ? [make('p', { textContent: t.help })] : []), ...t.rows());
 
 /* Hides what does not have the word in it. Says whether anything is left. */
 function sift(el, word) {
@@ -70,7 +65,10 @@ function found(word) {
   for (const t of topicsHere()) {
     const el = page(t);
     if (!t.name.toLowerCase().includes(word) && !sift(el, word)) continue;
-    out.push(button(t.name, () => show(t.id), { className: 'from', title: `Open ${t.name}` }), el);
+    out.push(
+      button(t.name, () => show(t.id), { className: 'from', title: `Open ${t.name}` }),
+      el,
+    );
   }
   return out.length ? out : [make('small', { textContent: 'Nothing found. Try another word.' })];
 }
@@ -89,7 +87,8 @@ export function renderSettings() {
   fillList();
   box.replaceChildren(...(word ? found(word) : [page(list.find(t => t.id === open))]));
   box.scrollTop = y;
-  if (had) [...$('sets').querySelectorAll('[aria-label]')].find(e => e.ariaLabel === had)?.focus({ preventScroll: true });
+  if (had)
+    [...$('sets').querySelectorAll('[aria-label]')].find(e => e.ariaLabel === had)?.focus({ preventScroll: true });
   keepIn($('sets'));
 }
 

@@ -1,6 +1,6 @@
 /* Short messages in the corner. */
 
-import { $, button, make } from '../common/dom.js';
+import { $, button, make } from './dom.js';
 
 /* The last one is how long it stays, in milliseconds. */
 export function toast(up, head, ...lines) {

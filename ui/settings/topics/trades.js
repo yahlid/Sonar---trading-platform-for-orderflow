@@ -1,8 +1,8 @@
 /* Marks for what large traders do: footprint, imbalances, big trades, absorption. */
 
 import { make } from '../../common/dom.js';
-import { SIDES, check, choice, num, number, range, seg3, slider } from '../../common/fields.js';
-import { part } from '../../drawings/settings.js';
+import { SIDES, check, choice, num, number, range, seg3, slider } from '../fields.js';
+import { part } from '../../common/controls.js';
 import { habit } from '../../market/absorption.js';
 import { rebuild } from '../../market/bars.js';
 import { options } from '../../state.js';

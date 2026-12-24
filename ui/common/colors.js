@@ -1,7 +1,5 @@
 /* Calculating with colors. */
 
-import { palette } from '../theme/palettes.js';
-
 /* A color is #rrggbb, or #rrggbbaa when it is partly see-through. */
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
@@ -27,8 +25,6 @@ export const light = h => {
 };
 
 export const ink = h => (light(h) ? '#17191c' : '#f4f4f0'); // readable text on any color
-
-export const tint = (side, up, down) => (side > 0 ? palette[up] : side < 0 ? palette[down] : palette.dim);
 
 export const plain = c => c.slice(0, 7).toLowerCase();
 

@@ -1,12 +1,11 @@
 /* Pieces that several tools share. */
 
 import { drawProfile } from '../chart/profile/draw.js';
-import { fmt, short, signed } from '../common/format.js';
+import { fmt } from '../common/format.js';
 import { clamp } from '../common/math.js';
-import { add2, between, box2, cash, mid2, mix2, percent, points, ratio, reach, round2, sub2 } from './geometry.js';
-import { TOOL } from './tools.js';
+import { add2, box2, mid2, mix2, reach, round2, sub2 } from './geometry.js';
+import { cash, named, points, ratio } from './measure.js';
 import { backAfter, barAt } from '../market/bars.js';
-import { countdown } from '../panels/news.js';
 import { chart } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
@@ -64,20 +63,6 @@ export const ZONES_OF_TIME = ups(
 );
 
 export const levelsOn = d => d.levels.filter(l => l[2]).sort((a, b) => a[0] - b[0]);
-
-export const named = v => String(+v.toFixed(3));
-
-export const aboutPrice = ([a, b]) => `${points(b.p - a.p)} (${percent(a.p, b.p)})  ${Math.round(b.p - a.p)} ticks`;
-
-export const aboutTime = ([a, b]) => {
-  const q = between(a.t, b.t);
-  return `${b.t < a.t ? '−' : ''}${q.bars} bars, ${countdown(q.time)}`;
-};
-
-export const aboutVolume = ([a, b]) => {
-  const q = between(a.t, b.t);
-  return `Volume ${short(q.v)}   Delta ${signed(q.d)}`;
-};
 
 export function fork(kind) {
   return k => {
@@ -299,7 +284,7 @@ export const position = side => k => {
 export const bubble = k => {
   const [a, b] = k.p,
     q = b || a,
-    s = k.d.text || TOOL[k.d.type].name,
+    s = k.d.text || k.name,
     r = k.say(s, q[0], q[1], { bg: k.d.fill, pad: 9, color: k.d.ink, measure: true });
   if (b) {
     const m = [clamp(a[0], r.x + 8, r.x + r.w - 8), a[1] > r.y + r.h / 2 ? r.y + r.h : r.y];

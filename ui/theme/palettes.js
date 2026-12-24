@@ -483,7 +483,12 @@ for (const l of Object.values(LOOKS))
   }
 
 export const COLOUR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+/* The colors in use now, by name. */
 export const palette = {};
+
+/* The color of a side: up for bought, down for sold. */
+export const tint = (side, up, down) => (side > 0 ? palette[up] : side < 0 ? palette[down] : palette.dim);
+
 const BRIGHT = [
   '#f0374c',
   '#ff9517',
@@ -505,3 +510,6 @@ export const PALETTE = [
   ...[0.78, 0.6, 0.4, 0.2].map(k => BRIGHT.map(c => mix(c, '#ffffff', k))),
   ...[0.24, 0.48].map(k => BRIGHT.map(c => mix(c, '#000000', k))),
 ];
+
+/* The color of one line of your own indicators. */
+export const hueOf = (ind, s) => ind.colors[s.name] || s.color || palette.accent;

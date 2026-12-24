@@ -1,10 +1,10 @@
 /* The economic calendar. */
 
+import { countdown } from '../common/format.js';
 import { isOpen } from '../tiles/modules.js';
 import { newsShown } from '../chart/overlays.js';
 import { $, button, make } from '../common/dom.js';
-import { bare, pick } from '../common/fields.js';
-import { two } from '../common/math.js';
+import { bare, pick } from '../settings/fields.js';
 import { store } from '../common/store.js';
 import { market } from '../market/data.js';
 import { redraw, settings } from '../state.js';
@@ -21,16 +21,6 @@ export const mergeNews = () => {
   redraw();
   renderNews();
 };
-
-export function countdown(ms) {
-  const s = Math.max(0, Math.round(ms / 1000)),
-    h = Math.floor(s / 3600);
-  return h >= 24
-    ? `${Math.floor(h / 24)}d ${h % 24}h`
-    : h
-      ? `${h}h ${two(Math.floor(s / 60) % 60)}m`
-      : `${Math.floor(s / 60)}m ${two(s % 60)}s`;
-}
 
 export function renderNews() {
   const list = $('newsList'),

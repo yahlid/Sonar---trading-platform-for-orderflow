@@ -2,7 +2,7 @@
 
 import { tell } from '../chart/order-events.js';
 import { $, make } from '../common/dom.js';
-import { bare, number, pick } from '../common/fields.js';
+import { bare, number, pick } from '../settings/fields.js';
 import { fmt, short } from '../common/format.js';
 import { market } from '../market/data.js';
 import { KINDS, setEventsDue, sizeOf } from '../market/order-events.js';

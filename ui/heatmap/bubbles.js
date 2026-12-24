@@ -7,8 +7,7 @@ import { short } from '../common/format.js';
 import { seek } from '../common/math.js';
 import { autoSpan } from './slices.js';
 import { bigSize } from '../market/big-trades.js';
-import { leastOf } from '../options.js';
-import { chart, options, settings } from '../state.js';
+import { chart, leastOf, options, settings } from '../state.js';
 import { LOOKS, palette } from '../theme/palettes.js';
 
 export function bubbles(t0, t1, pxSec, rowPx) {

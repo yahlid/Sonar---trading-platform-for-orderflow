@@ -1,13 +1,14 @@
 /* Looks of a chart, saved under a name. */
 
-import { toast } from '../alerts/toasts.js';
+import { parseFrame } from '../market/frames.js';
+import { toast } from '../common/toasts.js';
 import { persist } from '../app/saved.js';
 import { resetView, syncBar } from '../app/toolbar.js';
 import { strip } from '../app/workspaces.js';
 import { button, make } from '../common/dom.js';
 import { nameForm } from '../common/popup.js';
-import { small } from '../drawings/settings.js';
-import { parseFrame, rebuild } from '../market/bars.js';
+import { small } from '../common/controls.js';
+import { rebuild } from '../market/bars.js';
 import { cleanInds, cleanOptions } from '../options.js';
 import { active, chart, options, settings, use } from '../state.js';
 

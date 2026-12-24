@@ -1,16 +1,15 @@
 /* The words at the top left of a chart. */
 
-import { VIEWS } from '../app/workspaces.js';
+import { VIEWS } from '../options.js';
+import { MARKETS } from '../market/markets.js';
 import { putTag } from './scale.js';
 import { boxed, font, rect, text } from '../common/canvas.js';
-import { mix, tint } from '../common/colors.js';
+import { mix } from '../common/colors.js';
 import { fmt, short, signed } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { market } from '../market/data.js';
-import { MARKETS } from '../panels/dom.js';
-import { hueOf } from '../settings/hue.js';
 import { chart, options } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { hueOf, palette, tint } from '../theme/palettes.js';
 
 export function note(g, s, W, H) {
   font(g, 14);

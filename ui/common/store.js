@@ -1,9 +1,9 @@
 /* Keeps settings: in a file of the program, so that they are there at every start, and in the browser in case it does not answer.
-   Whoever uses this waits until the file is read. */
+   The program puts what is in the file into the page. */
 
-const saved = await fetch('/settings')
-  .then(r => (r.ok ? r.json() : {}))
-  .catch(() => ({}));
+import { $ } from './dom.js';
+
+const saved = JSON.parse($('saved').textContent);
 
 const waiting = new Map(); // kind -> what to save next
 let sending = null;

@@ -5,13 +5,13 @@ import { AXIS, fitPrices, priceMarks, priceScale } from './scale.js';
 import { legend, note, shownAs, watermark } from './status-line.js';
 import { gridLines } from './time-axis.js';
 import { boxed, clip, fit, font, rect, seg, spot, text, upright } from '../common/canvas.js';
-import { ink, tint } from '../common/colors.js';
+import { ink } from '../common/colors.js';
 import { fmt } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { drawDrawings, drawShared } from '../drawings/draw.js';
 import { LETTERS, openSingles, tpoGroup, tpoProfile } from '../market/tpo.js';
 import { chart, options, settings } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { palette, tint } from '../theme/palettes.js';
 import { DAY } from '../time/session.js';
 import { DATES, TIME } from '../time/zones.js';
 

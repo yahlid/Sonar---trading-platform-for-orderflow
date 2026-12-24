@@ -1,5 +1,6 @@
 /* The trades you write down, and what they made. */
 
+import { TICK_VALUE } from '../market/markets.js';
 import { persist } from '../app/saved.js';
 import { seek } from '../common/math.js';
 import { fits } from './limits.js';
@@ -9,9 +10,6 @@ import { playback } from '../replay/replay.js';
 import { chart, redraw, settings } from '../state.js';
 import { nowMs } from '../time/zones.js';
 
-export const TICK_VALUE = { NQ: 5, MNQ: 0.5, ES: 12.5, MES: 1.25, CL: 10, GC: 10 }; // dollars per tick and contract
-
-export const MICRO = { NQ: 'MNQ', ES: 'MES', CL: 'MCL', GC: 'MGC' };
 const LIMIT_START = { dayLoss: 0, room: 0, per: 0, most: 0, fees: 0, stop: 40, at: 0, roomAt: 0 };
 export const cleanLimits = r =>
   Object.fromEntries(

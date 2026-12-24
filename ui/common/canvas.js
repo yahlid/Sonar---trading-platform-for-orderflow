@@ -1,6 +1,6 @@
 /* Small helpers for drawing on a canvas. */
 
-import { offLine } from '../drawings/touch.js';
+import { offLine } from './math.js';
 import { chart, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 

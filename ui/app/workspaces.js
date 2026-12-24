@@ -21,7 +21,6 @@ import { MODULES } from '../tiles/modules.js';
 import { ARRANGEMENTS, fromOld, goodTree, withPanels } from '../tiles/presets.js';
 import { cleanTheme } from '../theme/theme.js';
 
-export const VIEWS = { bars: 'Chart', flow: 'Heatmap', tpo: 'TPO' };
 export const FRAMES = ['1s', '5s', '15s', '30s', '1m', '5m', '15m', '30m', '1h', '4h'];
 const STARTERS = {
   'One chart': ['one', {}],

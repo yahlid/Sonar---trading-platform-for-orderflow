@@ -1,6 +1,6 @@
 /* Adding, removing and copying drawings. */
 
-import { toast } from '../alerts/toasts.js';
+import { toast } from '../common/toasts.js';
 import { $, button } from '../common/dom.js';
 import { cleanStyle } from './fields.js';
 import { mouse, pickDrawing } from './hand.js';

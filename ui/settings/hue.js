@@ -5,12 +5,10 @@ import { clearness, fromHsv, plain, toHsv, withClear } from '../common/colors.js
 import { $, button, make } from '../common/dom.js';
 import { keepIn, moveTo } from '../common/floating.js';
 import { clamp } from '../common/math.js';
-import { small } from '../drawings/settings.js';
+import { small } from '../common/controls.js';
 import { settings } from '../state.js';
 import { PALETTE, palette } from '../theme/palettes.js';
 import { applyTheme, seeThrough, themeKey } from '../theme/theme.js';
-
-export const hueOf = (ind, s) => ind.colors[s.name] || s.color || palette.accent;
 
 let hueFrom = null; // the square it was opened from; the color being mixed, while its own page is open
 

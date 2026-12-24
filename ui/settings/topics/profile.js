@@ -1,8 +1,8 @@
 /* The volume profile of the chart. */
 
 import { button, make } from '../../common/dom.js';
-import { check, choice, num, range, seg3 } from '../../common/fields.js';
-import { part } from '../../drawings/settings.js';
+import { check, choice, num, range, seg3 } from '../fields.js';
+import { part } from '../../common/controls.js';
 import { options } from '../../state.js';
 import { alone, changed, head, hue, paint, row, tick } from '../rows.js';
 

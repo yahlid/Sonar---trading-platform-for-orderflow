@@ -2,11 +2,10 @@
 
 import { warm } from './status-line.js';
 import { font, rect, text } from '../common/canvas.js';
-import { tint } from '../common/colors.js';
 import { short, signed } from '../common/format.js';
 import { valueArea } from '../market/value-area.js';
 import { options } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { palette, tint } from '../theme/palettes.js';
 
 export function drawFoot(g, b, f, x, w, Y, rowPx, lo, hi, grp) {
   const mx = x + w / 2 + 4,

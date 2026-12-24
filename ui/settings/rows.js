@@ -4,12 +4,11 @@ import { beep } from '../alerts/sound.js';
 import { persist } from '../app/saved.js';
 import { syncBar } from '../app/toolbar.js';
 import { make } from '../common/dom.js';
-import { check, number, pick } from '../common/fields.js';
+import { check, number, pick } from './fields.js';
 import { hueButton, themeHue } from './hue.js';
 import { rebuild } from '../market/bars.js';
 import { bigSize } from '../market/big-trades.js';
 import { market } from '../market/data.js';
-import { optionOf } from '../options.js';
 import { keyOf, topicsHere } from './topics.js';
 import { active, chart, each, options, redraw, settings } from '../state.js';
 
@@ -65,6 +64,17 @@ export const alone = (label, made) => {
   b.ariaLabel = label;
   return b;
 };
+
+/* One option as something that can be read and set. */
+/* One option as something that can be read and set. */
+const optionOf = key => ({
+  get: () => options[key],
+  set(v) {
+    options[key] = v;
+    persist();
+    chart.dirty = true;
+  },
+});
 
 /* A color of the theme; with the keys of its thickness and style when it is the color of a line. */
 export const hue = (key, label, width, dash) =>

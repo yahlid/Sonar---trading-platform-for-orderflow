@@ -14,20 +14,27 @@ import { profileTopics } from './topics/profile.js';
 import { tradeTopics } from './topics/trades.js';
 import { options } from '../state.js';
 
-export const GROUPS = [
-  ['', chartTopics],
-  ['Heatmap', heatTopics],
-  ['Order flow', [...tradeTopics, ...profileTopics, ...levelTopics]],
-  ['Below the chart', belowTopics],
-  ['Tidemark', appTopics],
-];
+/* Put together when they are first asked for: the topics themselves need this file too. */
+let groups = null;
 
-export const TOPICS = GROUPS.flatMap(g => g[1]);
+const allGroups = () =>
+  (groups ??= [
+    ['', chartTopics],
+    ['Heatmap', heatTopics],
+    ['Order flow', [...tradeTopics, ...profileTopics, ...levelTopics]],
+    ['Below the chart', belowTopics],
+    ['Tidemark', appTopics],
+  ]);
+
+export const allTopics = () => allGroups().flatMap(([, list]) => list);
 
 const here = t => t.in.includes(options.view);
 
-export const topicsHere = () => TOPICS.filter(here);
+export const topicsHere = () => allTopics().filter(here);
 
-export const groupsHere = () => GROUPS.map(([name, list]) => [name, list.filter(here)]).filter(g => g[1].length);
+export const groupsHere = () =>
+  allGroups()
+    .map(([name, list]) => [name, list.filter(here)])
+    .filter(g => g[1].length);
 
 export const keyOf = t => (typeof t.on === 'function' ? t.on() : t.on);

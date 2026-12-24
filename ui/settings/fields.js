@@ -2,7 +2,7 @@
 
 import { persist } from '../app/saved.js';
 import { resetView } from '../app/toolbar.js';
-import { button, make } from './dom.js';
+import { button, make } from '../common/dom.js';
 import { rebuild } from '../market/bars.js';
 import { LEAST, MOST } from '../options.js';
 import { chart, options, redraw } from '../state.js';

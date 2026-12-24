@@ -11,7 +11,7 @@ import { SIGNS, TOOL_GROUPS } from './groups.js';
 import { mouse, pickDrawing, setTool } from './hand.js';
 import { doneList, redo, undo, undone } from './history.js';
 import { drawingList } from './saved.js';
-import { line, small } from './settings.js';
+import { line, small } from '../common/controls.js';
 import { TOOL } from './tools.js';
 import { charts, chart, redraw, settings } from '../state.js';
 

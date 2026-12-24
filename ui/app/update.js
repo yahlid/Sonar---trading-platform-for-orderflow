@@ -1,6 +1,6 @@
 /* Updates of the installed program. */
 
-import { toast } from '../alerts/toasts.js';
+import { toast } from '../common/toasts.js';
 import { flush } from './saved.js';
 import { $, button, make } from '../common/dom.js';
 import { DESK, askProgram } from '../common/files.js';

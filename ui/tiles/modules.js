@@ -1,9 +1,10 @@
 /* The parts of the screen that can be added, moved, resized and closed, each on its own. Charts are added here too. */
 
-import { toast } from '../alerts/toasts.js';
+import { VIEWS } from '../options.js';
+import { toast } from '../common/toasts.js';
 import { flush, persist } from '../app/saved.js';
 import { NEXT, resetView, syncBar } from '../app/toolbar.js';
-import { VIEWS, tab } from '../app/workspaces.js';
+import { tab } from '../app/workspaces.js';
 import { $ } from '../common/dom.js';
 import { icon } from '../common/icons.js';
 import { item, openPop, title } from '../common/popup.js';

@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde::Deserialize;
-use serde_json::{Map, Value};
+use serde_json::Value;
 use tidemark_core::storage::{self, Change, Journal, Recording, Settings};
 
 use super::{with_files, Failed, Shared};
@@ -59,11 +59,6 @@ pub async fn change_journal(State(p): Shared, Json(change): Json<Change>) -> Res
 
 /// Two windows may save at the same moment.
 static SAVING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-
-pub async fn settings(State(p): Shared) -> Result<Json<Map<String, Value>>, Failed> {
-    let settings = Settings::new(p.home());
-    Ok(Json(with_files(move || settings.read()).await?))
-}
 
 #[derive(Deserialize)]
 pub struct Kind {

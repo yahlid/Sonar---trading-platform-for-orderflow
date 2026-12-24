@@ -107,8 +107,11 @@ async fn the_journal_and_recordings() {
 #[tokio::test]
 async fn settings_are_kept() {
     let app = app();
-    assert_eq!(app.get("/settings").await.1, "{}");
-    assert_eq!(app.post("/settings?kind=state", r#"{"tab":1}"#).await.0, StatusCode::OK);
-    assert_eq!(app.get("/settings").await.1, r#"{"state":{"tab":1}}"#);
+    assert_eq!(app.post("/program/open", r#"{"what":"demo"}"#).await.0, StatusCode::OK);
+    assert!(app.get("/").await.1.contains(r#"<script id="saved" type="application/json">{}</script>"#));
+    assert_eq!(app.post("/settings?kind=state", r#"{"note":"</script>"}"#).await.0, StatusCode::OK);
+    let inside = r#"type="application/json">{"state":{"note":"\u003c/script>"}}</script>"#;
+    assert!(app.get("/").await.1.contains(inside));
     assert_eq!(app.post("/settings?kind=login", "{}").await.0, StatusCode::BAD_REQUEST);
+    app.program.close().await;
 }

@@ -1,9 +1,9 @@
 /* The volume profile that belongs to the chart itself. */
 
+import { inside } from '../../common/math.js';
 import { drawProfile } from './draw.js';
 import { inParts } from '../status-line.js';
 import { spot } from '../../common/canvas.js';
-import { inside } from '../../drawings/touch.js';
 import { backAfter } from '../../market/bars.js';
 import { chart, options } from '../../state.js';
 import { dayStart } from '../../time/session.js';

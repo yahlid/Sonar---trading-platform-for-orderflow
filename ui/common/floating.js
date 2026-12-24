@@ -1,6 +1,5 @@
 /* Windows that float on the chart and can be dragged. */
 
-import { persist } from '../app/saved.js';
 import { $ } from './dom.js';
 import { clamp } from './math.js';
 import { active, settings } from '../state.js';
@@ -23,7 +22,8 @@ export function floatIn(el, key) {
     : moveTo(el, b.left + (b.width - el.offsetWidth) / 2, b.top + 40);
 }
 
-export function dragBy(handle, el, key) {
+/* done gets the place where it was let go. */
+export function dragBy(handle, el, done) {
   handle.onpointerdown = e => {
     if (e.button || e.target.closest('button,input,select')) return;
     handle.setPointerCapture(e.pointerId);
@@ -33,10 +33,7 @@ export function dragBy(handle, el, key) {
     handle.onpointermove = m => moveTo(el, m.clientX - dx, m.clientY - dy);
     handle.onpointerup = handle.onpointercancel = () => {
       handle.onpointermove = null;
-      if (key) {
-        (settings.places ||= {})[key] = [parseFloat(el.style.left), parseFloat(el.style.top)];
-        persist();
-      }
+      done?.([parseFloat(el.style.left), parseFloat(el.style.top)]);
     };
   };
 }

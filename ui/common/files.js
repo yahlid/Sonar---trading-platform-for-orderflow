@@ -1,6 +1,6 @@
 /* Saving files, inside the installed program or in a browser. */
 
-import { toast } from '../alerts/toasts.js';
+import { toast } from './toasts.js';
 import { make } from './dom.js';
 
 export const DESK = 'desktop' in document.documentElement.dataset; // inside the installed program, not in a browser

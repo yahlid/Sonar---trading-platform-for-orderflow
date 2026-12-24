@@ -1,15 +1,17 @@
 /* The top bar: market, time frame and chart type. */
 
+import { VIEWS } from '../options.js';
+import { parseFrame } from '../market/frames.js';
 import { syncTime } from './clock.js';
 import { leftEdge, putLeftEdge } from './move-chart.js';
 import { persist } from './saved.js';
-import { FRAMES, VIEWS } from './workspaces.js';
+import { FRAMES } from './workspaces.js';
 import { $, button, make } from '../common/dom.js';
 import { download } from '../common/files.js';
 import { icon, iconButton } from '../common/icons.js';
 import { closePop, item, openPop, title } from '../common/popup.js';
 import { openIndicators } from '../indicators/window.js';
-import { barAt, parseFrame, rebuild } from '../market/bars.js';
+import { barAt, rebuild } from '../market/bars.js';
 import { market } from '../market/data.js';
 import { syncCard } from '../settings/card.js';
 import { renderSettings } from '../settings/window.js';

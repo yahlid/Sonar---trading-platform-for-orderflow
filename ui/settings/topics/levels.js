@@ -2,8 +2,8 @@
 
 import { syncTime } from '../../app/clock.js';
 import { resetView } from '../../app/toolbar.js';
-import { check, choice, dashes, num, number, range } from '../../common/fields.js';
-import { part } from '../../drawings/settings.js';
+import { check, choice, dashes, num, number, range } from '../fields.js';
+import { part } from '../../common/controls.js';
 import { rebuild } from '../../market/bars.js';
 import { options } from '../../state.js';
 import { paint } from '../rows.js';

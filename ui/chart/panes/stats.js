@@ -1,11 +1,10 @@
 /* The table under the bars. */
 
 import { font, rect, text } from '../../common/canvas.js';
-import { tint } from '../../common/colors.js';
 import { short, signed } from '../../common/format.js';
 import { countFrom, deltaTo } from '../../market/cvd.js';
 import { chart, options } from '../../state.js';
-import { palette } from '../../theme/palettes.js';
+import { palette, tint } from '../../theme/palettes.js';
 import { nowMs } from '../../time/zones.js';
 
 const LEAST = 46; // narrower bars have no room for numbers

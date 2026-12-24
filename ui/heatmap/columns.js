@@ -5,8 +5,7 @@ import { short } from '../common/format.js';
 import { nice, seek } from '../common/math.js';
 import { market } from '../market/data.js';
 import { current } from '../market/order-book.js';
-import { leastOf } from '../options.js';
-import { chart } from '../state.js';
+import { chart, leastOf } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
 const rowsAt = h => (h >= 12 ? 1 : nice(12 / h));

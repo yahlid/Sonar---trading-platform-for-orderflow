@@ -4,8 +4,7 @@ import { rampsOf, sheet, tones } from './colors.js';
 import { sliceRange } from './slices.js';
 import { market } from '../market/data.js';
 import { LENGTHS } from '../market/order-book.js';
-import { leastOf } from '../options.js';
-import { options } from '../state.js';
+import { leastOf, options } from '../state.js';
 
 /* Paint columns of sizes into the sheet: one pixel per slice and price row. Rows narrower than a pixel share it, largest wins.
    Bands too thin to see get soft edges, but never across the best bid or ask. */

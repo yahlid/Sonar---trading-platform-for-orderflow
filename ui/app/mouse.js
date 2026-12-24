@@ -9,7 +9,7 @@ import { clamp } from '../common/math.js';
 import { openPop, popAt, setPopAt } from '../common/popup.js';
 import { mouse, pickDrawing, setTool } from '../drawings/hand.js';
 import { clearMeasure, drawingClick, drawingDown, drawingMove, drawingTwice, drawingUp } from '../drawings/mouse.js';
-import { drawingMenu } from '../drawings/settings.js';
+import { drawingMenu } from '../drawings/settings/menu.js';
 import { touch } from '../drawings/touch.js';
 import { playback } from '../replay/replay.js';
 import { chartMenu, plusMenu } from '../settings/chart-menu.js';

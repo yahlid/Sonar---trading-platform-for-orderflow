@@ -7,6 +7,7 @@ use axum::extract::Path;
 use axum::http::header::CONTENT_TYPE;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
+use serde_json::{Map, Value};
 
 type Bytes = Cow<'static, [u8]>;
 
@@ -47,4 +48,12 @@ pub async fn ui(Path(path): Path<String>) -> Response {
 pub fn page(name: &str, in_window: bool) -> Html<String> {
     let html = file(name).map(|f| String::from_utf8_lossy(&f).into_owned()).unwrap_or_default();
     Html(if in_window { html.replacen("<html ", "<html data-desktop ", 1) } else { html })
+}
+
+/// The charts, with the settings already inside: the page needs them before it can draw anything.
+pub fn charts(in_window: bool, settings: Map<String, Value>) -> Html<String> {
+    const EMPTY: &str = r#"type="application/json">{}<"#;
+    let Html(html) = page("index.html", in_window);
+    let settings = Value::from(settings).to_string().replace('<', "\\u003c"); // nothing in them can end the script tag
+    Html(html.replacen(EMPTY, &format!(r#"type="application/json">{settings}<"#), 1))
 }

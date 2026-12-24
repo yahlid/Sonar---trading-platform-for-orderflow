@@ -2,8 +2,7 @@
 
 import { rgb } from '../common/colors.js';
 import { strength } from './slices.js';
-import { leastOf } from '../options.js';
-import { options } from '../state.js';
+import { leastOf, options } from '../state.js';
 import { LOOKS, palette } from '../theme/palettes.js';
 
 /* ---- heat ---- */

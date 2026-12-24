@@ -3,7 +3,7 @@
 import { setMute } from '../../alerts/sound.js';
 import { persist } from '../../app/saved.js';
 import { $, button, make } from '../../common/dom.js';
-import { check, pick } from '../../common/fields.js';
+import { check, pick } from '../fields.js';
 import { settings } from '../../state.js';
 import { colorRows } from '../colors.js';
 import { volumeRow, paint } from '../rows.js';

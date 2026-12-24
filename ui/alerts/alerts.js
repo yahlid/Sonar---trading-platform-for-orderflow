@@ -1,7 +1,7 @@
 /* Says something when a price or a large order asks for it. */
 
 import { beep } from './sound.js';
-import { toast } from './toasts.js';
+import { toast } from '../common/toasts.js';
 import { persist } from '../app/saved.js';
 import { tell } from '../chart/order-events.js';
 import { font, rect, seg, text } from '../common/canvas.js';

@@ -5,7 +5,7 @@ import { moveTime, zoomTime } from './move-chart.js';
 import { persist } from './saved.js';
 import { resetView, syncBar } from './toolbar.js';
 import { button, make } from '../common/dom.js';
-import { small } from '../drawings/settings.js';
+import { small } from '../common/controls.js';
 import { openTool } from '../settings/card.js';
 import { active, chart, options, redraw } from '../state.js';
 import { TIME } from '../time/zones.js';
@@ -19,10 +19,26 @@ export function makeButtons(c, act) {
   el.nav = make(
     'div',
     { className: 'steer', role: 'group', ariaLabel: 'Move this chart' },
-    small('minus', 'Zoom out', act(() => zoomTime(1 / 1.35))),
-    small('plus', 'Zoom in', act(() => zoomTime(1.35))),
-    small('left', 'Back in time', act(() => moveTime(step()))),
-    small('next', 'Forward in time', act(() => moveTime(-step()))),
+    small(
+      'minus',
+      'Zoom out',
+      act(() => zoomTime(1 / 1.35)),
+    ),
+    small(
+      'plus',
+      'Zoom in',
+      act(() => zoomTime(1.35)),
+    ),
+    small(
+      'left',
+      'Back in time',
+      act(() => moveTime(step())),
+    ),
+    small(
+      'next',
+      'Forward in time',
+      act(() => moveTime(-step())),
+    ),
     small('reset', 'Reset chart view (Alt+R)', act(resetView)),
   );
   el.panes = make('div', { className: 'panes' });
@@ -67,10 +83,34 @@ function paneButtons({ id, y, h }, act) {
     make(
       'div',
       { className: 'tools' },
-      ...(at > 0 ? [small('up', `Move ${name} up`, act(() => movePane(id, -1)))] : []),
-      ...(at >= 0 && at < shown.length - 1 ? [small('more', `Move ${name} down`, act(() => movePane(id, 1)))] : []),
-      small('settings', `${name} settings`, act(() => openTool(id))),
-      small('close', `Close ${name}`, act(() => closePane(id))),
+      ...(at > 0
+        ? [
+            small(
+              'up',
+              `Move ${name} up`,
+              act(() => movePane(id, -1)),
+            ),
+          ]
+        : []),
+      ...(at >= 0 && at < shown.length - 1
+        ? [
+            small(
+              'more',
+              `Move ${name} down`,
+              act(() => movePane(id, 1)),
+            ),
+          ]
+        : []),
+      small(
+        'settings',
+        `${name} settings`,
+        act(() => openTool(id)),
+      ),
+      small(
+        'close',
+        `Close ${name}`,
+        act(() => closePane(id)),
+      ),
     ),
   );
 }

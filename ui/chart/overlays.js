@@ -2,13 +2,13 @@
 
 import { shownAs } from './status-line.js';
 import { figure, font, onPath, rect, seg, spot, text } from '../common/canvas.js';
-import { ink, mix, tint } from '../common/colors.js';
+import { ink, mix } from '../common/colors.js';
 import { fmt } from '../common/format.js';
 import { DASH } from '../drawings/fields.js';
 import { barAt, vwapDay } from '../market/bars.js';
 import { covers } from '../market/cvd.js';
 import { chart, options, settings } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { palette, tint } from '../theme/palettes.js';
 import { shown } from '../time/session.js';
 import { clock } from '../time/zones.js';
 

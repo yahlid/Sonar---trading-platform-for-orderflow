@@ -1,10 +1,9 @@
 /* Bought minus sold of every bar. */
 
 import { font, rect, seg, text } from '../../common/canvas.js';
-import { tint } from '../../common/colors.js';
 import { short, signed } from '../../common/format.js';
 import { options } from '../../state.js';
-import { palette } from '../../theme/palettes.js';
+import { palette, tint } from '../../theme/palettes.js';
 
 export function drawDelta({ g, bars, from, to, X, w, pw, y0, h }) {
   const share = options.deltaOf === 'share',

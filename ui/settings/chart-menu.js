@@ -1,7 +1,7 @@
 /* The menu of the right mouse button on a chart. */
 
 import { addPrice } from '../alerts/alerts.js';
-import { toast } from '../alerts/toasts.js';
+import { toast } from '../common/toasts.js';
 import { activate } from '../tiles/cell.js';
 import { persist } from '../app/saved.js';
 import { resetView, savePicture, syncBar } from '../app/toolbar.js';
@@ -15,7 +15,8 @@ import { addDrawing, dropDrawings, pasteDrawing } from '../drawings/edit.js';
 import { mouse } from '../drawings/hand.js';
 import { pointAt } from '../drawings/mouse.js';
 import { drawingList } from '../drawings/saved.js';
-import { line, openTree } from '../drawings/settings.js';
+import { line } from '../common/controls.js';
+import { openTree } from '../drawings/settings/tree.js';
 import { openIndicators } from '../indicators/window.js';
 import { gotIn, gotOut, openTrade } from '../journal/trades.js';
 import { market } from '../market/data.js';

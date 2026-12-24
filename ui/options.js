@@ -1,10 +1,10 @@
 /* Every option of a chart: how it starts, which values are allowed, and how old saved ones are read. */
 
-import { persist } from './app/saved.js';
-import { parseFrame } from './market/bars.js';
-import { market } from './market/data.js';
-import { chart, options } from './state.js';
+import { parseFrame } from './market/frames.js';
 import { COLOUR, LOOKS } from './theme/palettes.js';
+
+/* The chart types, as they are called on the screen. */
+export const VIEWS = { bars: 'Chart', flow: 'Heatmap', tpo: 'TPO' };
 
 /* Settings that belong to one chart. */
 export const DEFAULTS = {
@@ -530,9 +530,6 @@ function cleanLeast(all) {
   return out;
 }
 
-export const leastOf = kind =>
-  options.least[market.root]?.[kind] ?? (kind === 'orders' ? options.heatMin : options.dotMin); // 0 = automatic
-
 export function cleanOptions(o) {
   o = newProfile(upgrade(o));
   if (o?.look === 'deep' && !('lastLineF' in o)) o.lastLineF = true;
@@ -566,13 +563,3 @@ export const cleanInds = list =>
       out: null,
       error: '',
     }));
-
-/* One option as something that can be read and set. */
-export const optionOf = key => ({
-  get: () => options[key],
-  set(v) {
-    options[key] = v;
-    persist();
-    chart.dirty = true;
-  },
-});

@@ -1,10 +1,9 @@
 /* The heatmap: its style, the waiting orders, the bubbles and what lies around them. */
 
-import { SIDES, check, choice, num, number, range, seg3, slider } from '../../common/fields.js';
-import { part } from '../../drawings/settings.js';
+import { SIDES, check, choice, num, number, range, seg3, slider } from '../fields.js';
+import { part } from '../../common/controls.js';
 import { setLeast } from '../../heatmap/size-filter.js';
-import { leastOf } from '../../options.js';
-import { options } from '../../state.js';
+import { leastOf, options } from '../../state.js';
 import { lookMenu } from '../colors.js';
 import { paint } from '../rows.js';
 

@@ -1,7 +1,7 @@
 /* What everything works with: the chart being worked on, its options, all charts, and your settings. */
 
-import { parseFrame } from './market/bars.js';
 import { market } from './market/data.js';
+import { parseFrame } from './market/frames.js';
 import { DEFAULTS, cleanInds, cleanOptions } from './options.js';
 
 export let chart = market;
@@ -69,3 +69,7 @@ export function setCharts(value) {
 export function setActive(value) {
   return (active = value);
 }
+
+/* The smallest size to show in this market, of 'orders' or 'bubbles'. 0 = automatic. */
+export const leastOf = kind =>
+  options.least[market.root]?.[kind] ?? (kind === 'orders' ? options.heatMin : options.dotMin);

@@ -1,13 +1,12 @@
 /* The tape: every trade. */
 
 import { fit, font, rect, text } from '../common/canvas.js';
-import { tint } from '../common/colors.js';
 import { $ } from '../common/dom.js';
 import { fmt, short } from '../common/format.js';
 import { bigSize } from '../market/big-trades.js';
 import { market } from '../market/data.js';
 import { chart } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { palette, tint } from '../theme/palettes.js';
 import { clock } from '../time/zones.js';
 
 export function drawTape() {

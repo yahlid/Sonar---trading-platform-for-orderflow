@@ -1,238 +1,153 @@
-/* The window with all indicators. */
+/* The window with all indicators: the built-in ones, your own, and examples to start from. */
 
+import { VIEWS } from '../options.js';
+import { inputRows } from './inputs.js';
 import { persist } from '../app/saved.js';
-import { syncBar } from '../app/toolbar.js';
-import { VIEWS } from '../app/workspaces.js';
+import { small, switchBox } from '../common/controls.js';
 import { $, button, make } from '../common/dom.js';
 import { icon } from '../common/icons.js';
-import { small } from '../drawings/settings.js';
-import { addIndicator, engine, runIndicator } from './engine.js';
+import { addIndicator, engine, removeIndicator, runIndicator, turnIndicator } from './engine.js';
 import { BLANK, PRESETS } from './presets.js';
 import { isOn, turn } from '../settings/rows.js';
-import { TOPICS } from '../settings/topics.js';
-import { active, chart, options } from '../state.js';
-import { COLOUR, palette } from '../theme/palettes.js';
+import { allTopics } from '../settings/topics.js';
+import { chart, options } from '../state.js';
 
-export const picked = {
-  id: null, // ---- indicators window ----
-  built: 'big', // ---- indicators window ----
-};
+/* What is open on the right: the id of a built-in topic, or one of your own indicators. */
+let picked = 'big';
 
-export function openIndicators(id) {
-  if (!chart.inds.includes(picked.id)) picked.id = null;
-  if (id) {
-    picked.built = id;
-    picked.id = null;
-  }
-  picked.built = picked.id ? null : picked.built || 'big';
-  renderInds();
+const isOwn = () => typeof picked !== 'string';
+
+function choose(x) {
+  picked = x;
+  renderLists();
   renderEditor();
+}
+
+/* id: a built-in one; without it the one from last time. */
+export function openIndicators(id) {
+  if (isOwn() && !chart.inds.includes(picked)) picked = 'big';
+  choose(id || picked);
   $('indicators').showModal();
 }
 
 /* Opens the window at one of your own indicators. */
 export function showIndicator(x) {
-  picked.id = x;
+  picked = x;
   openIndicators();
 }
 
-const addPreset = n => {
-  picked.built = null;
-  picked.id = addIndicator(n, PRESETS[n]);
-  renderInds();
-  renderEditor();
-  syncBar(active);
+/* ---- the lists on the left ---- */
+const nameButton = (name, props, ...inside) => {
+  const b = button(name, () => {}, { className: 'pick', ...props });
+  b.append(...inside);
+  return b;
 };
 
-function renderInds() {
-  const q = $('indFind').value.trim().toLowerCase(),
-    has = n => n.toLowerCase().includes(q),
-    all = TOPICS.filter(t => t.ind);
+function renderLists() {
+  const words = $('indFind').value.trim().toLowerCase(),
+    found = name => name.toLowerCase().includes(words);
   $('builtList').replaceChildren(
-    ...all
-      .filter(t => has(t.name))
-      .map(t => {
-        const here = t.in.includes(options.view),
-          b = button(
-            '',
-            () => {
-              picked.built = t.id;
-              picked.id = null;
-              renderInds();
-              renderEditor();
-            },
-            { className: 'pick', ariaPressed: picked.built === t.id },
-          );
-        b.append(icon(t.icon), make('span', { textContent: t.name }));
-        return make(
-          'li',
-          { className: here ? '' : 'away' },
-          b,
-          make('input', {
-            type: 'checkbox',
-            className: 'switch',
-            checked: here && isOn(t),
-            disabled: !here,
-            ariaLabel: `Show ${t.name}`,
-            title: here ? '' : `Not on the ${VIEWS[options.view]} view`,
-            onchange(e) {
-              turn(t, e.target.checked);
-              picked.built = t.id;
-              picked.id = null;
-              renderInds();
-              renderEditor();
-            },
-          }),
-        );
-      }),
+    ...allTopics()
+      .filter(t => t.ind && found(t.name))
+      .map(builtRow),
   );
-  $('indList').replaceChildren(
-    ...chart.inds
-      .filter(x => has(x.name))
-      .map(x => {
-        const b = button(
-          x.name,
-          () => {
-            picked.id = x;
-            picked.built = null;
-            renderInds();
-            renderEditor();
-          },
-          { className: 'pick' + (x.error ? ' bad' : ''), ariaPressed: x === picked.id },
-        );
-        return make(
-          'li',
-          {},
-          b,
-          small('trash', `Remove ${x.name}`, () => {
-            chart.inds = chart.inds.filter(y => y !== x);
-            if (picked.id === x) {
-              picked.id = chart.inds[0] || null;
-              if (!picked.id) picked.built = 'big';
-            }
-            persist();
-            renderInds();
-            renderEditor();
-            chart.dirty = true;
-          }),
-          make('input', {
-            type: 'checkbox',
-            className: 'switch',
-            checked: x.on,
-            ariaLabel: `Show ${x.name}`,
-            onchange(e) {
-              x.on = e.target.checked;
-              persist();
-              if (x.on) runIndicator(x);
-              chart.dirty = true;
-            },
-          }),
-        );
-      }),
-  );
-  $('presetList').replaceChildren(
-    ...Object.keys(PRESETS)
-      .filter(has)
-      .map(n =>
-        make(
-          'li',
-          {},
-          make('button', {
-            type: 'button',
-            className: 'pick',
-            textContent: n,
-            onclick() {
-              addPreset(n);
-            },
-          }),
-          small('plus', `Add ${n}`, () => addPreset(n)),
-        ),
-      ),
-  );
-  $('indEmpty').hidden = !!chart.inds.length || !!q;
+  $('indList').replaceChildren(...chart.inds.filter(x => found(x.name)).map(ownRow));
+  $('presetList').replaceChildren(...Object.keys(PRESETS).filter(found).map(presetRow));
+  $('indEmpty').hidden = !!chart.inds.length || !!words;
 }
 
-export function inputRows(x) {
-  const inputs = (x?.out?.inputs || []).map(i => {
-    const b = make('input', {
-      type: 'number',
-      step: 'any',
-      value: i.value,
-      onchange() {
-        const v = parseFloat(b.value);
-        if (Number.isFinite(v)) {
-          x.values[i.name] = v;
-          persist();
-          runIndicator(x);
-        }
-      },
-    });
-    return make('label', {}, i.name + ' ', b);
+function builtRow(t) {
+  const here = t.in.includes(options.view),
+    name = nameButton(
+      '',
+      { onclick: () => choose(t.id), ariaPressed: picked === t.id },
+      icon(t.icon),
+      make('span', { textContent: t.name }),
+    );
+  const flip = v => {
+    turn(t, v);
+    choose(t.id);
+  };
+  const on = switchBox(here && isOn(t), flip, {
+    disabled: !here,
+    ariaLabel: `Show ${t.name}`,
+    title: here ? '' : `Not on the ${VIEWS[options.view]} view`,
   });
-  const colors = (x?.out?.series || []).map(s => {
-    const own = x.colors[s.name] || s.color || s.up || palette.accent,
-      b = make('input', {
-        type: 'color',
-        value: COLOUR.test(own) ? own : '#8fb4e0',
-        oninput() {
-          x.colors[s.name] = b.value;
-          persist();
-          chart.dirty = true;
-        },
-      });
-    return make('label', { className: 'swatch' }, b, s.name + ' color');
-  });
-  return [...inputs, ...colors];
+  return make('li', { className: here ? '' : 'away' }, name, on);
 }
 
-const renderInputs = () => $('indInputs').replaceChildren(...(picked.id ? inputRows(picked.id) : []));
+function ownRow(x) {
+  const remove = () => {
+    removeIndicator(x);
+    choose(picked === x ? chart.inds[0] || 'big' : picked);
+  };
+  return make(
+    'li',
+    {},
+    nameButton(x.name, {
+      onclick: () => choose(x),
+      className: 'pick' + (x.error ? ' bad' : ''),
+      ariaPressed: x === picked,
+    }),
+    small('trash', `Remove ${x.name}`, remove),
+    switchBox(x.on, v => turnIndicator(x, v), { ariaLabel: `Show ${x.name}` }),
+  );
+}
+
+function presetRow(name) {
+  const add = () => choose(addIndicator(name, PRESETS[name]));
+  return make('li', {}, nameButton(name, { onclick: add }), small('plus', `Add ${name}`, add));
+}
+
+/* ---- the right side ---- */
+const renderInputs = () => $('indInputs').replaceChildren(...inputRows(picked));
 
 function renderEditor() {
-  $('builtBox').hidden = !picked.built;
-  if (picked.built) {
-    const t = TOPICS.find(q => q.id === picked.built),
-      here = t.in.includes(options.view);
-    $('builtBox').replaceChildren(
-      make('h2', { textContent: t.name }),
-      make('p', {
-        textContent: here ? t.help || '' : `Switch this chart to ${t.in.map(v => VIEWS[v]).join(' or ')} to use it.`,
-      }),
-      ...(here ? t.rows() : []),
-    );
-  }
-  $('editor').hidden = !picked.id;
-  if (!picked.id) return;
-  $('indName').value = picked.id.name;
-  $('code').value = picked.id.code;
-  $('indError').textContent = picked.id.error;
+  $('builtBox').hidden = isOwn();
+  $('editor').hidden = !isOwn();
+  if (!isOwn()) return renderBuilt(allTopics().find(t => t.id === picked));
+  $('indName').value = picked.name;
+  $('code').value = picked.code;
+  $('indError').textContent = picked.error;
   renderInputs();
+}
+
+function renderBuilt(t) {
+  const here = t.in.includes(options.view),
+    views = t.in.map(v => VIEWS[v]).join(' or ');
+  $('builtBox').replaceChildren(
+    make('h2', { textContent: t.name }),
+    make('p', { textContent: here ? t.help || '' : `Switch this chart to ${views} to use it.` }),
+    ...(here ? t.rows() : []),
+  );
+}
+
+function run(e) {
+  e.preventDefault();
+  Object.assign(picked, {
+    name: $('indName').value.trim() || 'My indicator',
+    code: $('code').value,
+    on: true,
+    error: '',
+  });
+  $('indError').textContent = 'Running…';
+  persist();
+  renderLists();
+  runIndicator(picked);
 }
 
 export function setUpIndicatorsWindow() {
   $('blank').onclick = () => {
-    picked.built = null;
-    picked.id = addIndicator('My indicator', BLANK);
-    renderInds();
-    renderEditor();
+    choose(addIndicator('My indicator', BLANK));
     $('indName').select();
   };
-  $('indFind').oninput = () => renderInds();
-  $('editor').onsubmit = e => {
-    e.preventDefault();
-    picked.id.name = $('indName').value.trim() || 'My indicator';
-    picked.id.code = $('code').value;
-    picked.id.on = true;
-    picked.id.error = '';
-    $('indError').textContent = 'Running…';
-    persist();
-    renderInds();
-    runIndicator(picked.id);
-  };
+  $('indFind').oninput = renderLists;
+  $('editor').onsubmit = run;
   engine.done = x => {
-    if (!$('indicators').open || x !== picked.id) return;
+    if (!$('indicators').open || x !== picked) return;
     if ($('indError').textContent !== x.error) {
       $('indError').textContent = x.error;
-      renderInds();
+      renderLists();
     }
     if (!$('indInputs').contains(document.activeElement)) renderInputs();
   };

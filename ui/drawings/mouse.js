@@ -1,6 +1,6 @@
 /* Placing, moving and changing drawings with the mouse. */
 
-import { toast } from '../alerts/toasts.js';
+import { toast } from '../common/toasts.js';
 import { WIDTHS } from '../app/frame.js';
 import { setEnd } from '../app/move-chart.js';
 import { spotAt } from '../common/canvas.js';
@@ -10,7 +10,8 @@ import { cleanStyle } from './fields.js';
 import { mouse, pickDrawing, setTool } from './hand.js';
 import { changed } from './history.js';
 import { drawingList } from './saved.js';
-import { askText, openDrawing } from './settings.js';
+import { openDrawing } from './settings/card.js';
+import { askText } from './settings/mini.js';
 import { TOOL } from './tools.js';
 import { touch } from './touch.js';
 import { barAt, momentAt } from '../market/bars.js';

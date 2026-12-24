@@ -1,18 +1,19 @@
 /* The small card next to what you double-clicked. */
 
 import { persist } from '../app/saved.js';
+import { small, switchBox } from '../common/controls.js';
 import { $, button, make } from '../common/dom.js';
 import { dragBy, keepIn, moveTo } from '../common/floating.js';
 import { icon } from '../common/icons.js';
 import { closePop } from '../common/popup.js';
 import { drawingList } from '../drawings/saved.js';
-import { small } from '../drawings/settings.js';
-import { runIndicator } from '../indicators/engine.js';
-import { inputRows, openIndicators, picked } from '../indicators/window.js';
+import { removeIndicator, turnIndicator } from '../indicators/engine.js';
+import { inputRows } from '../indicators/inputs.js';
+import { showIndicator } from '../indicators/window.js';
 import { isOn, turn } from './rows.js';
 import { topicsHere } from './topics.js';
 import { openSettings } from './window.js';
-import { active, chart, redraw } from '../state.js';
+import { active, chart, settings } from '../state.js';
 
 /* ---- the card: the settings of one tool or drawing, right where you double-clicked it ----
    of     the drawing, the id of a topic, or an indicator you added
@@ -61,19 +62,7 @@ export function fillCard() {
   $('cardHead').replaceChildren(
     pic.cloneNode(true),
     make('span', { textContent: name }),
-    ...(on
-      ? [
-          make('input', {
-            type: 'checkbox',
-            className: 'switch',
-            checked: on(),
-            ariaLabel: name,
-            onchange(e) {
-              flip(e.target.checked);
-            },
-          }),
-        ]
-      : []),
+    ...(on ? [switchBox(on(), flip, { ariaLabel: name })] : []),
     small('close', 'Close', closeCard),
   );
   box.replaceChildren(make('div', { className: 'inside' }, ...rows(), help ? make('p', { textContent: help }) : ''));
@@ -115,24 +104,14 @@ export function openTool(id) {
       icon: icon('indicators'),
       name: id.name,
       on: () => id.on,
-      turn: v => {
-        id.on = v;
-        persist();
-        if (v) runIndicator(id);
-        chart.dirty = true;
-      },
+      turn: v => turnIndicator(id, v),
       rows: () => inputRows(id),
-      drop: () => {
-        chart.inds = chart.inds.filter(x => x !== id);
-        persist();
-        redraw();
-      },
+      drop: () => removeIndicator(id),
       more: [
         'Edit the code…',
         () => {
           closeCard();
-          picked.id = id;
-          openIndicators();
+          showIndicator(id);
         },
       ],
     });
@@ -167,5 +146,8 @@ export function setUpCard() {
   );
   new ResizeObserver(l => l.forEach(e => keepIn(e.target))).observe($('card'));
   dragBy($('cardHead'), $('card'));
-  dragBy($('sets').firstElementChild, $('sets'), 'sets');
+  dragBy($('sets').firstElementChild, $('sets'), at => {
+    settings.places = { ...settings.places, sets: at };
+    persist();
+  });
 }

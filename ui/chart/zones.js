@@ -1,10 +1,9 @@
 /* Price ranges that stay on the chart: single prints, stacked imbalances, unfinished auctions. */
 
 import { boxed, rect, seg, spot } from '../common/canvas.js';
-import { tint } from '../common/colors.js';
 import { openSingles, tpoGroup } from '../market/tpo.js';
 import { chart, options } from '../state.js';
-import { palette } from '../theme/palettes.js';
+import { palette, tint } from '../theme/palettes.js';
 
 export function drawSingles({ g, pw, Y, h, t0, xAt }) {
   for (const s of openSingles(tpoGroup())) {

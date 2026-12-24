@@ -17,7 +17,18 @@ import { palette } from '../theme/palettes.js';
 function pen(g, d, on, near) {
   const v = chart.geo,
     hit = { d, segs: [], solids: [], areas: [], p: [] },
-    k = { g, d, on, over: near, v, W: v.pw, H: v.ph, hit, p: d.pts.map(q => [v.X ? v.X(q.t) : v.pw / 2, v.Y(q.p)]) };
+    k = {
+      g,
+      d,
+      name: TOOL[d.type].name,
+      on,
+      over: near,
+      v,
+      W: v.pw,
+      H: v.ph,
+      hit,
+      p: d.pts.map(q => [v.X ? v.X(q.t) : v.pw / 2, v.Y(q.p)]),
+    };
   hit.p = k.p;
   const real = pts => pts.length && pts.every(q => Number.isFinite(q[0]) && Number.isFinite(q[1])),
     trace = pts => {

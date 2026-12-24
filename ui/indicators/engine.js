@@ -1,6 +1,7 @@
 /* Runs indicators in a worker that has no access to anything else. */
 
 import { persist } from '../app/saved.js';
+import { syncBar } from '../app/toolbar.js';
 import { LIMIT } from './presets.js';
 import { cleanInds } from '../options.js';
 import { active, chart, charts, use } from '../state.js';
@@ -96,9 +97,27 @@ export function runIndicator(x, c = active) {
 export function addIndicator(name, code) {
   const [x] = cleanInds([{ name, code }]);
   chart.inds.push(x);
-  persist();
   runIndicator(x);
+  changed();
   return x;
+}
+
+/* After an indicator was switched, added or removed. */
+function changed() {
+  persist();
+  syncBar(active);
+  chart.dirty = true;
+}
+
+export function turnIndicator(x, on) {
+  x.on = on;
+  if (on) runIndicator(x);
+  changed();
+}
+
+export function removeIndicator(x) {
+  chart.inds = chart.inds.filter(y => y !== x);
+  changed();
 }
 
 export function setUpEngine() {
