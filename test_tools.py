@@ -7,7 +7,8 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from check import explain, market_open, verdict
+from check import explain, market_open, read_config, verdict
+from desktop import Program, save
 from record import HOUR, MINUTE, Journal, load, load_marks, pack
 import gzip
 
@@ -82,6 +83,33 @@ class Files(unittest.TestCase):
         for bad in ({}, {"id": ""}, {"id": 5}, {"id": "a", "note": "x" * 30_000}, [1]):
             with self.assertRaises(ValueError):
                 Journal(self.home).change(put=bad)
+
+
+class Installed(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.home = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_saving_never_overwrites_or_leaves_the_folder(self):
+        self.assertEqual([save(self.home, "a.b.csv", b"1").name, save(self.home, "a.b.csv", b"2").name], ["a.b.csv", "a (1).b.csv"])
+        self.assertEqual((self.home / "a.b.csv").read_bytes(), b"1")
+        self.assertEqual(save(self.home, "..\\..\\/x.png", b"").parent, self.home)
+        for bad in ("x.exe", "x.png.bat", ".csv", "con.png", "x", ""):
+            with self.assertRaises(ValueError):
+                save(self.home, bad, b"")
+
+    def test_the_login_page_never_gets_the_password(self):
+        p = Program(self.home)
+        self.assertFalse(p.state()["filled"])
+        full = {"user": "me", "password": "hun%ter2 ;x", "system_name": "Rithmic Paper Trading", "url": "a.example:443", "app_name": "abcd", "app_version": "1.0"}
+        p.fill_in(full)
+        self.assertTrue(p.state()["filled"])
+        self.assertNotIn("hun%ter2", json.dumps(p.state()))
+        p.fill_in(full | {"user": "you\n[data]", "password": ""})        # an empty field keeps the saved password
+        self.assertTrue(p.state()["filled"])
+        c, cfg = read_config(self.home / "config.ini")
+        self.assertEqual([cfg["password"], cfg["user"], c.get("data", "record")], ["hun%ter2 ;x", "you [data]", "yes"])
 
 
 if __name__ == "__main__":

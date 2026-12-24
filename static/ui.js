@@ -73,7 +73,12 @@ $('file').onchange = async e => {
   try { const m = JSON.parse(await f.text()); if (!m.tidemark || !m.workspace) throw 0; flush(); G.tabs.push(cleanTab(m.workspace)); if (m.theme) { const t = cleanTheme(m.theme), n = `From ${f.name.replace(/\.tidemark\.json$|\.json$/, '')}`.slice(0, 40); G.themes[n] = {...t, name:n}; } openTab(G.tabs.length - 1); }
   catch { setStatus('offline', 'That file is not a Tidemark workspace'); }
 };
-function download(name, blob) { const a = make('a', {href:URL.createObjectURL(blob), download:name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const DESK = 'desktop' in document.documentElement.dataset;        // inside the installed program, not in a browser
+const askDesk = (what, body) => fetch(`/desktop/${what}`, {method:'POST', body}).then(async r => { const a = await r.json(); if (!r.ok) throw Error(a.error); return a; });
+function download(name, blob) {
+  if (DESK) return askDesk(`save?name=${encodeURIComponent(name)}`, blob).then(a => toast(true, 'Saved', `${a.name}, in your Downloads folder`), e => toast(false, 'Not saved', e.message || 'The app is not running.'));
+  const a = make('a', {href:URL.createObjectURL(blob), download:name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
 function openTab(i) {
   if (charts.length) flush(); G.tab = i; const t = tab(); picked = draft = measured = hover = null; tool = null; queue = [];
   charts = LAYOUTS[t.layout].cells.map((_, k) => newChart(t.charts[k].o, t.charts[k].inds)); active = charts[0]; use(active);
@@ -207,6 +212,7 @@ function setTheme(n) {
   const t = G.theme, kept = Object.fromEntries(Object.entries(t.own).filter(([k]) => /^(bk|at|dc)_/.test(k)));
   G.theme = G.themes[n] ? cleanTheme(G.themes[n]) : cleanTheme({name:n, main:THEMES[n], own:kept, scale:t.scale}); applyTheme(); persist(); if (!$('look').hidden) renderLook();
 }
+$('startButton').hidden = !DESK; $('startButton').onclick = () => { flush(); askDesk('start').then(a => { location.href = a.url; }, e => toast(false, 'That did not work', e.message)); };
 function openLook() { $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); arrange(); renderLook(); }
 $('lookButton').onclick = () => { if ($('look').hidden) return openLook(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); arrange(); };
 $('lookClose').onclick = () => $('lookButton').click();

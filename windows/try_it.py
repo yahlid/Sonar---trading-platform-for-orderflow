@@ -1,0 +1,174 @@
+"""Installs Tidemark on this PC like a person would, clicks through it, closes it and uninstalls it.  Run by .github/workflows/windows.yml"""
+import ctypes
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+from PIL import ImageGrab
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).parent.parent
+LOCAL, HOME = Path(os.environ["LOCALAPPDATA"]), Path(os.environ["USERPROFILE"])
+EXE, OWN, SHOTS = LOCAL / "Programs/Tidemark/Tidemark.exe", LOCAL / "Tidemark", ROOT / "dist/pictures"
+START = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Tidemark.lnk"
+u = ctypes.windll.user32
+failed = []
+
+
+def say(ok, what):
+    print(("ok      " if ok else "FAILED  ") + what, flush=True)
+    if not ok:
+        failed.append(what)
+        print(f"::error::{what}", flush=True)
+
+
+def wait(f, seconds=30):
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            r = f()
+            if r:
+                return r
+        except Exception:
+            pass
+        time.sleep(.3)
+    return None
+
+
+def answers(port):
+    return urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2).status == 200
+
+
+def windows():
+    found = []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def each(h, _):
+        title, kind = ctypes.create_unicode_buffer(80), ctypes.create_unicode_buffer(80)
+        u.GetWindowTextW(ctypes.c_void_p(h), title, 80)
+        u.GetClassNameW(ctypes.c_void_p(h), kind, 80)
+        if title.value == "Tidemark" and u.IsWindowVisible(ctypes.c_void_p(h)):
+            found.append((h, kind.value))
+        return True
+    u.EnumWindows(each, None)
+    return found
+
+
+def launch():
+    return subprocess.Popen([str(EXE)], env=os.environ | {"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS": "--remote-debugging-port=9333"})
+
+
+def look(name):
+    try:
+        ImageGrab.grab().save(SHOTS / f"{name}.png")
+    except OSError as e:
+        print("no picture:", e)
+
+
+def inside(p, f):
+    wait(lambda: urllib.request.urlopen("http://127.0.0.1:9333/json/version", timeout=2).status == 200)
+    b = p.chromium.connect_over_cdp("http://127.0.0.1:9333")
+    try:
+        page = wait(lambda: next(q for q in b.contexts[0].pages if "localhost" in q.url))
+        page.set_default_timeout(20000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        f(page)
+        say(not errors, f"no errors in the page {errors[:3]}")
+    finally:
+        b.close()
+
+
+def first(page):
+    page.wait_for_function("typeof S !== 'undefined' && S.last && D.bids.length > 0")
+    say(page.evaluate("D.status") == "demo", "opens the simulated market")
+    say(page.evaluate("D.bids.length") >= 60, "the order book fills")
+    page.evaluate("openTab(1)")
+    page.wait_for_timeout(2500)
+    page.evaluate("activate(charts[1])")
+    look("1 heatmap")
+    n = page.evaluate("D.trades.length")
+    page.wait_for_timeout(1500)
+    say(page.evaluate("D.trades.length") > n, "prices move")
+    box = page.locator(".plot canvas").nth(1).bounding_box()
+    page.mouse.click(box["x"] + 120, box["y"] + 200, button="right")
+    say(page.is_visible("#pop") and "Line at" in page.inner_text("#pop"), "right-click opens the chart menu")
+    page.keyboard.press("Escape")
+    page.click("#journalButton")
+    page.click("text=I bought")
+    page.wait_for_function("trades.length === 1")
+    page.click("text=I closed it")
+    page.wait_for_function("trades[0].t2")
+    say((OWN / "recordings/journal.json").exists(), "the journal is saved in your folder")
+    page.click("#journalSave")
+    page.wait_for_selector(".toast:has-text('Saved')")
+    say(any((HOME / "Downloads").glob("tidemark-journal*.csv")), "the spreadsheet is in Downloads")
+    page.evaluate("G.alerts.desktop = true; G.alerts.price = true; announce('price', 'test', true, 'Test alert', 'This is a notification')")
+    page.wait_for_timeout(2500)
+    look("2 journal and notification")
+    page.evaluate("G.theme.scale = 1.15; persist(); flush()")
+    page.click("#startButton")
+    page.wait_for_selector("#demo.now")
+    page.click("summary")
+    say(page.is_disabled("#live"), "live data needs a login first")
+    look("3 start page")
+    page.click("#demo")
+    page.wait_for_function("typeof S !== 'undefined' && S.last")
+    page.wait_for_timeout(1500)
+
+
+def again(page):
+    page.wait_for_function("typeof S !== 'undefined' && S.last")
+    say(abs(page.evaluate("G.theme.scale") - 1.15) < .001, "settings are still there after closing")
+    say(page.evaluate("trades.length") == 1, "the journal is still there after closing")
+
+
+def close(p):
+    for h, _ in windows():
+        u.PostMessageW(ctypes.c_void_p(h), 0x10, 0, 0)
+    try:
+        code = p.wait(20)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        code = "did not stop"
+    say(code == 0, f"closing the window ends the program ({code})")
+
+
+def main():
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    t = time.time()
+    say(subprocess.run([str(ROOT / "dist/Tidemark Setup.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], timeout=180).returncode == 0, "installs")
+    print(f"        in {time.time() - t:.0f} s")
+    say(EXE.exists() and START.exists(), "is in the Start menu")
+    say(any(d.exists() for d in (HOME / "Desktop/Tidemark.lnk", HOME / "OneDrive/Desktop/Tidemark.lnk")), "has an icon on the desktop")
+    say(subprocess.run([str(EXE), "--parts"], timeout=90).returncode == 0, "everything for Rithmic is packed")
+    with sync_playwright() as p:
+        t, app = time.time(), launch()
+        w = wait(windows, 40)
+        say(bool(w) and w[0][1].startswith("WindowsForms"), f"opens its own window {w}")
+        say(bool(wait(lambda: answers(8431))), "the page is there")
+        print(f"        in {time.time() - t:.0f} s")
+        inside(p, first)
+        n = len(windows())
+        say(subprocess.run([str(EXE)], timeout=30).returncode == 0 and len(windows()) == n and app.poll() is None, "a second double-click only shows the open window")
+        close(app)
+        say(not wait(lambda: answers(8431), 2), "nothing keeps running")
+        app = launch()
+        wait(windows, 40)
+        inside(p, again)
+        look("4 opened again")
+        close(app)
+    un = next(EXE.parent.glob("unins*.exe"))
+    subprocess.run([str(un), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
+    say(bool(wait(lambda: not EXE.exists() and not START.exists(), 30)), "uninstalls")
+    say((OWN / "recordings/journal.json").exists(), "your journal stays after uninstalling")
+    print((OWN / "tidemark.log").read_text(encoding="utf-8")[-3000:])
+    print("\nAll fine" if not failed else f"\n{len(failed)} failed")
+    return len(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

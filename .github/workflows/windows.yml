@@ -1,0 +1,43 @@
+# Makes "Tidemark Setup.exe" on a Windows machine, then installs it there and clicks through it.
+name: Windows program
+on:
+  push:
+    branches: [main]
+    paths: ["**.py", "static/**", "windows/**", "requirements.txt", ".github/workflows/windows.yml", "Start Tidemark (Windows).bat"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --disable-pip-version-check -r requirements.txt -r windows/requirements.txt playwright pillow
+      - name: Unit tests
+        run: python -m unittest
+      - name: Pack the program
+        run: pyinstaller --noconfirm --log-level WARN windows/tidemark.spec
+      - name: Make the setup file
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit 1 } }
+          & $iscc /Q windows\setup.iss
+          Get-Item "dist\Tidemark Setup.exe" | Select-Object Name, Length
+      - name: Install it and try it
+        run: python windows/try_it.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: dist/pictures
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tidemark Setup
+          path: dist/Tidemark Setup.exe

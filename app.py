@@ -180,52 +180,69 @@ async def local_only(req, handler):
     return res
 
 
-def rithmic_from_config():
-    c, cfg = read_config(HERE / "config.ini")
+def rithmic_from_config(data=None):
+    c, cfg = read_config(Path(data or HERE) / "config.ini")
     return RithmicFeed(cfg, c.getfloat("data", "history_hours", fallback=6), c.getfloat("data", "history_days", fallback=10)), \
         c.getboolean("data", "record", fallback=True)
 
 
-def main():
+def options(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--rithmic", action="store_true", help="use your Rithmic login from config.ini")
     ap.add_argument("--symbol", default="NQ", choices=SYMBOLS)
     ap.add_argument("--port", type=int, default=8420)
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--record", action="store_true", help="also save the simulated market, marked as simulated")
-    ap.add_argument("--recordings", default=HERE / "recordings", help="folder for saved sessions")
+    ap.add_argument("--data", type=Path, default=HERE, help="folder with config.ini and the recordings")
+    ap.add_argument("--recordings", help="folder for saved sessions, if it is somewhere else")
     ap.add_argument("--no-news", action="store_true", help="do not download the economic calendar")
-    a = ap.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    feed, record = rithmic_from_config() if a.rithmic else (DemoFeed(), a.record)
+    return ap.parse_args(argv)
+
+
+def build(a, desktop=None):
+    """The whole app as one web server. `desktop` is the installed program around it (desktop.py), or None in a browser."""
+    feed, record = rithmic_from_config(a.data) if a.rithmic else (DemoFeed(), a.record)
 
     async def life(app):
-        hub = app["hub"] = Hub(feed, a.symbol, Calendar(HERE / "calendar-cache.json", not a.no_news),
-                               Recorder(a.recordings, record, not a.rithmic))
+        hub = app["hub"] = Hub(feed, a.symbol, Calendar(a.data / "calendar-cache.json", not a.no_news),
+                               Recorder(a.recordings or a.data / "recordings", record, not a.rithmic))
         tasks = [asyncio.create_task(hub.loop()), asyncio.create_task(hub.calendar.run()),
                  asyncio.create_task(hub.select(a.symbol))]
-        url = f"http://localhost:{a.port}"
-        print(f"\nTidemark is running at {url}  (Ctrl+C to stop)\n")
-        if not a.no_browser:
-            webbrowser.open(url)
+        if not desktop:
+            url = f"http://localhost:{a.port}"
+            print(f"\nTidemark is running at {url}  (Ctrl+C to stop)\n")
+            if not a.no_browser:
+                webbrowser.open(url)
         yield
         for t in tasks:
             t.cancel()
         await hub.finish()
         await feed.stop()
 
-    app = web.Application(middlewares=[local_only])
+    async def page(req):
+        html = (HERE / "static/index.html").read_text(encoding="utf-8")
+        return web.Response(text=html.replace("<html ", "<html data-desktop ", 1) if desktop else html, content_type="text/html")
+
+    app = web.Application(middlewares=[local_only], client_max_size=64 << 20 if desktop else 1 << 20)
     app.cleanup_ctx.append(life)
     app.router.add_get("/ws", socket)
     app.router.add_get("/recordings", recordings)
     app.router.add_get("/recording", recording)
     app.router.add_get("/journal", journal)
     app.router.add_post("/journal", journal)
-    app.router.add_get("/", lambda r: web.FileResponse(HERE / "static/index.html"))
+    if desktop:
+        app.router.add_post("/desktop/{do}", desktop.asked)
+    app.router.add_get("/", page)
     app.router.add_static("/static", HERE / "static")
+    return app
+
+
+def main():
+    a = options()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
     try:
-        web.run_app(app, host="127.0.0.1", port=a.port, print=None)
+        web.run_app(build(a), host="127.0.0.1", port=a.port, print=None)
     except OSError as e:
         if e.errno not in (errno.EADDRINUSE, 10048):
             raise
