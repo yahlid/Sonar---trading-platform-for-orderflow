@@ -133,7 +133,7 @@ function heatBehindBars(g, t0, t1, pw, xAt, Y, lo, hi) {
   if (!D.book.length || t1 <= t0) return;
   const start = Math.max(t0, D.book[0].t), ms = LENGTHS.find(n => n >= (t1 - t0) / pw) || LENGTHS[LENGTHS.length - 1], a = Math.floor(start / ms), b = Math.floor(t1 / ms); if (b < a) return;
   const cache = sliceRange(ms, a, b), cols = []; for (let i = a; i <= b; i++) cols.push(cache.get(i));
-  const h1 = Y(0) - Y(1), m = paintHeat(cols, lo, hi, h1, 'mine'), y = m.y(Y); g.imageSmoothingEnabled = false; g.globalAlpha = .7;
+  const h1 = Y(0) - Y(1), m = paintHeat(cols, lo, hi, h1, 'mine'), y = m.y(Y); g.imageSmoothingEnabled = false; g.globalAlpha = O.heatAlpha;
   for (let i = a; i <= b; i++) { if (!cache.get(i)?.v) continue; const x = xAt(Math.max(t0, i * ms)), e = xAt(Math.min((i + 1) * ms, D.ms)); if (x !== null) g.drawImage(sheet, i - a, 0, 1, m.rows, x, y, Math.max(.8, (e ?? x + 1) - x), m.h * h1); }
   g.globalAlpha = 1;
 }
@@ -161,7 +161,7 @@ function bubbles(t0, t1, pxSec, rowPx) {
   // full size: a big trade, or twice what usually trades in the time one bubble covers here
   const full = O.join === 'volume' ? lot : Math.max(bigSize() * .7, S.pace * (O.join === 'time' ? span * 1.5 : reach) * 2);
   S.dots = {full, auto:O.show === 'large' ? Math.ceil(full * .22) : 1};
-  let shown = out.filter(q => q.n >= (least || S.dots.auto)); if (shown.length > 3000) { const cut = shown.map(q => q.n).sort((x, y) => y - x)[3000]; shown = shown.filter(q => q.n > cut); }
+  let shown = out.filter(q => q.n >= (least || S.dots.auto) && (O.dotSide === 'both' || (O.dotSide === 'buy' ? q.buy > q.sell : q.sell > q.buy))); if (shown.length > 3000) { const cut = shown.map(q => q.n).sort((x, y) => y - x)[3000]; shown = shown.filter(q => q.n > cut); }
   for (const q of shown) { q.t = q.t0 + q.ts / q.n; q.p = q.ps / q.n; q.r = Math.max(1.6, Math.min(30 * Math.max(1, O.dotScale / 1.4), 12 * O.dotScale * Math.sqrt(q.n / full))); }
   return shown;
 }
@@ -173,12 +173,12 @@ function gloss(kind) {                             // light from the top left; t
 }
 function drawBubble(g, b, x, y) {
   const r = b.r, both = b.buy + b.sell, share = both ? b.buy / both : .5, disc = c => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  if (O.dots === 'solid') { g.globalAlpha = r < 4 ? .95 : .74; disc(share >= .5 ? C.dotBuy : C.dotSell); g.globalAlpha = 1; }   // see-through, so the price stays visible
+  if (O.dots === 'solid') { g.globalAlpha = Math.min(1, (r < 4 ? .95 : .74) * O.dotAlpha); disc(share >= .5 ? C.dotBuy : C.dotSell); g.globalAlpha = 1; }   // see-through, so the price stays visible
   else if (r < 3 || O.dots === 'blend' || O.dots === 'glossy') disc(share >= .5 ? mix(C.dotMix, C.dotBuy, share * 2 - 1) : mix(C.dotSell, C.dotMix, share * 2));
   else if (O.dots === 'pie') { disc(C.dotBuy); if (share < 1) { const a = Math.PI * (1 - share); g.fillStyle = C.dotSell; g.beginPath(); if (share > 0) g.moveTo(x, y); g.arc(x, y, r, Math.PI / 2 - a, Math.PI / 2 + a); g.fill(); } }
   else { disc(C.dotBuy); g.save(); g.beginPath(); g.rect(x - r, y + r - 2 * r * (1 - share), 2 * r, 2 * r); g.clip(); disc(C.dotSell); g.restore(); }
   if (r >= 2.5) { g.globalAlpha = O.dots === 'pie' || O.dots === 'split' ? .55 : 1; g.drawImage(gloss(O.dots === 'solid' ? 'solid' : 'glossy'), x - r, y - r, 2 * r, 2 * r); g.globalAlpha = 1; }
-  if (O.dotText && r >= 9) { font(g, 11, 700); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.65)'; g.textAlign = 'center'; g.strokeText(short(b.n), x, y); g.lineWidth = 1; text(g, short(b.n), x, y, '#ffffff', 'center'); }
+  if (O.dotText && r >= 9) { font(g, O.dotNum, 700); g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.65)'; g.textAlign = 'center'; g.strokeText(short(b.n), x, y); g.lineWidth = 1; text(g, short(b.n), x, y, '#ffffff', 'center'); }
 }
 
 /* ---- the view ---- */
@@ -189,9 +189,9 @@ function inLook(look, f) {                         // draw with this style's col
 }
 const drawFlow = () => inLook(O.look, flowView);
 function flowView() {
-  const [g, W, H] = fit(S.cv), z = S.z.flow, live = S.end === null; rect(g, C.bg, 1, 0, 0, W, H);
+  const [g, W, H] = fit(S.cv), z = S.z.flow, live = S.end === null; S.spots = []; rect(g, C.bg, 1, 0, 0, W, H);
   if (!S.last) return note(g, 'Waiting for trades…', W, H);
-  const band = Math.min(110, H * .16), within = O.paneIn && O.pane !== 'none', volH = O.pane === 'none' || within ? 0 : band, cvdH = O.cvd ? band : 0, roomy = W > 560, wideW = O.waiting && roomy ? Math.min(92, W * .1) : 0, wideT = O.traded && roomy ? Math.min(82, W * .09) : 0, pw = W - AXIS - wideW - wideT, ph = H - TIME - volH - cvdH;
+  const band = Math.min(110, H * .16), within = O.paneIn && O.pane !== 'none', volH = O.pane === 'none' || within ? 0 : band, cvdH = O.cvd ? Math.min(H * .4, band * O.cvdSize) : 0, roomy = W > 560, wideW = O.waiting && roomy ? Math.min(92, W * .1) : 0, wideT = O.traded && roomy ? Math.min(82, W * .09) : 0, pw = W - AXIS - wideW - wideT, ph = H - TIME - volH - cvdH;
   const outer = O.look === 'deep', ax = outer ? W - AXIS : pw, side = outer ? pw : pw + AXIS;     // prices beside the heatmap and contracts to their right; DeepCharts has its prices on the outside
   const edge = pw - (O.extend ? Math.min(110, pw * .12) : 14);
   S.pw = pw; S.edge = edge; if (S.refit) { z.w = 1.6; S.ahead = 0; }
@@ -226,15 +226,18 @@ function flowView() {
     let names = null; if (O.flowLevels) { if (O.lvVwap) flowVwap(g, X, Y, t0, Math.min(t1, nowMs()), pw, z.w); names = drawLevels(g, keyLevels(true), Y, pw, ph, false); }
     if (O.best !== 'none') bestLines(g, cols, first, ms, X, Y, now, pw, z.w, fresh);
     for (const b of dots) { b.x = X(b.t); b.y = Y(b.p); if (b.p >= lo - 2 && b.p <= hi + 2 && b.x > -30) drawBubble(g, b, b.x, b.y); }
+    spot('dots', 0, (x, y) => dots.some(b => Math.hypot(b.x - x, b.y - y) <= Math.max(4, b.r))); if (O.best !== 'none') spot('best', 1, (x, y) => { const s = x >= now ? D : cols[Math.floor((end + (x - edge) / z.w * 1000) / ms) - first]; return !!s && [s.bid, s.ask].some(p => p !== null && p !== undefined && Math.abs(Y(p) - y) < 5); });
     if (O.extend && live && now < pw) { g.globalAlpha = .6; seg(g, C.line, [[Math.round(now) + .5, 0], [Math.round(now) + .5, ph]]); g.globalAlpha = 1; }
     const taken = [], marks = O.marks ? placeEvents(g, X, Y, t0, Math.min(t1, nowMs()), pw, ph, taken) : []; drawSplits(g, X, Y, t0, pw, taken);
-    if (O.absorb) held = drawAbsorbed(g, e => [X(e.t), Y(e.p)], Y, t0, Math.min(t1, nowMs()), pw, ph, taken); event = drawEvents(g, marks, X); names?.(taken);
+    if (O.absorb) held = drawAbsorbed(g, e => [X(e.t), Y(e.p)], Y, t0, Math.min(t1, nowMs()), pw, ph, taken, X); event = drawEvents(g, marks, X); spot('marks', 0, (x, y) => marks.some(m => x >= m.l - 1 && x <= m.l + m.w + 1 && Math.abs(y - m.y) <= m.h / 2 + 1)); names?.(taken);
+    { const least = Math.max(leastOf('orders'), strength()[0], 1); spot('orders', 5, (x, y) => { const p = Math.round(S.mid + (ph / 2 - y) / z.h), t = end + (x - edge) / z.w * 1000, s = x > pw || y > ph ? null : t > D.ms ? fresh && bookNow() : cols[Math.floor(t / ms) - first]; return !!s?.v && Math.abs(s.v[p - s.lo] || 0) >= least; }); }
     hit = drawNews(g, X, pw, ph);
     S.geo = {pw, ph, ax, X, T:x => end + (x - edge) / z.w * 1000, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:S.frame.kind === 'time' ? S.frame.n / 1000 * z.w : 0};
     drawDrawings(g); drawShared(g);
   });
   if (wideW) waitingColumn(g, side + wideT, wideW, Y, lo, hi, z.h, ph);     // the two columns face each other
   if (wideT) tradedColumn(g, side, wideT, t0, Math.min(t1, nowMs()), Y, lo, hi, z.h, ph);
+  spot('orders', 6, (x, y) => y < ph && x > pw && (x < ax || x > ax + AXIS)); if (volH) spot('best', 6, (x, y) => y >= ph && y < ph + volH); if (cvdH) spot('cvd', 6, (x, y) => y >= ph + volH && y < ph + volH + cvdH); if (within) spot('best', 5.5, (x, y) => x < pw && y > ph - band * .8 && y < ph);
   if (volH) flowPane(g, ph, volH, pw, ax, W, t0, Math.min(t1, nowMs()), X, z.w);
   if (cvdH) { const pts = [], stop = Math.min(t1, nowMs()), left = Math.max(t0, S.trades[0]?.[0] ?? t0); for (let x = Math.max(0, X(left)); ; x += 2) { const t = Math.min(stop, end + (x - edge) / z.w * 1000), s = countFrom(t, t0); pts.push([Math.min(x, X(stop)), deltaTo(t + 1) - deltaTo(s), s]); if (t >= stop) break; } cvdPane(g, pts, ph + volH, cvdH, pw, ax, W, live && current(), splitLines(X, t0)); }
   seg(g, C.edge, [[0, ph + .5], [W, ph + .5]]); priceAxis(g, Y, lo, hi, z.h, ax, ph, Y(S.last[1]));
@@ -253,7 +256,7 @@ function flowView() {
 function flowVwap(g, X, Y, t0, stop, pw, pxSec) {
   const from = Math.max(t0, D.trades[0]?.[0] ?? stop), step = 3 / pxSec * 1000; if (from >= stop) return; let part = [], day = fullDay(from); const parts = [part];
   for (let t = from; ; t = Math.min(stop, t + step)) { const d = fullDay(t), v = vwapAt(t); if (d !== day) { day = d; parts.push(part = []); } if (v !== null) part.push([X(t), Y(v)]); if (t >= stop) break; }
-  for (const p of parts) if (p.length > 1) seg(g, C.vwap, p, 1.6); const e = part[part.length - 1]; if (e && e[0] < pw) seg(g, C.vwap, [e, [pw, e[1]]], 1.2, [7, 4]);
+  for (const p of parts) if (p.length > 1) { seg(g, C.vwap, p, 1.6); spot('levels', 1, (x, y) => onPath(p, x, y)); } const e = part[part.length - 1]; if (e && e[0] < pw) seg(g, C.vwap, [e, [pw, e[1]]], 1.2, [7, 4]);
 }
 const timeStep = pxSec => ([5, 10, 15, 30, 60, 120, 300, 600, 1800].find(n => n * pxSec >= 90) || 3600) * 1000;
 function bestLines(g, cols, first, ms, X, Y, now, pw, pxSec, fresh) {

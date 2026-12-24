@@ -23,7 +23,7 @@ function marksIn(t, events, ref, root, from) {
   } finally { ranks = keep; }
   const min = Math.max(1, O.cvdMin), sum = new Float64Array(t.length); let total = 0; t.forEach(([, , n, side], i) => { if (n >= min) total += n * side; sum[i] = total; });
   for (const d of splitsOf(t, sum, 0, Infinity)) put('split', d.known, -d.side);
-  const size = G.bigBy[root] || enough && bigOf(ref); if (size) { let run = null; for (const [ms, , n, side] of t) { if (O.combine && side && run && run.side === side && ms - run.end <= 50) { run.n += n; run.end = ms; } else run = {n, side, end:ms, told:false}; if (!run.told && run.n >= size) { run.told = true; if (side) put('big', ms, side); } } }
+  const size = G.bigBy[root] || enough && bigOf(ref); if (size) { let run = null; for (const [ms, , n, side] of t) { if (O.combine && side && run && run.side === side && ms - run.end <= O.joinMs) { run.n += n; run.end = ms; } else run = {n, side, end:ms, told:false}; if (!run.told && run.n >= size) { run.told = true; if (side) put('big', ms, side); } } }
   for (const k in out) out[k].sort((a, b) => a[0] - b[0]);
   return out;
 }

@@ -9,9 +9,12 @@ const drawingList = () => G.drawings[D.root] ||= [];
 const FIELD = {
   color:['Color', 'color'], fill:['Fill color', 'color'], ink:['Text color', 'color'], width:['Thickness', 'range', 1, 24, 1], dash:['Line', 'choice', [[0, 'Solid'], [1, 'Dashed'], [2, 'Dotted']]], alpha:['Fill strength', 'range', 0, .6, .02],
   left:['Extend to the left', 'check'], right:['Extend to the right', 'check'], arrow:['Arrow at the end', 'check'], label:['Show the value', 'check'], prices:['Show prices', 'check'], flip:['Turn around', 'check'], middle:['Middle line', 'check'], grid:['Grid', 'check'], fan:['Fan', 'check'], arcs:['Arcs', 'check'], closed:['Close the shape', 'check'], bold:['Bold', 'check'], back:['Background', 'check'],
-  bands:['Bands at 1 and 2 deviations', 'check'], money:['Show the money', 'check'], profPoc:['POC line', 'check'], profArea:['Value area lines', 'check'], profLine:['Outline', 'check'], text:['Text', 'text'], table:['Rows, with a comma between columns', 'text'],
+  bands:['Bands', 'check'], money:['Show the money', 'check'], profPoc:['POC line', 'check'], profArea:['Value area lines', 'check'], profLine:['Outline', 'check'], text:['Text', 'text'], table:['Rows, with a comma between columns', 'text'],
   size:['Text size', 'number', 8, 60, 1], lots:['Contracts', 'number', 1, 1000, 1], dev:['Deviations', 'number', .1, 10, .1], share:['Width in %', 'range', 5, 100, 1], soft:['Strength', 'range', .1, 1, .05], swing:['Swing in ticks', 'number', 0, 1000, 1], levels:['Levels', 'levels'],
-  profLook:['Show', 'choice', [['both', 'Volume and delta'], ['volume', 'Volume'], ['delta', 'Delta'], ['side', 'Volume by stronger side']]]
+  profLook:['Show', 'choice', [['both', 'Volume and delta'], ['volume', 'Volume'], ['delta', 'Delta'], ['split', 'Bought and sold'], ['side', 'Volume by stronger side']]],
+  profFace:['Starts at', 'choice', [['start', 'The first line'], ['end', 'The second line']]], profSide:['Delta goes', 'choice', [['left', 'Beside the volume'], ['over', 'On top of the volume']]], profDelta:['Delta width in %', 'range', 5, 200, 5], profVa:['Value area in %', 'number', 10, 99, 1], profRow:['Ticks per row (0 = auto)', 'number', 0, 1000, 1], profMin:['Only trades from (contracts)', 'number', 0, 100000, 1], profAlpha:['Strength', 'range', .1, 1, .05],
+  profPocW:['POC thickness', 'range', 1, 8, 1], profDash:['Carried lines', 'choice', [[0, 'Solid'], [1, 'Dashed'], [2, 'Dotted']]], profTouch:['Carry the POC until the price comes back', 'check'], profBox:['Shade the value area', 'check'], profNodes:['Mark busy and thin prices (HVN, LVN)', 'check'], profNums:['Numbers in the rows', 'check'], profTag:['Prices at POC, VAH and VAL', 'check'], profSum:['Total volume and delta', 'check'], profEdge:['Lines at the start and end', 'check'], profLive:['Keep the end at the last bar', 'check'], sideColor:['Color the volume by the stronger side', 'check'],
+  cValue:['Value area', 'color', 'profValue'], cOut:['Outside it', 'color', 'profOut'], cPoc:['POC', 'color', 'profPoc'], cBuy:['Delta, bought', 'color', 'profBuy'], cSell:['Delta, sold', 'color', 'profSell'], bandN:['How many bands', 'number', 1, 3, 1]
 };
 const ZERO = {color:'', range:.14, check:false, choice:0, number:12, text:'', levels:[]};
 const fieldsOf = type => [...(TOOL[type].plain ? [] : ['color']), ...TOOL[type].set];
@@ -20,7 +23,7 @@ function cleanStyle(type, s) {
   const out = plainStyle(type); if (!s || typeof s !== 'object') return out;
   for (const k of [...fieldsOf(type), ...Object.keys(out)]) {
     const v = s[k], f = FIELD[k]; if (v === undefined || !f && k !== 'text') continue; const [, kind, a, b] = f || ['', 'text'];
-    if (kind === 'color') { if (COLOUR.test(v) || k === 'fill' && v === '') out[k] = v; } else if (kind === 'check') out[k] = !!v; else if (kind === 'range' || kind === 'number') { if (Number.isFinite(v)) out[k] = clamp(v, a, b); }
+    if (kind === 'color') { if (COLOUR.test(v) || (k === 'fill' || a) && v === '') out[k] = v; } else if (kind === 'check') out[k] = !!v; else if (kind === 'range' || kind === 'number') { if (Number.isFinite(v)) out[k] = clamp(v, a, b); }
     else if (kind === 'choice') { if (a.some(q => q[0] === v)) out[k] = v; } else if (kind === 'text') out.text = String(v).slice(0, 600);
     else if (kind === 'levels' && Array.isArray(v)) out[k] = v.slice(0, 30).filter(l => Number.isFinite(l?.[0]) && COLOUR.test(l[1])).map(l => [l[0], l[1], !!l[2]]);
   }
@@ -135,7 +138,9 @@ function drawingUp(x, y) {
 function drawingClick(c, x, y) { const h = touch(x, y); if (h) pickDrawing(h.d, c); }
 function drawingTwice(c, x, y) {
   if (draft) { const p = draft.d?.pts; if (p && TOOL[draft.d.type].n === 0) { p.pop(); finishDraft(); } return true; }
-  const h = S.geo && touch(x, y); if (!h) return !!tool; pickDrawing(h.d, c); openDrawing(h.d); return true;
+  if (tool) return true; const h = S.geo && x <= S.geo.pw && y <= S.geo.ph ? touch(x, y) : null, s = spotAt(x, y);        // a drawing first, but a small mark inside a large drawing wins
+  if (h && (h.part !== 'inside' || !s || s.rank > 1)) { pickDrawing(h.d, c); openDrawing(h.d); return true; }
+  if (!s) return false; if (picked) pickDrawing(null); openTool(s.id); return true;
 }
 function finishDraft() {
   const {c, d} = draft, t = TOOL[d.type]; draft = null;
@@ -157,9 +162,9 @@ function zoomTo(a, b) {
 let before = {}, undone = [], doneList = [];
 const keepNow = () => { before[D.root] = JSON.stringify(drawingList()); };
 function changed() { const now = JSON.stringify(drawingList()); if (now !== before[D.root]) { doneList.push([D.root, before[D.root] || '[]']); if (doneList.length > 60) doneList.shift(); undone = []; before[D.root] = now; } persist(); redraw(); syncTools(); }
-function rewind(from, to) { const s = from.pop(); if (!s) return; to.push([s[0], JSON.stringify(G.drawings[s[0]] || [])]); G.drawings[s[0]] = JSON.parse(s[1]); before[s[0]] = s[1]; pickDrawing(null); persist(); redraw(); syncTools(); }
+function rewind(from, to) { const s = from.pop(); if (!s) return; to.push([s[0], JSON.stringify(G.drawings[s[0]] || [])]); G.drawings[s[0]] = JSON.parse(s[1]); before[s[0]] = s[1]; pickDrawing(null); persist(); redraw(); syncTools(); syncCard(); }
 const undo = () => rewind(doneList, undone), redo = () => rewind(undone, doneList);
-function removeDrawing(d) { const l = drawingList(), i = l.indexOf(d); if (i >= 0) l.splice(i, 1); if (picked === d) pickDrawing(null); if (over === d) over = null; changed(); }
+function removeDrawing(d) { if (card?.of === d) closeCard(); const l = drawingList(), i = l.indexOf(d); if (i >= 0) l.splice(i, 1); if (picked === d) pickDrawing(null); if (over === d) over = null; changed(); }
 function addDrawing(type, pts, more) { const d = {type, pts, ...cleanStyle(type, G.tools.look[type]), ...more}; if ('text' in d && !more?.text && type !== 'table') d.text = ''; drawingList().push(d); changed(); return d; }
 function twin(d) { const q = JSON.parse(JSON.stringify(d)), v = S.geo; q.pts = q.pts.map(p => ({t:v?.X ? v.T(v.X(p.t) + Math.max(24, v.w || 0)) : p.t, p:Math.round(p.p - 18 / (v?.h || 1))})); delete q.locked; drawingList().push(q); changed(); pickDrawing(q, active); }
 function setTool(t) { if (draft) draft = null; tool = t; for (const c of charts) c.s.cv.classList.toggle('drawing', !!t && t !== 'eraser'), c.s.cv.classList.toggle('erasing', t === 'eraser'); if (t && picked) pickDrawing(null); syncTools(); redraw(); }
@@ -170,24 +175,27 @@ function setField(d, k, v) { d[k] = v; if (k !== 'text') { const s = G.tools.loo
 function fieldRow(d, key, after = () => {}) {
   const [label, kind, a, b, c] = FIELD[key], k = key === 'table' ? 'text' : key, set = v => { setField(d, k, v); after(); };
   if (kind === 'check') return make('label', {className:'row'}, make('input', {type:'checkbox', checked:!!d[k], onchange(e) { set(e.target.checked); }}), label);
-  if (kind === 'color') return make('label', {className:'row field'}, label, make('input', {type:'color', value:d[k] || d.color, oninput(e) { set(e.target.value); }}));
+  if (kind === 'color') return make('label', {className:'row field'}, label, make('input', {type:'color', value:d[k] || (a ? C[a] : d.color), oninput(e) { set(e.target.value); }}));
   if (kind === 'range') return make('label', {className:'row field'}, label, make('input', {type:'range', min:a, max:b, step:c, value:d[k], oninput(e) { set(+e.target.value); }}));
   if (kind === 'number') return make('label', {className:'row field'}, label, make('input', {type:'number', min:a, max:b, step:c, value:d[k], onchange(e) { const v = +e.target.value; if (v >= a && v <= b) set(v); e.target.value = d[k]; }}));
   if (kind === 'choice') { const s = make('select', {onchange() { set(a.find(o => String(o[0]) === s.value)[0]); }}, ...a.map(([v, t]) => make('option', {value:v, textContent:t}))); s.value = d[k]; return make('label', {className:'row field'}, label, s); }
   if (kind === 'text') return make('label', {className:'words'}, label, make('textarea', {value:d.text || '', rows:key === 'table' ? 5 : 2, maxLength:600, spellcheck:false, oninput(e) { set(e.target.value); }}));
   const list = make('div', {className:'levels'}), fill = () => list.replaceChildren(...d.levels.map((l, i) => make('div', {}, make('input', {type:'checkbox', checked:l[2], ariaLabel:`Show ${l[0]}`, onchange(e) { l[2] = e.target.checked; set(d.levels); }}), make('input', {type:'number', step:'any', value:l[0], ariaLabel:'Level', onchange(e) { const v = parseFloat(e.target.value); if (Number.isFinite(v)) { l[0] = v; l[2] = true; set(d.levels); } fill(); }}), make('input', {type:'color', value:l[1], ariaLabel:`Color of ${l[0]}`, oninput(e) { l[1] = e.target.value; set(d.levels); }}), button('×', () => { d.levels.splice(i, 1); set(d.levels); fill(); }, {ariaLabel:`Remove ${l[0]}`}))), button('Add a level', () => { d.levels.push([1, d.color, true]); set(d.levels); fill(); })); fill(); return list;
 }
-/* One heading you press to open what is under it. */
-const fold = (name, open, ...rows) => make('details', {open:!!open, className:'fold'}, make('summary', {textContent:name}), make('div', {}, ...rows));
-function openDrawing(d) {
-  const t = TOOL[d.type], fields = fieldsOf(d.type), wait = () => openDrawing(d), show = [];
-  show.push(title(t.name), ...fields.filter(k => k !== 'levels').map(k => fieldRow(d, k, () => showMini(active)))); if (d.levels && t.set.includes('levels')) show.push(fold('Levels', false, fieldRow(d, 'levels')));
-  if (d.pts.length < 8 && !d.data) show.push(fold('Points', false, ...d.pts.map((p, i) => { const when = make('input', {type:'datetime-local', step:1, value:inZone(p.t).toISOString().slice(0, 19), ariaLabel:`Time of point ${i + 1}`, onchange() { const at = Date.parse(when.value + 'Z'); if (at) { p.t = at - zoneShift(at); changed(); } }}), price = make('input', {type:'number', step:S.tick, value:fmt(p.p), ariaLabel:`Price of point ${i + 1}`, onchange() { const v = Math.round(parseFloat(price.value) / S.tick); if (Number.isFinite(v)) { p.p = v; changed(); } price.value = fmt(p.p); }}); return make('div', {className:'point'}, price, when); })));
-  show.push(fold('Templates', true, ...templateRows(d, wait))); closePop(); const at = S.cv.getBoundingClientRect(); openPop({x:at.left + at.width / 2 - 150, y:at.top + 66}, show, 'sheet tool');
+/* One heading you press to open what is under it. It stays open the next time. */
+const unfolded = new Set();
+function part(id, name, ...rows) { const key = `${id}/${name}`; return make('details', {open:unfolded.has(key), className:'fold', ontoggle(e) { e.target.open ? unfolded.add(key) : unfolded.delete(key); }}, make('summary', {textContent:name}), make('div', {}, ...rows)); }
+function openDrawing(d) { openCard({of:d, icon:icon('i', {i:TOOL[d.type].ic}), name:TOOL[d.type].name, rows:() => drawingRows(d), drop:() => removeDrawing(d), clear:TOOL[d.type].clear && S.geo?.X && d.pts.map(p => S.geo.X(p.t)).sort((a, b) => a - b)}); }
+function drawingRows(d) {
+  const t = TOOL[d.type], fields = fieldsOf(d.type), show = [], row = k => fieldRow(d, k, () => showMini(active)), colors = l => make('div', {className:'paints'}, ...l.map(k => { const [label, , key] = FIELD[k]; return make('label', {className:'swatch'}, make('input', {type:'color', value:d[k] || C[key], oninput(e) { setField(d, k, e.target.value); }}), label); }));
+  if (t.parts) for (const [name, list] of t.parts) { const rows = list.map(k => FIELD[k][1] === 'color' && FIELD[k][2] ? null : row(k)).filter(Boolean), paints = list.filter(k => FIELD[k][1] === 'color' && FIELD[k][2]); if (paints.length) rows.push(colors(paints)); show.push(...(name ? [part(d.type, name, ...rows)] : rows)); }
+  else show.push(...fields.filter(k => k !== 'levels').map(row)); if (d.levels && t.set.includes('levels')) show.push(part(d.type, 'Levels', fieldRow(d, 'levels')));
+  if (d.pts.length < 8 && !d.data) show.push(part(d.type, 'Points', ...d.pts.map((p, i) => { const when = make('input', {type:'datetime-local', step:1, value:inZone(p.t).toISOString().slice(0, 19), ariaLabel:`Time of point ${i + 1}`, onchange() { const at = Date.parse(when.value + 'Z'); if (at) { p.t = at - zoneShift(at); changed(); } }}), price = make('input', {type:'number', step:S.tick, value:fmt(p.p), ariaLabel:`Price of point ${i + 1}`, onchange() { const v = Math.round(parseFloat(price.value) / S.tick); if (Number.isFinite(v)) { p.p = v; changed(); } price.value = fmt(p.p); }}); return make('div', {className:'point'}, price, when); })));
+  show.push(part(d.type, 'Templates', ...templateRows(d, fillCard))); return show;
 }
 function templateRows(d, again) {
   const sets = G.tools.sets[d.type] ||= {}, wear = s => { const keep = d.text; Object.assign(d, cleanStyle(d.type, s)); d.text = keep; G.tools.look[d.type] = cleanStyle(d.type, s); changed(); showMini(active); };
-  return [...Object.keys(sets).map(n => make('div', {className:'pair'}, button(n, () => { wear(sets[n]); again?.(); }), button('Delete', () => { delete sets[n]; persist(); again?.(); }))), nameForm('Save this look as…', '', v => { sets[v] = {...cleanStyle(d.type, d)}; if (!['table', 'sign'].includes(d.type) && 'text' in sets[v]) sets[v].text = ''; persist(); toast(true, 'Template saved', v); }), button('Back to the standard look', () => { wear(plainStyle(d.type)); delete G.tools.look[d.type]; persist(); again?.(); }, {className:'wide'})];
+  return [...Object.keys(sets).map(n => make('div', {className:'pair'}, button(n, () => { wear(sets[n]); again?.(); }), button('Delete', () => { delete sets[n]; persist(); again?.(); }))), nameForm('Save this look as…', '', v => { sets[v] = {...cleanStyle(d.type, d)}; if (!['table', 'sign'].includes(d.type) && 'text' in sets[v]) sets[v].text = ''; persist(); toast(true, 'Template saved', v); again?.(); }), button('Back to the standard look', () => { wear(plainStyle(d.type)); delete G.tools.look[d.type]; persist(); again?.(); }, {className:'wide'})];
 }
 /* The small bar above the chart for the drawing you chose. */
 const small = (name, label, f, props) => { const b = button('', f, {title:label, ariaLabel:label, ...props}); b.append(icon(name)); return b; };

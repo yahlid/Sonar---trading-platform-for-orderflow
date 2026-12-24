@@ -66,7 +66,7 @@ The same on the chart, the heatmap and the TPO.
 - **Wheel**: zoom in time. With Ctrl: around the pointer. With Shift, or sideways: scroll through time.
 - **Drag the chart**: move it in any direction.
 - **Drag or wheel on the prices**: stretch the price scale. Double-click it, or press **Auto**, to fit it again. The time scale works the same way.
-- **Double-click the chart** or Alt+R: back to the start view.
+- **Double-click an empty place** or Alt+R: back to the start view. On a tool or a drawing, a double-click opens its settings.
 - **Zoom in** until the candles are wide enough, and they turn into a footprint.
 
 ## Drawing
@@ -76,8 +76,16 @@ Press a tool on the left, then click on the chart. The small arrow on a tool sho
 - The magnet snaps to open, high, low and close. The other buttons keep a tool switched on, lock all drawings, hide them, or remove them.
 - Drawings show on every chart of that market. The **Object tree** in the right-click menu lists them.
 
+- **Fixed range volume profile**: click the start and the end. The profile stands on the start line, volume to the right of it and delta to the left.
+  Its settings also have bought and sold side by side, ticks per row, only trades from a size, numbers, busy and thin prices (HVN and LVN), value area in %,
+  the POC carried until the price comes back, an end that follows the last bar, and its own colors.
+
 ## Settings
-Press **Settings**, or right-click the chart. Every topic is one line with a switch. Press its name to open what is under it, colors included.
+**Double-click** a tool on the chart to change it right there: a bubble, a profile, VWAP, a level, a zone, a candle, or one of the charts below. The small window
+floats next to it. Drag it by its top, and close it with Esc. The chart keeps working while it is open.
+
+Press **Settings** for all of them, or right-click the chart. This window floats too and remembers where you put it. Every topic is one line with a switch.
+Press its name to open what is under it, colors included. Less used settings are folded under a heading.
 **Find a setting** searches all of them. **Chart templates** saves everything about a chart, to use on another one.
 
 The right-click menu also copies the price, sets an alert or a line there, shows the bars as a table and removes all indicators at once (with a button to put them back).
@@ -91,9 +99,9 @@ one color on its own. Save the result as your own theme. Indicator line colors a
 - **Chart**: candles, hollow candles, OHLC bars or a line. Zoom in and they open into a footprint.
 - **Heatmap**: heatmap of waiting orders over time, best bid and ask, and trades as bubbles. See below.
 - **TPO**: one letter per 30 minutes. In the standard theme: yellow = single prints, blue = tails, shaded box =
-  value area (70%), yellow row = POC, purple bar = first hour, white arrow = open, other arrow = close.
+  value area (70% unless you change it), yellow row = POC, purple bar = first hour, white arrow = open, other arrow = close.
 
-Scroll zooms, scrolling over the prices zooms price only, dragging moves, double-click returns to live.
+Scroll zooms, scrolling over the prices zooms price only, dragging moves, double-click on an empty place returns to live.
 
 ## The heatmap
 Open **Heatmap** and press the style button (Bookmap, ATAS, DeepCharts or your own theme colors). A style sets the
@@ -259,7 +267,8 @@ You can add your own events. Turn the download off with `python app.py --no-news
 - Past order books are not available from Rithmic. Only the time the app was running is recorded.
 - Footprints, big trades and charts under 1 minute reach back `history_hours`; TPO and longer charts use
   1-minute bars for `history_days`. The profile spreads those older minutes evenly across their range.
-- VWAP restarts at 18:00 New York time, and so does CVD unless you change it.
+- VWAP and CVD restart at 18:00 New York time unless you change it.
+- A profile that counts only trades from a size needs single trades, so it leaves out the older 1-minute bars.
 - CVD before the individual trades start (`history_hours`) comes from 1-minute bars; with a smallest trade size set, it
   starts where the individual trades start.
 - Trades missed during a disconnect are not refilled until you restart.

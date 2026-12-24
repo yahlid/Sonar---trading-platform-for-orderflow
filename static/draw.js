@@ -53,24 +53,40 @@ function priceAxis(g, Y, lo, hi, h, w, H0, last = -99, below = 15) {
   return every;
 }
 
+/* What a double-click can open. Every tool says, while it is drawn, where it is.
+   rank 0: marks, 1: lines, 2: the profile, 3: candles and footprint, 4: zones, 5: the heat, 6: charts below. A small thing always wins from a large one. */
+const spot = (id, rank, hit) => S.spots.push({id, rank, hit});
+const boxed = (b, x, y, m = 0) => x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m, onPath = (pts, x, y, m = 5) => pts.some((q, i) => i && offLine(pts[i - 1], q, x, y) < m);
+const spotAt = (x, y) => S.spots.filter(s => s.hit(x, y)).sort((a, b) => a.rank - b.rank)[0];
+
 /* ---- shared overlays ---- */
-/* Circles first; the numbers are returned as a function, so that they can be written on top of everything else. */
-function drawBigs(g, xAt, Y, from, to, foot, taken) {
-  const hollow = foot || O.bigLook === 'ring'; let list = [], left = Infinity, right = -Infinity; const size = b => Math.min(30, 4 + Math.sqrt(b.size) * .95) * O.bigScale;
-  for (let k = lowerBig(from); k < S.bigs.length && S.bigs[k].t <= to; k++) { const side = S.bigs[k].side; if (O.bigSide === 'buy' && side <= 0 || O.bigSide === 'sell' && side >= 0 || !shown(S.bigs[k].t)) continue; const x = xAt(S.bigs[k].t); if (x !== null) { list.push([S.bigs[k], x]); left = Math.min(left, x); right = Math.max(right, x); } }
-  const room = Math.max(3, Math.round((right - left) / 30));    // when squeezed, keep the largest that fit
+/* Bubbles first; the numbers are returned as a function, so that they can be written on top of everything else. */
+const figure = {circle:(g, x, y, r) => g.arc(x, y, r, 0, 7), square:(g, x, y, r) => g.rect(x - r * .9, y - r * .9, r * 1.8, r * 1.8), diamond:(g, x, y, r) => { g.moveTo(x, y - r * 1.2); g.lineTo(x + r * 1.2, y); g.lineTo(x, y + r * 1.2); g.lineTo(x - r * 1.2, y); g.closePath(); }};
+function drawBigs(g, xAt, Y, from, to, foot, taken, pw) {
+  const hollow = foot || O.bigLook === 'ring'; let list = [], left = Infinity, right = -Infinity; const size = b => Math.min(30, 4 + Math.sqrt(b.size) * .95) * O.bigScale, wanted = b => !(O.bigSide === 'buy' && b.side <= 0 || O.bigSide === 'sell' && b.side >= 0 || O.bigMost && b.size > O.bigMost || !shown(b.t));
+  if (O.bigLine) for (let k = S.bigs.length - 1; k >= 0; k--) {                                           // lines from the largest, until the price has left and comes back
+    const b = S.bigs[k]; if (b.size < O.bigLine || !wanted(b) || b.t > to) continue; const x = b.t < from ? 0 : xAt(b.t), e = backAt(b); if (x === null || e !== null && e < from) continue; const z = e === null ? pw : xAt(e) ?? pw, y = Y(b.p); g.globalAlpha = .8; seg(g, tint(b.side, 'bigBuy', 'bigSell'), [[x, y], [z, y]], 1.3); g.globalAlpha = 1; spot('big', 1, (px, py) => px >= x && px <= z && Math.abs(py - y) < 4);
+  }
+  for (let k = lowerBig(from); k < S.bigs.length && S.bigs[k].t <= to; k++) { if (!wanted(S.bigs[k])) continue; const x = xAt(S.bigs[k].t); if (x !== null) { list.push([S.bigs[k], x]); left = Math.min(left, x); right = Math.max(right, x); } }
+  const room = O.bigAll ? 1500 : Math.max(3, Math.round((right - left) / 30));    // when squeezed, keep the largest that fit
   if (list.length > room) list = list.sort((a, b) => b[0].size - a[0].size).slice(0, room);
-  list.sort((a, b) => a[0].size - b[0].size);
+  list.sort((a, b) => a[0].size - b[0].size); const shape = figure[O.bigShape];
   for (const [b, x] of list) {
     const r = size(b), y = Y(b.p);
-    g.beginPath(); g.arc(x, y, r, 0, 7);
+    g.beginPath(); shape(g, x, y, r);
     if (!hollow) { g.globalAlpha = O.bigLook === 'soft' ? .38 : .8; g.fillStyle = tint(b.side, 'bigBuy', 'bigSell'); g.fill(); g.globalAlpha = 1; }
     g.strokeStyle = hollow || O.bigLook === 'soft' ? tint(b.side, 'bigBuy', 'bigSell') : C.bg; g.lineWidth = hollow ? 2 : 1.5; g.stroke(); g.lineWidth = 1;
   }
-  const numbers = []; if (O.bigText && !(foot && hollow)) for (const [b, x] of list.reverse()) {        // the largest first; a number that would sit on another one is left out
-    const r = size(b), y = Y(b.p), q = {x:x - 10, y:y - 7, w:20, h:14}; if (r < 10 || covers(taken, q)) continue; taken.push(q); numbers.push([b, x, y]);
+  const at = list.map(([b, x]) => [x, Y(b.p), Math.max(6, size(b))]); spot('big', 0, (x, y) => at.some(([a, b, r]) => Math.hypot(x - a, y - b) <= r));
+  const numbers = [], px = O.bigNum; font(g, px, 600); if (O.bigText && !(foot && hollow)) for (const [b, x] of list.reverse()) {        // the largest first; a number that would sit on another one is left out
+    const r = size(b), y = Y(b.p), w = g.measureText(b.size).width, q = {x:x - 1 - w / 2, y:y - px * .64, w:w + 2, h:px * 1.28}; if (r * 2 < w * .9 || r < 7 || covers(taken, q)) continue; taken.push(q); numbers.push([b, x, y]);
   }
-  return () => { font(g, 11, 600); for (const [b, x, y] of numbers) { const col = hollow ? C.bg : mix(C.bg, tint(b.side, 'bigBuy', 'bigSell'), O.bigLook === 'soft' ? .42 : .8), w = g.measureText(b.size).width; rect(g, col, 1, x - w / 2 - 1, y - 5, w + 2, 10); text(g, b.size, x, y + .5, ink(col), 'center'); } };
+  return () => { font(g, px, 600); for (const [b, x, y] of numbers) { const col = hollow ? C.bg : mix(C.bg, tint(b.side, 'bigBuy', 'bigSell'), O.bigLook === 'soft' ? .42 : .8), w = g.measureText(b.size).width; rect(g, col, 1, x - w / 2 - 1, y - px * .45, w + 2, px * .9); text(g, b.size, x, y + .5, ink(col), 'center'); } };
+}
+/* When the price came back to a big trade after a whole bar away from it, or null. What was found stays, it never changes. */
+function backAt(b) {
+  if (b.back && b.back.gen === S.gen) { if (b.back.t !== undefined) return b.back.t; } else b.back = {gen:S.gen, i:Math.floor(barAt(b.end)) + 1, away:false}; const s = b.back;
+  for (; s.i < S.bars.length; s.i++) { const q = S.bars[s.i], on = q.l <= b.p && q.h >= b.p; if (on && s.away) return s.t = q.t; if (!on && s.i < S.bars.length - 1) s.away = true; if (s.i === S.bars.length - 1) break; } return null;
 }
 /* Key levels. The lines are drawn right away; the names are returned as a function, so that they can go on top of everything
    else. Names that would sit on each other share one text, and step aside for marks that are already there.
@@ -78,9 +94,10 @@ function drawBigs(g, xAt, Y, from, to, foot, taken) {
 function drawLevels(g, list, Y, pw, ph, right) {
   list = list.map(([group, name, p]) => ({name, p, y:Y(p), col:group === 'lvVwap' ? C.vwap : C.levels})).sort((a, b) => b.p - a.p); let last = null; const names = [];
   for (const l of list) {
-    if (l.y < 0 || l.y > ph) continue; if (l.name !== 'VWAP') seg(g, l.col, [[0, l.y], [pw, l.y]], 1, [7, 4]);
-    if (last && l.y - last.y < 14 * G.theme.scale) last.name += ', ' + (l.name === 'VWAP' ? l.name : l.name[0].toLowerCase() + l.name.slice(1)); else names.push(last = {...l});
+    if (l.y < 0 || l.y > ph) continue; if (O.lvPrice) l.name += ' ' + fmt(Math.round(l.p)); if (!l.name.startsWith('VWAP')) seg(g, l.col, [[0, l.y], [pw, l.y]], O.lvWidth, O.lvDash === 1 ? [7, 4] : DASH[O.lvDash]);
+    if (last && l.y - last.y < 14 * G.theme.scale) last.name += ', ' + (l.name.startsWith('VWAP') ? l.name : l.name[0].toLowerCase() + l.name.slice(1)); else names.push(last = {...l});
   }
+  spot('levels', 1, (x, y) => x <= pw && list.some(l => Math.abs(l.y - y) < 5));
   return taken => {
     font(g, 11, 600); const up = list.filter(l => l.y < 0).pop(), down = list.find(l => l.y > ph), far = l => `${l.name} ${fmt(Math.round(l.p))}, ${fmt(Math.abs(Math.round(l.p) - S.last[1]))}`;
     const say = (s, ys, col) => {
@@ -89,7 +106,7 @@ function drawLevels(g, list, Y, pw, ph, right) {
       if (!at) return; taken.push(at); rect(g, C.bg, .9, at.x, at.y, w, 14); text(g, s, at.x + 3, at.y + 7.5, col);
     };
     if (O.lvNext && S.last) { if (up) say(far(up) + ' above', [11], up.col); if (down) say(far(down) + ' below', [ph - 11], down.col); }
-    for (const l of names) say(l.name, [l.y - 9, l.y + 10], l.col);
+    if (O.lvNames) for (const l of names) say(l.name, [l.y - 9, l.y + 10], l.col);
   };
 }
 const lowerBig = ms => { let a = 0, b = S.bigs.length; while (a < b) { const m = a + b >> 1; S.bigs[m].t < ms ? a = m + 1 : b = m; } return a; };
@@ -102,7 +119,8 @@ function drawNews(g, xAt, w, h) {
     const x = xAt(e.t); if (x === null || x < 0 || x > w) continue;
     const col = e.impact === 'High' ? C.newsHigh : C.newsOther;
     seg(g, col, [[x, 0], [x, h]], 1, [5, 4]); g.fillStyle = col; g.beginPath(); g.moveTo(x - 6, h); g.lineTo(x + 6, h); g.lineTo(x, h - 9); g.fill();
-    if (S.mouse && Math.abs(S.mouse.x - x) < 6) hit = e;
+    if (O.newsText) { font(g, 11, 600); const s = `${e.country} ${e.title}`.slice(0, 40); g.save(); g.translate(x - 8, h - 14); g.rotate(-Math.PI / 2); rect(g, C.bg, .8, -3, -7, g.measureText(s).width + 6, 14); text(g, s, 0, .5, col); g.restore(); }
+    if (S.mouse && Math.abs(S.mouse.x - x) < 6) hit = e; spot('news', 1, (a, b) => Math.abs(a - x) < 5 && b <= h);
   }
   return hit;
 }
@@ -111,11 +129,12 @@ const newsLine = e => [`${clock(e.t)}  ${e.country} ${e.title}`, e.actual && `Ac
 /* ---- chart: candles that open into a footprint ---- */
 function drawBars() {
   const [g, W, H] = fit(S.cv), z = S.z.bars, bars = S.bars;
-  if (!bars.length) return note(g, 'Waiting for trades…', W, H);
+  S.spots = []; if (!bars.length) return note(g, 'Waiting for trades…', W, H);
   settle();
   const below = S.inds.filter(x => x.on && x.out && x.out.pane === 'below');
   const panes = [O.volume && 'volume', O.delta && 'delta', O.cvd && 'cvd', O.stats && 'stats', ...below].filter(Boolean);
-  const each = panes.length ? Math.min(92, (H - TIME) * .5 / panes.length) : 0, pw = W - AXIS, ph = H - TIME - each * panes.length, lastI = bars.length - 1; S.pw = pw;
+  const sizes = panes.map(p => ({volume:O.volSize, delta:O.deltaSize, cvd:O.cvdSize, stats:O.statSize})[p] || 1), parts = sizes.reduce((a, b) => a + b, 0), unit = parts ? Math.min(92, (H - TIME) * .5 / panes.length, (H - TIME) * .65 / parts) : 0;
+  const pw = W - AXIS, ph = H - TIME - unit * parts, lastI = bars.length - 1; S.pw = pw;
   if (S.refit) {
     S.refit = false; z.w = 11; S.off = 8;
   }
@@ -132,40 +151,42 @@ function drawBars() {
     const len = timed ? S.frame.n : (i < lastI ? bars[i + 1].t : Math.max(nowMs(), bars[i].t + 1)) - bars[i].t, f = (ms - bars[i].t) / (len || 1);
     return X(i) + (i === lastI && timed ? f : Math.min(1, f)) * z.w;
   };
-  const foot0 = O.footprint && z.w >= 58, grp = foot0 && !O.rows ? nice((O.footSize + 3) / z.h) : S.group, rowPx = z.h * grp, foot = foot0 && rowPx >= 11, t0 = bars[from].t, t1 = to === lastI ? Infinity : bars[to].end;
+  const foot0 = O.footprint && z.w >= O.footOpen, grp = foot0 && !O.rows ? nice((O.footSize + 3) / z.h) : S.group, rowPx = z.h * grp, foot = foot0 && rowPx >= 11, t0 = bars[from].t, t1 = to === lastI ? Infinity : bars[to].end;
   let hit = null, held = null;
   clip(g, 0, 0, pw, ph, () => {
     if (O.heat) heatBehindBars(g, t0, Math.min(t1, D.ms), pw, xAt, Y, lo, hi);
     if (O.heat) g.globalAlpha = .4; gridLines(g, Y, lo, hi, z.h, pw); g.globalAlpha = 1;
-    if (O.profile) drawProfile(g, O.profFrom === 'day' ? dayStart(to) : from, to, Y, z.h, pw);
+    if (O.profile) chartProfile(g, from, to, X, Y, z.h, pw);
     if (O.singles) for (const s of openSingles(tpoGroup())) {
-      if (s.end && s.end < t0) continue;
-      const a = xAt(Math.max(s.from, t0)), b = s.end ? xAt(s.end) : pw; if (a !== null) rect(g, C.singles, .16, a, Y(s.hi + .5), Math.max(2, (b ?? pw) - a), (s.hi - s.lo + 1) * z.h);
+      if (s.end && (s.end < t0 || !O.singOld)) continue;
+      const a = xAt(Math.max(s.from, t0)), b = s.end ? xAt(s.end) : pw; if (a !== null) { const q = {x:a, y:Y(s.hi + .5), w:Math.max(2, (b ?? pw) - a), h:(s.hi - s.lo + 1) * z.h}; rect(g, C.singles, O.singAlpha, q.x, q.y, q.w, q.h); spot('singles', 4, (x, y) => boxed(q, x, y, 2)); }
     }
     for (const q of S.zones) {
       if (!(q.kind === 'stack' ? O.stacked : O.unfinished) || q.i > to || q.end !== null && q.end < from) continue;
       const a = X(q.i) + z.w, b = q.end === null ? pw : X(q.end) + z.w / 2;
-      if (q.kind === 'stack') rect(g, tint(q.side, 'stackBuy', 'stackSell'), .17, a, Y(q.hi + .5), Math.max(1, b - a), (q.hi - q.lo + 1) * z.h);
-      else seg(g, C.open, [[a, Y(q.lo)], [b, Y(q.lo)]], 1, [2, 3]);
+      if (q.kind === 'stack') { if (q.end !== null && !O.stackOld || O.stackSide === 'buy' && q.side < 0 || O.stackSide === 'sell' && q.side > 0) continue; const r = {x:a, y:Y(q.hi + .5), w:Math.max(1, b - a), h:(q.hi - q.lo + 1) * z.h}; rect(g, tint(q.side, 'stackBuy', 'stackSell'), O.stackAlpha, r.x, r.y, r.w, r.h); spot('stack', 4, (x, y) => boxed(r, x, y, 1)); }
+      else { const y0 = Y(q.lo); seg(g, C.open, [[a, y0], [b, y0]], 1, [2, 3]); spot('imb', 1, (x, y) => x >= a && x <= b && Math.abs(y - y0) < 4); }
     }
     const levelNames = O.levels && drawLevels(g, keyLevels(false), Y, pw, ph, true);
-    const cw = foot ? 5 : Math.max(1, Math.min(z.w * .66, 26));
+    const cw = foot ? 5 : Math.max(1, Math.min(z.w * O.barWide / 100, 26 * O.barWide / 66));
     for (let i = from; i <= to; i++) {
       const b = bars[i], x = X(i), cx = foot ? x + 6 : x + z.w / 2; drawCandle(g, b, cx, cw, Y);
       if (foot && !b.mins) drawFoot(g, b, flowOf(b, i, grp), x, z.w, Y, rowPx, lo, hi, grp);
     }
+    spot(foot ? 'foot' : 'bars', 3, (x, y) => { const i = Math.floor((x - X(0)) / z.w), b = bars[i]; return x <= pw && !!b && y >= Y(b.h) - 3 && y <= Y(b.l) + 3 && (foot || Math.abs(x - X(i) - z.w / 2) <= Math.max(3, cw / 2 + 1)); });
     if (O.style === 'line') seg(g, C.closeLine, Array.from({length:to - from + 1}, (_, k) => [X(from + k) + (foot ? 6 : z.w / 2), Y(bars[from + k].c)]), 1.7);
     if (O.vwap) drawVwap(g, from, to, i => X(i) + z.w / 2, Y);
-    const taken = [], numbers = O.big && drawBigs(g, xAt, Y, t0, t1, foot, taken); drawSplits(g, ms => { const i = Math.floor(barAt(ms)); return i < from || i > to ? null : X(i) + (foot ? 6 : z.w / 2); }, Y, t0, pw, taken);
-    if (O.absorb) held = drawAbsorbed(g, e => { const i = Math.floor(barAt(e.t)), b = bars[i]; return !b || i < from || i > to || !shown(e.t) ? null : [X(i) + (foot ? 6 : z.w / 2), e.side > 0 ? Math.max(Y(e.p), Y(b.l)) : Math.min(Y(e.p), Y(b.h)), i]; }, Y, t0, t1, pw, ph, taken); if (numbers) numbers();
-    for (const x of S.inds) if (x.on && x.out) { if (x.out.pane === 'chart') plotSeries(g, x, from, to, X, z.w, v => Y(v / S.tick)); drawMarks(g, x.out, from, to, i => X(i) + z.w / 2, Y); }
+    const taken = [], numbers = O.big && drawBigs(g, xAt, Y, t0, t1, foot, taken, pw); drawSplits(g, ms => { const i = Math.floor(barAt(ms)); return i < from || i > to ? null : X(i) + (foot ? 6 : z.w / 2); }, Y, t0, pw, taken);
+    if (O.absorb) held = drawAbsorbed(g, e => { const i = Math.floor(barAt(e.t)), b = bars[i]; return !b || i < from || i > to || !shown(e.t) ? null : [X(i) + (foot ? 6 : z.w / 2), e.side > 0 ? Math.max(Y(e.p), Y(b.l)) : Math.min(Y(e.p), Y(b.h)), i]; }, Y, t0, t1, pw, ph, taken, ms => X(barAt(ms))); if (numbers) numbers();
+    for (const x of S.inds) if (x.on && x.out) { if (x.out.pane === 'chart') { plotSeries(g, x, from, to, X, z.w, v => Y(v / S.tick)); spot(x, 1, (px, py) => { const i = Math.floor((px - X(0)) / z.w); return px <= pw && x.out?.series.some(s => { const a = s.data[i - x.out.from], b = s.data[i + 1 - x.out.from]; return Number.isFinite(a) && py > Math.min(Y(a / S.tick), Y((b ?? a) / S.tick)) - 5 && py < Math.max(Y(a / S.tick), Y((b ?? a) / S.tick)) + 5; }); }); } drawMarks(g, x.out, from, to, i => X(i) + z.w / 2, Y); }
     if (levelNames) levelNames(taken);
     hit = drawNews(g, xAt, pw, ph);
     S.geo = {pw, ph, X:ms => X(barAt(ms)), T:x => momentAt((x - X(0)) / z.w), Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:z.w};
     drawDrawings(g); drawShared(g);
   });
   priceAxis(g, Y, lo, hi, z.h, pw, ph, Y(S.last[1]), O.countdown && timed ? 31 : 15);
-  panes.forEach((p, k) => drawPane(g, p, ph + k * each, each, from, to, X, z.w, pw, W));
+  if (O.vwap && O.vwapTag && S.vwapNow) { const y = Y(S.vwapNow); if (y > 9 && y < ph - 9) tag(g, Math.round(S.vwapNow), pw, y, C.vwap); }
+  { let y = ph; panes.forEach((p, k) => { const y0 = y, h = unit * sizes[k]; y += h; drawPane(g, p, y0, h, from, to, X, z.w, pw, W); spot(p, 6, (px, py) => py >= y0 && py < y0 + h); }); }
   font(g, 11); let lastDay = null, lx = -99;
   for (let i = from; i <= to; i++) {
     const x = X(i) + z.w / 2, d = dayName(bars[i].t), step = Math.max(1, Math.ceil(76 / z.w)); if (i % step || x < 24 || x - lx < 60) continue;
@@ -199,69 +220,120 @@ function drawCandle(g, b, cx, cw, Y) {
   else { g.fillRect(cx - .5, Y(b.h), 1, Math.max(1, Y(b.l) - Y(b.h))); g.fillStyle = C[k + 'Body']; g.fillRect(cx - cw / 2, top, cw, h); }
   if (cw >= 3 && (hollow || C[k + 'Edge'] !== C[k + 'Body'])) { g.strokeStyle = C[k + 'Edge']; g.strokeRect(cx - cw / 2 + .5, top + .5, Math.max(1, cw - 1), Math.max(1, h - 1)); }
 }
+/* The heatmap colors from least to most, for a share between 0 and 1. */
+const warm = k => { const at = clamp(k, 0, 1) * 2.999, i = at | 0; return mix(C['heat' + i], C['heat' + (i + 1)], at - i); };
 function drawFoot(g, b, f, x, w, Y, rowPx, lo, hi, grp) {
   const mx = x + w / 2 + 4, hw = w / 2 - 9, px = Math.min(O.footSize, rowPx - 2), split = O.footStyle === 'split', shade = O.footColor; let most = 1;
   for (const r of f.rows.values()) most = Math.max(most, Math.abs(r[1] - r[0]));
   for (const [q, r] of f.rows) {
     const y0 = Y((q + 1) * grp - .5), y = y0 + rowPx / 2; if ((q + 1) * grp < lo || q * grp > hi) continue;
-    const d = r[1] - r[0], total = r[0] + r[1] + r[2], bi = O.imbalance && f.buys.has(q), si = O.imbalance && f.sells.has(q), v = O.footStyle === 'delta' ? d : total;
+    const d = r[1] - r[0], total = r[0] + r[1] + r[2], fill = O.imbLook === 'fill', dim = Math.min(1, O.footAlpha), bi = O.imbalance && f.buys.has(q), si = O.imbalance && f.sells.has(q), v = O.footStyle === 'delta' ? d : total;
     rect(g, C.footRow, .74, mx - hw, y0, hw * 2, rowPx - 1);
-    if (shade === 'volume') rect(g, HEAT[Math.min(11, total / f.max * 11 | 0)], .75, mx - hw, y0, hw * 2, rowPx - 1);
-    else if (shade === 'delta') rect(g, tint(d, 'footBuy', 'footSell'), .08 + .55 * Math.abs(d) / most, mx - hw, y0, hw * 2, rowPx - 1);
-    else if (shade === 'bars' && split) { rect(g, C.footSell, .28, mx - hw * r[0] / f.max, y0, hw * r[0] / f.max, rowPx - 1); rect(g, C.footBuy, .28, mx, y0, hw * r[1] / f.max, rowPx - 1); }
-    else if (shade === 'bars') rect(g, tint(d, 'footBuy', 'footSell'), .34, mx - hw, y0, hw * 2 * Math.abs(v) / (O.footStyle === 'delta' ? most : f.max), rowPx - 1);
+    if (shade === 'volume') rect(g, warm(total / f.max), .75 * dim, mx - hw, y0, hw * 2, rowPx - 1);
+    else if (shade === 'delta') rect(g, tint(d, 'footBuy', 'footSell'), Math.min(1, (.08 + .55 * Math.abs(d) / most) * O.footAlpha), mx - hw, y0, hw * 2, rowPx - 1);
+    else if (shade === 'bars' && split) { rect(g, C.footSell, Math.min(1, .28 * O.footAlpha), mx - hw * r[0] / f.max, y0, hw * r[0] / f.max, rowPx - 1); rect(g, C.footBuy, Math.min(1, .28 * O.footAlpha), mx, y0, hw * r[1] / f.max, rowPx - 1); }
+    else if (shade === 'bars') rect(g, tint(d, 'footBuy', 'footSell'), Math.min(1, .34 * O.footAlpha), mx - hw, y0, hw * 2 * Math.abs(v) / (O.footStyle === 'delta' ? most : f.max), rowPx - 1);
     if (split) {
-      if (si) rect(g, C.footSellImb, .5, mx - hw, y0, hw, rowPx - 1); if (bi) rect(g, C.footBuyImb, .5, mx, y0, hw, rowPx - 1);
-      font(g, px, si ? 700 : 400); text(g, r[0], mx - 4, y, C.footText, 'right'); font(g, px, bi ? 700 : 400); text(g, r[1], mx + 4, y, C.footText);
+      if (si && fill) rect(g, C.footSellImb, .5, mx - hw, y0, hw, rowPx - 1); if (bi && fill) rect(g, C.footBuyImb, .5, mx, y0, hw, rowPx - 1);
+      font(g, px, si ? 700 : 400); if (r[0] || O.footZero) text(g, r[0], mx - 4, y, si && !fill ? C.footSellImb : C.footText, 'right'); font(g, px, bi ? 700 : 400); if (r[1] || O.footZero) text(g, r[1], mx + 4, y, bi && !fill ? C.footBuyImb : C.footText);
     } else {
       font(g, px, bi || si ? 700 : 400); text(g, O.footStyle === 'delta' ? signed(v) : short(v), mx, y, C.footText, 'center');
       if (bi) rect(g, C.footBuyImb, 1, mx + hw - 3, y0, 3, rowPx - 1); if (si) rect(g, C.footSellImb, 1, mx - hw, y0, 3, rowPx - 1);
     }
-    if (q === f.poc) { g.strokeStyle = C.footPoc; g.strokeRect(mx - hw + .5, y0 + .5, hw * 2 - 1, rowPx - 2); }
+    if (q === f.poc && O.footBox) { g.strokeStyle = C.footPoc; g.strokeRect(mx - hw + .5, y0 + .5, hw * 2 - 1, rowPx - 2); }
   }
+  if (O.footValue && f.rows.size) { const keys = [...f.rows.keys()], va = valueArea(new Map([...f.rows].map(([q, r]) => [q, r[0] + r[1] + r[2]])), Math.min(...keys), Math.max(...keys)); rect(g, C.footPoc, .9, mx + hw + 2, Y((va.vah + 1) * grp - .5), 2, (va.vah - va.val + 1) * rowPx); }
+  if (O.footSum !== 'none') { let y = Y((Math.floor(b.l / grp)) * grp - .5) + 10; font(g, Math.min(12, px + 1), 600); if (O.footSum !== 'volume') { text(g, signed(b.d), mx, y, tint(b.d, 'deltaUp', 'deltaDown'), 'center'); y += 14; } if (O.footSum !== 'delta') text(g, short(b.v), mx, y, C.text, 'center'); }
 }
 const dayStart = to => { let i = to; while (i > 0 && S.bars[i - 1].day === S.bars[to].day) i--; return i; };
+/* For every price row: contracts, bought minus sold, and how many of the contracts have a known side. */
 function profileRows(from, to, grp) {
-  const prof = new Map(), put = (q, v, d) => { const r = prof.get(q); r ? (r[0] += v, r[1] += d) : prof.set(q, [v, d]); };
+  const prof = new Map(), put = (q, v, d, k) => { const r = prof.get(q); r ? (r[0] += v, r[1] += d, r[2] += k) : prof.set(q, [v, d, k]); };
   for (let i = from; i <= to; i++) {
     const b = S.bars[i];
-    if (b.mins) for (const r of b.mins) { const a = Math.floor(r[3] / grp), z = Math.floor(r[2] / grp), n = z - a + 1; for (let q = a; q <= z; q++) put(q, r[5] / n, (r[6] - r[7]) / n); }
-    for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0]);
+    if (b.mins) for (const r of b.mins) { const a = Math.floor(r[3] / grp), z = Math.floor(r[2] / grp), n = z - a + 1; for (let q = a; q <= z; q++) put(q, r[5] / n, (r[6] - r[7]) / n, (r[6] + r[7]) / n); }
+    for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1]);
   }
   return prof;
 }
-/* Volume at each price, and how much more was bought or sold there.
-   both: volume to the right of the line, delta to the left. volume, delta: one of them. side: volume colored by the stronger side. */
-function drawProfile(g, from, to, Y, h, pw, x0 = 0, wide = pw * O.profWidth / 100, o = O, x1 = pw) {
-  const grp = o.profRow || Math.max(1, nice(3 / h)), prof = profileRows(from, to, grp); if (!prof.size) return;
-  let lo = Infinity, hi = -Infinity, max = 1, most = 1; for (const [q, r] of prof) { lo = Math.min(lo, q); hi = Math.max(hi, q); max = Math.max(max, r[0]); most = Math.max(most, Math.abs(r[1])); }
-  const va = valueArea(new Map([...prof].map(([q, r]) => [q, r[0]])), lo, hi), rh = h * grp, bh = Math.max(1, rh - (rh > 4 ? 1 : 0)), y = q => Y((q + 1) * grp - .5), look = o.profLook, left = look === 'both' ? wide * .3 : 0, right = wide - left, ax = x0 + left, y0 = y(hi), y1 = y(lo) + rh;
-  const list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]);
-  if (look === 'side') for (const [q, r] of list) rect(g, q === va.poc ? C.profPoc : tint(r[1] || 1, 'profBuy', 'profSell'), q === va.poc ? .6 : q >= va.val && q <= va.vah ? .34 : .15, x0, y(q), r[0] / max * wide, bh);
-  if (look === 'both' || look === 'volume') {
-    for (const [q, r] of list) { const part = r[0] / max, inside = q >= va.val && q <= va.vah; if (o.sideColor) rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), inside ? .55 : .24, ax, y(q), part * right, rh + .3); else rect(g, inside ? mix(mix(C.profValue, C.text, .35), C.profValue, clamp((part - .35) * 2.4, 0, 1)) : C.profOut, inside ? .5 + .32 * clamp((part - .35) * 2.4, 0, 1) : .42, ax, y(q), part * right, rh + .3); }
-    if (o.profLine) { g.strokeStyle = mix(C.bg, C.text, .75); g.globalAlpha = .7; g.beginPath(); g.moveTo(ax, y0); let was = null; for (const [q, r] of list) { const x = ax + r[0] / max * right; if (was !== null && was - q > 1) { g.lineTo(ax, y(was) + rh); g.lineTo(ax, y(q)); } g.lineTo(x, y(q)); g.lineTo(x, y(q) + rh); was = q; } g.lineTo(ax, y1); g.stroke(); g.globalAlpha = 1; }
+/* The same, counting only trades of at least this size. Fills of one order count together. It goes through every single trade,
+   so the result is kept and only what is new is added. Minute history has no single trades and is left out. */
+const largeRows = new Map();
+function largeOnly(from, to, grp, least) {
+  const t = D.trades, live = to === S.bars.length - 1, a = seek(t, S.bars[from].t), b = live ? t.length : seek(t, S.bars[to + 1].t), key = [a, live ? '' : b, grp, least, O.hours, O.combine && O.joinMs].join();
+  let r = largeRows.get(key); if (!r || r.first !== t[0] || r.at > b) { if (largeRows.size > 11) largeRows.clear(); largeRows.set(key, r = {first:t[0], at:a, i0:a, sum:0, rows:new Map()}); }
+  const close = z => { if (r.sum >= least) for (let k = r.i0; k < z; k++) { const [ms, p, n, side] = t[k]; if (!shown(ms)) continue; const q = Math.floor(p / grp), o = r.rows.get(q), d = n * side, kn = side ? n : 0; o ? (o[0] += n, o[1] += d, o[2] += kn) : r.rows.set(q, [n, d, kn]); } r.i0 = z; r.sum = 0; };
+  for (; r.at < b; r.at++) { const [ms, , n, side] = t[r.at], w = t[r.at - 1]; if (r.at > r.i0 && !(O.combine && side && w[3] === side && ms - w[0] <= O.joinMs)) close(r.at); r.sum += n; }
+  if (!live && r.i0 < b) close(b); return r.rows;
+}
+/* Busy prices (hills) and thin prices (valleys between two hills), from the bars smoothed a little. */
+function profileNodes(prof, lo, hi) {
+  const n = hi - lo + 1; if (n < 12 || n > 4000) return [[], []]; const raw = Array.from({length:n}, (_, i) => prof.get(lo + i)?.[0] || 0), soft = Math.max(1, Math.round(n / 60)), near = Math.max(3, Math.round(n / 16));
+  const v = raw.map((_, i) => { let a = 0, k = 0; for (let j = Math.max(0, i - soft); j <= Math.min(n - 1, i + soft); j++) { a += raw[j]; k++; } return a / k; }), top = Math.max(...v), high = [], low = [];
+  for (let i = 1; i < n - 1; i++) {
+    let max = true, min = true; for (let j = Math.max(0, i - near); j <= Math.min(n - 1, i + near); j++) { if (v[j] > v[i] || v[j] === v[i] && j < i) max = false; if (v[j] < v[i] || v[j] === v[i] && j < i) min = false; }
+    if (max && v[i] > top * .25) high.push(lo + i); if (min && i >= near && i < n - near) low.push(lo + i);
   }
-  if (look === 'both') { for (const [q, r] of list) { const w = Math.abs(r[1]) / most * left; rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), .85, ax - w, y(q), w, bh); } seg(g, C.dim, [[ax + .5, y0], [ax + .5, y1]]); }
-  if (look === 'delta') { const mid = x0 + wide / 2; for (const [q, r] of list) { const w = Math.abs(r[1]) / most * wide / 2; rect(g, tint(r[1] || 1, 'profBuy', 'profSell'), .7, r[1] < 0 ? mid - w : mid, y(q), w, bh); } seg(g, C.dim, [[mid + .5, y0], [mid + .5, y1]]); }
-  const mid = q => y(q) + rh / 2, end = o.profExtend ? x1 : x0 + wide;
-  if (o.profPoc && look !== 'delta') { if (look !== 'side') seg(g, C.profPoc, [[ax, mid(va.poc)], [ax + right, mid(va.poc)]], 2); if (end > x0 + wide) seg(g, C.profPoc, [[x0 + wide, mid(va.poc)], [end, mid(va.poc)]], 1.2, [4, 3]); }
-  if (o.profArea && look !== 'delta') for (const yy of [y(va.vah), y(va.val) + rh]) { g.globalAlpha = .8; seg(g, C.profValue, [[ax, yy], [end, yy]], 1, [5, 4]); g.globalAlpha = 1; }
+  return [high, low.filter(q => { const at = q - lo, a = Math.max(...v.slice(0, at)), b = Math.max(...v.slice(at + 1)); return v[at] < Math.min(a, b) * .5; })];
+}
+/* Volume at each price, and how much more was bought or sold there. Everything starts at one upright line at ax:
+   the volume on one side of it, the delta on the other side, or on top of the volume.
+   way     1 when the volume grows to the right, -1 to the left
+   vol del the longest bar of each, in pixels
+   x0 x1   how far the lines at the busiest price and the value area are carried; pocEnd(price) can stop the first one sooner
+   Returns the outline of what was drawn, so that it can be clicked. */
+function drawProfile(g, from, to, Y, h, o, {ax, way = 1, vol, del, x0 = ax, x1, pocEnd, col = k => C[k]}) {
+  const grp = o.profRow || Math.max(1, nice(3 / h)), prof = o.profMin > 1 ? largeOnly(from, to, grp, o.profMin) : profileRows(from, to, grp); if (!prof.size) return null;
+  let lo = Infinity, hi = -Infinity, max = 1, most = 1, total = 0, net = 0; for (const [q, r] of prof) { lo = Math.min(lo, q); hi = Math.max(hi, q); max = Math.max(max, r[0]); most = Math.max(most, Math.abs(r[1])); total += r[0]; net += r[1]; }
+  const va = valueArea(new Map([...prof].map(([q, r]) => [q, r[0]])), lo, hi, o.profVa / 100), rh = h * grp, bh = Math.max(1, rh - (rh > 4 ? 1 : 0)), y = q => Y((q + 1) * grp - .5), mid = q => y(q) + rh / 2, y0 = y(hi), y1 = y(lo) + rh, soft = o.profAlpha;
+  const look = o.profLook, bars = look !== 'delta', over = look === 'delta' || o.profSide === 'over', back = look === 'both' && !over ? del : 0, side = d => col(d >= 0 ? 'profBuy' : 'profSell'), list = [...prof].filter(([q]) => y(q) < 1e4 && y(q) > -200).sort((a, b) => b[0] - a[0]);
+  const bar = (c, a, from, w, y, h) => rect(g, c, a * soft, way > 0 ? ax + from : ax - from - w, y, w, h), edge = r => bars ? r[0] / max * vol : Math.abs(r[1]) / most * vol;
+  if (o.profBox) rect(g, col('profValue'), .08, x0, y(va.vah), x1 - x0, (va.vah - va.val + 1) * rh);
+  if (bars) for (const [q, r] of list) {
+    const part = r[0] / max, inside = q >= va.val && q <= va.vah, w = part * vol;
+    if (look === 'split') { const s = (r[2] - r[1]) / 2 / max * vol, b = (r[2] + r[1]) / 2 / max * vol, a = inside ? .75 : .36; bar(col('profSell'), a, 0, s, y(q), rh + .3); bar(col('profBuy'), a, s, b, y(q), rh + .3); if (w - s - b > .5) bar(C.dim, .4, s + b, w - s - b, y(q), rh + .3); }
+    else if (look === 'side' || o.sideColor) bar(side(r[1]), inside ? .55 : .24, 0, w, y(q), rh + .3);
+    else { const k = clamp((part - .35) * 2.4, 0, 1), c = col('profValue'); bar(inside ? mix(mix(c, C.text, .35), c, k) : col('profOut'), inside ? .5 + .32 * k : .42, 0, w, y(q), rh + .3); }
+  }
+  if (bars && o.profLine) { const at = w => ax + way * w; g.strokeStyle = mix(C.bg, C.text, .75); g.globalAlpha = .7 * soft; g.beginPath(); g.moveTo(ax, y0); let was = null; for (const [q, r] of list) { const x = at(r[0] / max * vol); if (was !== null && was - q > 1) { g.lineTo(ax, y(was) + rh); g.lineTo(ax, y(q)); } g.lineTo(x, y(q)); g.lineTo(x, y(q) + rh); was = q; } g.lineTo(ax, y1); g.stroke(); g.globalAlpha = 1; }
+  if (look === 'delta') for (const [q, r] of list) bar(side(r[1]), .75, 0, Math.abs(r[1]) / most * vol, y(q), bh);
+  if (look === 'both') for (const [q, r] of list) { const w = Math.abs(r[1]) / most * del; if (over) bar(side(r[1]), .9, 0, w, y(q), bh); else bar(side(r[1]), .85, -w, w, y(q), bh); }
+  if (list.length) seg(g, C.dim, [[Math.round(ax) + .5, y0], [Math.round(ax) + .5, y1]]);
+  const [high, low] = o.profNodes && bars ? profileNodes(prof, lo, hi) : [[], []], tip = ax + way * vol, a = way > 0 ? ax : Math.min(x0, tip), z = way > 0 ? Math.max(x1, tip) : Math.max(x1, ax), dash = DASH[o.profDash], name = (s, x, y, c, right) => { font(g, 11, 600); const w = g.measureText(s).width + 6; rect(g, C.bg, .8, right ? x - w : x, y - 7, w, 14); text(g, s, (right ? x - w : x) + 3, y + .5, c); };
+  for (const [nodes, s, c] of [[high, 'HVN', col('profValue')], [low, 'LVN', C.dim]]) for (const q of nodes) { if (Math.abs(q - va.poc) < 2 && s === 'HVN') continue; seg(g, c, [[ax, mid(q)], [tip, mid(q)]], 1.2, s === 'LVN' ? [2, 3] : []); name(s, tip, mid(q), c, way > 0); }
+  const poc = (va.poc + .5) * grp - .5, stop = pocEnd ? pocEnd(poc) : z;
+  if (o.profPoc && bars) { const c = col('profPoc'); seg(g, c, [[ax, mid(va.poc)], [tip, mid(va.poc)]], o.profPocW); if (way > 0 && stop > tip) seg(g, c, [[tip, mid(va.poc)], [stop, mid(va.poc)]], Math.max(1, o.profPocW * .6), dash); if (way < 0) { if (a < tip) seg(g, c, [[a, mid(va.poc)], [tip, mid(va.poc)]], Math.max(1, o.profPocW * .6), dash); if (stop > ax) seg(g, c, [[ax, mid(va.poc)], [stop, mid(va.poc)]], Math.max(1, o.profPocW * .6), dash); } }
+  if (o.profArea && bars) for (const yy of [y(va.vah), y(va.val) + rh]) { g.globalAlpha = .8; seg(g, col('profValue'), [[a, yy], [z, yy]], 1, dash); g.globalAlpha = 1; }
+  if (o.profNums && rh >= 11) { font(g, Math.min(12, rh - 2)); for (const [q, r] of list) { const at = mid(q) + .5; if (bars) text(g, short(Math.round(r[0])), ax + way * 4, at, C.text, way > 0 ? 'left' : 'right'); if (back) text(g, signed(Math.round(r[1])), ax - way * 4, at, C.text, way > 0 ? 'right' : 'left'); else if (!bars) text(g, signed(Math.round(r[1])), ax + way * 4, at, C.text, way > 0 ? 'left' : 'right'); } }
+  if (o.profTag && bars) for (const [s, yy, c, p] of [['POC', mid(va.poc), col('profPoc'), poc], ['VAH', y(va.vah), col('profValue'), (va.vah + 1) * grp - 1], ['VAL', y(va.val) + rh, col('profValue'), va.val * grp]]) name(`${s} ${fmt(Math.round(p))}`, s === 'POC' ? Math.max(stop, tip) : z, yy, c, true);
+  if (o.profSum) { font(g, 11.5, 600); const s = `Volume ${short(Math.round(total))}`, d = `Delta ${signed(Math.round(net))}`, w = g.measureText(s).width, wd = g.measureText(d).width, x = way > 0 ? ax : ax - w - wd - 18; rect(g, C.bg, .8, x, y1 + 5, w + wd + 18, 17); text(g, s, x + 4, y1 + 14, C.text); text(g, d, x + w + 14, y1 + 14, side(net)); }
+  const shape = [[ax, y0]]; let was = null; for (const [q, r] of list) { const x = ax + way * Math.max(4, edge(r)); if (was !== null && was - q > 1) shape.push([ax, y(was) + rh], [ax, y(q)]); shape.push([x, y(q)], [x, y(q) + rh]); was = q; }
+  for (const [q, r] of list.reverse()) { const x = ax - way * (back ? Math.max(4, Math.abs(r[1]) / most * del) : 0); shape.push([x, y(q) + rh], [x, y(q)]); } return shape;
+}
+/* The profile that belongs to the chart itself. */
+function chartProfile(g, from, to, X, Y, h, pw) {
+  let a = from, b = to; if (O.profFrom !== 'screen') { a = dayStart(to); if (O.profFrom === 'prior') { if (!a) return; b = a - 1; a = dayStart(b); } }
+  const wide = pw * O.profWidth / 100, share = O.profLook === 'both' && O.profSide === 'left' ? O.profDelta / (100 + O.profDelta) : 0, del = O.profLook === 'both' ? share ? wide * share : wide * O.profDelta / 100 : 0, vol = share ? wide - del : wide, room = share ? del : 0, way = O.profPlace === 'right' ? -1 : 1;
+  const ax = way < 0 ? pw - room - 1 : O.profPlace === 'start' && O.profFrom !== 'screen' ? Math.max(X(a), room) : room, shape = drawProfile(g, a, b, Y, h, O, {ax, way, vol, del, x0:way < 0 ? O.profExtend ? 0 : ax - vol : ax, x1:way < 0 ? pw : O.profExtend ? pw : ax + vol}); if (shape) spot('profile', 2, (x, y) => inside(shape, x, y));
 }
 function drawVwap(g, from, to, X, Y) {
-  let day = null, pv = 0, v = 0, pvv = 0, parts = [];
+  let day = null, pv = 0, v = 0, pvv = 0, parts = []; const lines = []; S.vwapNow = null;
   const flush = () => {
-    if (parts.length > 1) for (const [k, a] of O.bands ? [[0, 1], [1, .55], [-1, .55], [2, .35], [-2, .35]] : [[0, 1]]) { g.globalAlpha = a; seg(g, C.vwap, parts.map(([x, m, s]) => [x, Y(m + k * s)]), k ? 1 : 1.7); }
+    if (parts.length > 1) {
+      const at = k => parts.map(([x, m, s]) => [x, Y(m + k * O.bandDev * s)]);
+      if (O.bands) { if (O.bandFill) for (let k = O.bandN; k > 0; k--) { g.globalAlpha = .06; g.fillStyle = C.vwap; g.beginPath(); [...at(k), ...at(-k).reverse()].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); } for (let k = 1; k <= O.bandN; k++) for (const q of [k, -k]) { g.globalAlpha = [0, .55, .35, .25][k]; const l = at(q); seg(g, C.vwap, l, 1); lines.push(l); } }
+      g.globalAlpha = 1; const l = at(0); seg(g, C.vwap, l, O.vwapWidth, DASH[O.vwapDash]); lines.push(l);
+    }
     g.globalAlpha = 1; parts = [];
   };
-  let i = from; while (i > 0 && S.bars[i - 1].day === S.bars[from].day) i--;
+  let i = from; const first = vwapDay(S.bars[from].t); while (i > 0 && vwapDay(S.bars[i - 1].t) === first) i--;
   for (; i <= to; i++) {
-    const b = S.bars[i];
-    if (b.day !== day) { flush(); day = b.day; [pv, v, pvv] = S.seed.get(day) || [0, 0, 0]; }
+    const b = S.bars[i], d = vwapDay(b.t);
+    if (d !== day) { flush(); day = d; [pv, v, pvv] = S.seed.get(day) || [0, 0, 0]; }
     pv += b.pv; v += b.v; pvv += b.pvv;
-    if (i >= from && v) { const m = pv / v; parts.push([X(i), m, Math.sqrt(Math.max(0, pvv / v - m * m))]); }
+    if (i >= from && v) { const m = pv / v; parts.push([X(i), m, Math.sqrt(Math.max(0, pvv / v - m * m))]); if (i === S.bars.length - 1) S.vwapNow = m; }
   }
-  flush();
+  flush(); spot('vwap', 1, (x, y) => lines.some(l => onPath(l, x, y)));
 }
 function plotSeries(g, ind, from, to, X, w, Y, zero = 0) {
   const out = ind.out;
@@ -281,6 +353,12 @@ function drawMarks(g, out, from, to, X, Y) {
   font(g, 11, 600);
   for (const m of out.markers) { const i = m.i + out.from; if (i < from || i > to || !S.bars[i]) continue; const y = m.below ? Y(S.bars[i].l) + 16 : Y(S.bars[i].h) - 16; m.text ? text(g, m.text, X(i), y, m.color || C.accent, 'center') : rect(g, m.color || C.accent, 1, X(i) - 3, y - 3, 6, 6); }
 }
+/* The rows of the table under the bars: name, value, and whether it takes the color of the delta. */
+const statRows = () => {
+  const on = b => b.known, one = b => b.known && !b.mins;
+  return [['stVol', 'Volume', b => short(b.v)], ['stBuy', 'Bought', b => on(b) ? short(b.buy) : '–'], ['stSell', 'Sold', b => on(b) ? short(b.sell) : '–'], ['stDelta', 'Delta', b => on(b) ? signed(b.d) : '–', true], ['stPct', 'Delta %', b => on(b) && b.v ? Math.round(b.d / b.v * 100) + '%' : '–', true], ['stMax', 'Max delta', b => one(b) ? signed(b.dMax) : '–'], ['stMin', 'Min delta', b => one(b) ? signed(b.dMin) : '–'],
+    ['stCvd', 'CVD', (b, i) => { const e = (i < S.bars.length - 1 ? S.bars[i + 1].t : nowMs() + 1); return signed(deltaTo(e) - deltaTo(countFrom(e - 1, S.bars[0].t))); }], ['stTrades', 'Trades', b => b.mins ? '–' : short(b.n)]].filter(r => O[r[0]]).map(r => r.slice(1));
+};
 function drawPane(g, p, y0, h, from, to, X, w, pw, W) {
   const bars = S.bars;
   if (p === 'cvd') {
@@ -293,18 +371,22 @@ function drawPane(g, p, y0, h, from, to, X, w, pw, W) {
   clip(g, 0, y0, pw, h, () => {
     if (p === 'volume') {
       title = 'Volume'; let max = 1; for (let i = from; i <= to; i++) max = Math.max(max, bars[i].v); scale = short(max);
-      for (let i = from; i <= to; i++) { const k = bars[i].v / max * (h - 8); rect(g, bars[i].c >= bars[i].o ? C.volUp : C.volDown, .6, X(i) + w * .17, y0 + h - k, Math.max(1, w * .66), k); }
-    } else if (p === 'delta') {
-      title = 'Delta'; let max = 1; for (let i = from; i <= to; i++) if (bars[i].known) max = Math.max(max, Math.abs(bars[i].d)); scale = '±' + short(max);
-      const mid = y0 + h / 2, label = w >= 40; seg(g, C.line, [[0, mid], [pw, mid]]); font(g, 11);
-      for (let i = from; i <= to; i++) { const b = bars[i]; if (!b.known) continue; const k = Math.abs(b.d) / max * (h / 2 - (label ? 15 : 4)); rect(g, tint(b.d || 1, 'deltaUp', 'deltaDown'), .75, X(i) + w * .17, b.d >= 0 ? mid - k : mid, Math.max(1, w * .66), k); if (label) text(g, signed(b.d), X(i) + w / 2, b.d >= 0 ? mid - k - 7 : mid + k + 8, C.text, 'center'); }
-    } else if (p === 'stats') {
-      title = w < 46 ? 'Zoom in' : ''; const row = h / 5; if (w < 46) return;
+      const wide = Math.max(1, w * O.barWide / 100), pad = (w - wide) / 2, k = (h - (O.volNums && w >= 34 ? 18 : 8)) / max;
       for (let i = from; i <= to; i++) {
-        const b = bars[i], vals = b.known ? [b.v, b.d, b.v ? Math.round(b.d / b.v * 100) + '%' : '–', b.mins ? '–' : b.dMax, b.mins ? '–' : b.dMin] : [b.v, '–', '–', '–', '–'];
-        font(g, Math.min(11, row - 3)); if (b.known) rect(g, tint(b.d, 'deltaUp', 'deltaDown'), .22, X(i) + 1, y0 + row, w - 2, row * 2);
-        vals.forEach((v, k) => text(g, typeof v === 'number' ? (k ? signed(v) : short(v)) : v, X(i) + w / 2, y0 + row * (k + .5) + 1, C.text, 'center'));
+        const b = bars[i], n = b.v * k, x = X(i) + pad; if (O.volBy === 'split' && b.known) { const s = b.sell * k, u = b.buy * k; rect(g, C.volDown, .75, x, y0 + h - s, wide, s); rect(g, C.volUp, .75, x, y0 + h - s - u, wide, u); if (n - s - u > .5) rect(g, C.dim, .5, x, y0 + h - n, wide, n - s - u); }
+        else rect(g, (O.volBy === 'delta' && b.known ? b.d >= 0 : b.c >= b.o) ? C.volUp : C.volDown, .6, x, y0 + h - n, wide, n); if (O.volNums && w >= 34) { font(g, 11); text(g, short(b.v), X(i) + w / 2, y0 + h - n - 7, C.text, 'center'); }
       }
+      if (O.volAvg > 1) { const n = Math.round(O.volAvg), first = Math.max(0, from - n + 1), pts = []; let sum = 0; for (let i = first; i <= to; i++) { sum += bars[i].v; if (i - n >= first) sum -= bars[i - n].v; if (i >= from) pts.push([X(i) + w / 2, y0 + h - sum / Math.min(n, i + 1) * k]); } seg(g, C.vwap, pts, 1.5); }
+    } else if (p === 'delta') {
+      const part = O.deltaOf === 'share', of = (b, v) => part ? b.v ? v / b.v * 100 : 0 : v, range = O.deltaLook === 'range'; title = part ? 'Delta %' : 'Delta'; let max = 1; for (let i = from; i <= to; i++) if (bars[i].known) max = Math.max(max, Math.abs(of(bars[i], bars[i].d)), range ? Math.max(of(bars[i], bars[i].dMax), -of(bars[i], bars[i].dMin)) : 0); scale = '±' + (part ? Math.round(max) + '%' : short(max));
+      const mid = y0 + h / 2, label = w >= 40 && O.deltaNums, wide = Math.max(1, w * O.barWide / 100), pad = (w - wide) / 2, k = (h / 2 - (label ? 15 : 4)) / max; seg(g, C.line, [[0, mid], [pw, mid]]); font(g, 11);
+      for (let i = from; i <= to; i++) {
+        const b = bars[i]; if (!b.known) continue; const v = of(b, b.d), n = Math.abs(v) * k, col = tint(b.d || 1, 'deltaUp', 'deltaDown'); if (range) rect(g, col, .75, X(i) + w / 2 - .5, mid - of(b, b.dMax) * k, 1, of(b, b.dMax - b.dMin) * k);
+        rect(g, col, .75, X(i) + pad, b.d >= 0 ? mid - n : mid, wide, n); if (label) { const far = range ? b.d >= 0 ? of(b, b.dMax) * k : -of(b, b.dMin) * k : n; text(g, part ? Math.round(v) + '%' : signed(b.d), X(i) + w / 2, b.d >= 0 ? mid - far - 7 : mid + far + 8, C.text, 'center'); }
+      }
+    } else if (p === 'stats') {
+      const rows = statRows(), row = h / Math.max(1, rows.length); title = w < 46 ? 'Zoom in' : ''; if (w < 46 || !rows.length) return;
+      for (let i = from; i <= to; i++) { const b = bars[i]; font(g, Math.min(O.statNum, row - 3)); rows.forEach(([, f, color], k) => { const v = f(b, i); if (O.stColor && color && b.known) rect(g, tint(b.d, 'deltaUp', 'deltaDown'), .22, X(i) + 1, y0 + row * k, w - 2, row); text(g, v, X(i) + w / 2, y0 + row * (k + .5) + 1, C.text, 'center'); }); }
     } else {
       title = p.name; let a = Infinity, b = -Infinity; const o = p.out;
       for (const s of o.series) for (let i = Math.max(from, o.from); i <= to; i++) { const v = s.data[i - o.from]; if (Number.isFinite(v)) { a = Math.min(a, v); b = Math.max(b, v); } }
@@ -316,20 +398,20 @@ function drawPane(g, p, y0, h, from, to, X, w, pw, W) {
       const s = o.series[0], v = s && s.data[s.data.length - 1]; if (Number.isFinite(v)) scale = Math.abs(v) >= 1000 ? short(v) : v.toFixed(2);
     }
   });
-  if (p === 'stats' && w >= 46) { font(g, Math.min(11, h / 5 - 3)); ['Volume', 'Delta', 'Delta %', 'Max delta', 'Min delta'].forEach((s, k) => text(g, s, pw + 8, y0 + h / 5 * (k + .5) + 1, C.dim)); return; }
+  if (p === 'stats' && w >= 46) { const rows = statRows(), row = h / Math.max(1, rows.length); font(g, Math.min(O.statNum, 12, row - 3)); rows.forEach(([s], k) => text(g, s, pw + 8, y0 + row * (k + .5) + 1, C.dim)); return; }
   clip(g, pw, y0, AXIS, h, () => { font(g, 11); text(g, title, pw + 8, y0 + 13, C.dim); text(g, scale, pw + 8, y0 + 28, C.text); });
 }
 
 /* ---- TPO ---- */
 function drawTpo() {
   const [g, W, H] = fit(S.cv), z = S.z.tpo, list = S.tpo[O.tpoDay], pw = W - AXIS, ph = H - TIME - 20;
-  if (!list.length) return note(g, 'No session data yet. TPO needs past 1-minute bars or trades from the day session.', W, H);
+  S.spots = []; if (!list.length) return note(g, 'No session data yet. TPO needs past 1-minute bars or trades from the day session.', W, H);
   const grp = tpoGroup(), profs = list.map(s => tpoProfile(s, grp));
   const wide = profs.map((p, i) => O.tpoSplit ? list[i].periods.length : Math.max(...[...p.rows.values()].map(r => r.length)));
   S.pw = pw; if (S.refit) { S.refit = false; const s = list.slice(-3), n = Math.max(...wide.slice(-3)); z.w = clamp((pw - 120) / s.length / (n + 3), 3, 13); S.tx = 0; }
   const place = () => { const xs = []; let x = pw - 34 + S.tx; for (let i = list.length - 1; i >= 0; i--) { x -= Math.max(56, wide[i] * z.w); xs[i] = x; x -= 26; } return xs; }; let xs = place(); if (xs[0] > pw - 120) { S.tx -= xs[0] - pw + 120; xs = place(); }
   if (S.auto || S.mid === null) { const s = list.filter((_, i) => xs[i] < pw && xs[i] + Math.max(56, wide[i] * z.w) > 0), t = s.length ? s : list.slice(-1), a = Math.min(...t.map(x => x.lo)), b = Math.max(...t.map(x => x.hi)); z.h = clamp(ph * .9 / (b - a + 1), .002, 40); S.mid = (a + b) / 2; }
-  S.plotMid = ph / 2; const Y = p => ph / 2 - (p - S.mid) * z.h, half = ph / 2 / z.h, lo = Math.floor(S.mid - half) - 1, hi = Math.ceil(S.mid + half) + 1, rowPx = z.h * grp, letters = rowPx >= 8 && z.w >= 7, px = Math.min(13, rowPx, z.w * 1.35);
+  S.plotMid = ph / 2; const Y = p => ph / 2 - (p - S.mid) * z.h, half = ph / 2 / z.h, lo = Math.floor(S.mid - half) - 1, hi = Math.ceil(S.mid + half) + 1, rowPx = z.h * grp, letters = O.tpoLook === 'letters' ? rowPx >= 5 && z.w >= 4 : O.tpoLook === 'auto' && rowPx >= 8 && z.w >= 7, px = Math.min(13, rowPx, z.w * 1.35);
   const yOf = q => Y((q + 1) * grp - .5);
   clip(g, 0, 0, pw, ph, () => {
     gridLines(g, Y, lo, hi, z.h, pw);
@@ -340,7 +422,8 @@ function drawTpo() {
     list.forEach((s, i) => {
       const p = profs[i], x0 = xs[i]; if (x0 > pw || x0 + Math.max(56, wide[i] * z.w) < 0) return;
       const single = new Set(p.singles.flatMap(([a, b]) => Array.from({length:b - a + 1}, (_, k) => a + k))), tail = new Set(p.tails.flatMap(([a, b]) => Array.from({length:b - a + 1}, (_, k) => a + k)));
-      rect(g, C.tpoValue, .07, x0 - 4, yOf(p.vah), wide[i] * z.w + 8, (p.vah - p.val + 1) * rowPx);
+      const full = {x:x0 - 12, y:yOf(p.hi), w:wide[i] * z.w + 16, h:(p.hi - p.lo + 1) * rowPx}; spot('tpo', 4, (x, y) => boxed(full, x, y)); if (O.tpoLine) { const y = yOf(p.poc) + rowPx / 2, at = p.poc * grp + (grp - 1) / 2, n = list.findIndex((q, k) => k > i && q.lo <= at && q.hi >= at); seg(g, C.tpoPoc, [[x0 + wide[i] * z.w + 4, y], [n < 0 ? pw : xs[n], y]], 1.2, [5, 4]); }
+      if (O.tpoBox) rect(g, C.tpoValue, .07, x0 - 4, yOf(p.vah), wide[i] * z.w + 8, (p.vah - p.val + 1) * rowPx);
       rect(g, C.tpoPoc, .3, x0 - 4, yOf(p.poc), wide[i] * z.w + 8, Math.max(1, rowPx - 1));
       font(g, px);
       for (const [q, r] of p.rows) {
@@ -353,8 +436,8 @@ function drawTpo() {
           else if (!isS) rect(g, tail.has(q) ? C.tpoTail : inside ? C.tpoIn : C.tpoOut, .75, cx, y, Math.max(1, z.w - 1), Math.max(1, rowPx - 1));
         });
       }
-      const ib = s.periods.slice(0, 2).filter(Boolean); if (ib.length && s.periods[0]) { const a = Math.max(...ib.map(v => v.hi)), b = Math.min(...ib.map(v => v.lo)); rect(g, C.tpoHour, .9, x0 - 9, Y(a + .5), 3, (a - b + 1) * z.h); }
-      for (const [v, col] of [[s.open, C.text], [s.close, i === list.length - 1 ? tint(S.last[3] || 1, 'tagUp', 'tagDown') : C.tagDown]]) { g.fillStyle = col; const y = Y(v); g.beginPath(); g.moveTo(x0 - 12, y - 4); g.lineTo(x0 - 5, y); g.lineTo(x0 - 12, y + 4); g.fill(); }
+      const ib = s.periods.slice(0, 2).filter(Boolean); if (O.tpoHour && ib.length && s.periods[0]) { const a = Math.max(...ib.map(v => v.hi)), b = Math.min(...ib.map(v => v.lo)); rect(g, C.tpoHour, .9, x0 - 9, Y(a + .5), 3, (a - b + 1) * z.h); }
+      if (O.tpoEnds) for (const [v, col] of [[s.open, C.text], [s.close, i === list.length - 1 ? tint(S.last[3] || 1, 'tagUp', 'tagDown') : C.tagDown]]) { g.fillStyle = col; const y = Y(v); g.beginPath(); g.moveTo(x0 - 12, y - 4); g.lineTo(x0 - 5, y); g.lineTo(x0 - 12, y + 4); g.fill(); }
     });
     S.geo = {pw, ph, X:null, T:null, Y, P:y => S.mid + (ph / 2 - y) / z.h, h:z.h, w:0};
     drawDrawings(g); drawShared(g);

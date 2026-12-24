@@ -33,12 +33,12 @@ function tell(e) {
 const MARK = {add:['markAdd', 'evAdd'], pull:['markPull', 'evPull'], fill:['markFill', 'evFill'], ice:['markIce', 'evIce']};
 /* First the places are chosen, then other labels find room around them, then the marks are drawn on top. */
 function placeEvents(g, X, Y, t0, t1, pw, ph, taken) {
-  const list = [], out = [], s = G.theme.scale, least = leastOf('orders');       // no mark for an order the filter hides
+  const list = [], out = [], s = G.theme.scale * O.markNum / 11, least = leastOf('orders');       // no mark for an order the filter hides
   for (let k = D.events.length - 1; k >= 0 && D.events[k].s > t0 - 36e5; k--) {
     const e = D.events[k], [on, col] = MARK[e.k] || []; if (!on || !O[on] || (O.markSize ? sizeOf(e) < O.markSize : !e.loud) || Math.max(e.n, sizeOf(e)) < least || e.k === 'pull' && O.markNear && e.b > O.markNear) continue;
     const t = e.k === 'add' ? e.t : e.k === 'ice' ? e.s : e.e, x = X(t), y = Y(e.p); if (t < t0 || t > t1 || x < 6 || x > pw || y < 8 || y > ph - 8) continue; list.push({e, x, y, col:C[col]});
   }
-  list.sort((a, b) => (b.e.k === 'ice') - (a.e.k === 'ice') || sizeOf(b.e) - sizeOf(a.e) || a.e.i - b.e.i); font(g, 11, 700);
+  list.sort((a, b) => (b.e.k === 'ice') - (a.e.k === 'ice') || sizeOf(b.e) - sizeOf(a.e) || a.e.i - b.e.i); font(g, O.markNum, 700);
   for (const m of list) {
     m.w = m.e.k === 'ice' ? 22 * s + g.measureText(short(m.e.f)).width : 16 * s; m.h = 16 * s; m.l = Math.min(m.x - 8 * s, pw - m.w - 2); const b = {x:m.l, y:m.y - m.h / 2, w:m.w, h:m.h};
     if (out.length > pw / 24 || covers(taken, b)) continue; taken.push(b); out.push(m);
@@ -46,7 +46,7 @@ function placeEvents(g, X, Y, t0, t1, pw, ph, taken) {
   return out;
 }
 function drawEvents(g, out, X) {
-  const s = G.theme.scale; font(g, 11, 700);
+  const s = G.theme.scale * O.markNum / 11; font(g, O.markNum, 700);
   for (const {e, x, y, l, w, h, col} of out.reverse()) {
     if (e.k === 'ice') seg(g, col, [[Math.max(0, X(e.t)), y], [x, y]], 2);
     g.fillStyle = C.bg; g.globalAlpha = .88; g.beginPath(); g.roundRect(l, y - h / 2, w, h, 3 * s); g.fill(); g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();

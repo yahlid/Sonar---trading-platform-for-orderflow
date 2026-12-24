@@ -9,18 +9,26 @@ const DAY = 864e5;
 /* Settings that belong to one chart. */
 const DEFAULTS = {
   view:'bars', frame:'1m', style:'candles', colorBy:'direction', grid:true, countdown:true,
-  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profWidth:22, profRow:0, profLine:true, profPoc:true, profArea:true, profExtend:true, nameTag:true, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
+  footprint:true, footStyle:'split', footColor:'bars', footSize:12, heat:false, profile:true, profLook:'both', profFrom:'screen', profPlace:'left', profWidth:22, profRow:0, profLine:true, profPoc:true, profArea:true, profExtend:true, profSide:'left', profDelta:40, profVa:70, profMin:0, profAlpha:1, profPocW:2, profDash:1, profBox:false, profNodes:false, profNums:false, profTag:false, profSum:false, nameTag:true, hours:'eth', vwap:true, bands:false, levels:false, singles:false, news:true,
   big:true, bigSide:'both', bigLook:'solid', bigScale:1, bigText:true, combine:true, sideColor:false, imbalance:true, stacked:true, unfinished:false,
   absorb:true, absSize:0, absTime:10, absPast:1, absHold:true,
   volume:true, delta:true, cvd:true, cvdFrom:'full', cvdLook:'line', cvdMin:0, cvdSplit:true, splitMin:3, stats:false,
+  footAlpha:1, footOpen:58, footBox:true, footZero:true, footSum:'none', footValue:false, imbWay:'diagonal', imbZero:true, imbLook:'fill', stackSide:'both', stackEnd:'through', stackOld:true, stackAlpha:.17,
+  bigShape:'circle', bigMost:0, bigNum:11, bigAll:false, bigLine:0, joinMs:50, absSide:'both', absNum:13, absLine:false,
+  vwapFrom:'full', vwapWidth:1.7, vwapDash:0, vwapTag:false, bandN:2, bandDev:1, bandFill:false, lvWidth:1, lvDash:1, lvNames:true, lvPrice:false, singAlpha:.16, singOld:true, heatAlpha:.7,
+  barWide:66, volBy:'direction', volAvg:0, volNums:false, volSize:1, deltaLook:'bars', deltaOf:'contracts', deltaNums:true, deltaSize:1, cvdWidth:1.8, cvdPrice:true, cvdWords:true, cvdSize:1,
+  stVol:true, stDelta:true, stPct:true, stMax:true, stMin:true, stBuy:false, stSell:false, stTrades:false, stCvd:false, stColor:true, statSize:1, statNum:11,
+  tpoVa:70, tpoBox:true, tpoHour:true, tpoEnds:true, tpoLook:'auto', tpoLine:false, dotSide:'both', dotAlpha:1, dotNum:11, markNum:11, newsText:false,
   marks:true, markIce:true, markFill:true, markPull:true, markAdd:false, markSize:0, markNear:20,
   ratio:3, minLots:10, stack:3, rows:0, gain:0,
   tpoDay:'rth', tpoRow:0, tpoSplit:false, tpoExtend:true,
   look:'bookmap', dots:'solid', join:'smart', joinSize:0, show:'all', dotMin:0, dotScale:2, dotText:false, best:'filled', waiting:true, traded:true, pane:'solid', paneIn:true, extend:true, cut:.86, thick:true, heatMin:0, flowGrid:true, flowLevels:true, lvPrior:true, lvValue:true, lvNight:true, lvOpen:true, lvVwap:true, lvNext:true, least:{}
 };
-const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side'], profFrom:['screen', 'day'], bigSide:['both', 'buy', 'sell'], bigLook:['solid', 'soft', 'ring'], hours:['eth', 'rth'],
+const ALLOWED = {view:['bars', 'flow', 'tpo'], style:['candles', 'hollow', 'bars', 'line'], colorBy:['direction', 'delta'], footStyle:['split', 'delta', 'total'], footColor:['bars', 'volume', 'delta', 'none'], tpoDay:['rth', 'full'], profLook:['both', 'volume', 'delta', 'side', 'split'], profFrom:['screen', 'day', 'prior'], profPlace:['left', 'right', 'start'], profSide:['left', 'over'], footSum:['none', 'delta', 'volume', 'both'], imbWay:['diagonal', 'row'], imbLook:['fill', 'text'], stackSide:['both', 'buy', 'sell'], stackEnd:['through', 'touch'],
+  bigShape:['circle', 'square', 'diamond'], absSide:['both', 'buy', 'sell'], vwapFrom:['full', 'day', 'week'], volBy:['direction', 'delta', 'split'], deltaLook:['bars', 'range'], deltaOf:['contracts', 'share'], tpoLook:['auto', 'letters', 'blocks'], dotSide:['both', 'buy', 'sell'], bigSide:['both', 'buy', 'sell'], bigLook:['solid', 'soft', 'ring'], hours:['eth', 'rth'],
   look:['bookmap', 'atas', 'deep', 'mine'], dots:['solid', 'blend', 'split', 'pie', 'glossy'], join:['smart', 'price', 'time', 'volume'], show:['all', 'large', 'none'], best:['filled', 'steps', 'smooth', 'none'], pane:['solid', 'stack', 'net', 'split', 'none'], cvdFrom:['full', 'day', 'screen'], cvdLook:['line', 'area']};
-const LEAST = {bigScale:.4, profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0};
+const LEAST = {bigScale:.4, profWidth:5, profRow:0, footSize:9, ratio:1, minLots:1, stack:2, rows:0, tpoRow:0, joinSize:0, dotMin:0, dotScale:.4, heatMin:0, cut:0, absSize:0, absTime:1, absPast:0, cvdMin:0, splitMin:1, markSize:0, markNear:0, profDelta:5, profVa:10, profMin:0, profAlpha:.1, profPocW:1, profDash:0, footAlpha:.1, footOpen:40, stackAlpha:.03, bigMost:0, bigNum:8, bigLine:0, joinMs:1, absNum:9, vwapWidth:1, vwapDash:0, bandN:1, bandDev:.1, lvWidth:1, lvDash:0, singAlpha:.03, heatAlpha:.1, barWide:10, volAvg:0, volSize:.4, deltaSize:.4, cvdWidth:1, cvdSize:.4, statSize:.4, statNum:8, tpoVa:10, dotAlpha:.1, dotNum:8, markNum:8};
+const MOST = {profWidth:90, profDelta:200, profVa:99, profAlpha:1, profPocW:8, profDash:2, footAlpha:2, footOpen:300, footSize:20, stackAlpha:.8, bigScale:4, bigNum:24, joinMs:5000, absNum:24, vwapWidth:6, vwapDash:2, bandN:3, bandDev:10, lvWidth:5, lvDash:2, singAlpha:.8, heatAlpha:1, barWide:100, volAvg:1000, volSize:4, deltaSize:4, cvdWidth:6, cvdSize:4, statSize:4, statNum:20, tpoVa:99, dotAlpha:1.3, dotNum:24, markNum:20};
 /* Charts saved before small orders were hidden: take the new look of each style, but keep what was changed by hand. */
 const BEFORE = {bookmap:{dots:'blend', best:'steps', pane:'stack', dotScale:1}, atas:{pane:'cvd'}, deep:{}, mine:{}};
 function upgrade(o) {
@@ -35,7 +43,7 @@ function cleanLeast(all) {
 const leastOf = kind => O.least[D.root]?.[kind] ?? (kind === 'orders' ? O.heatMin : O.dotMin);    // 0 = automatic
 function cleanOptions(o) {
   o = upgrade(o); const out = {...DEFAULTS};
-  for (const k in DEFAULTS) { const v = o?.[k]; if (typeof v === typeof DEFAULTS[k] && (typeof v !== 'number' || Number.isFinite(v) && v >= (LEAST[k] ?? -9)) && (!ALLOWED[k] || ALLOWED[k].includes(v))) out[k] = v; }
+  for (const k in DEFAULTS) { const v = o?.[k]; if (typeof v === typeof DEFAULTS[k] && (typeof v !== 'number' || Number.isFinite(v) && v >= (LEAST[k] ?? -9) && v <= (MOST[k] ?? 1e9)) && (!ALLOWED[k] || ALLOWED[k].includes(v))) out[k] = v; }
   if (!parseFrame(out.frame)) out.frame = '1m'; out.least = cleanLeast(o?.least);
   return out;
 }
@@ -47,7 +55,7 @@ const D = {tick:.25, root:'', contract:'', day:[570, 960], trades:[], minutes:[]
 let S = D, O = DEFAULTS, G = null, charts = [], active = null;
 function newChart(o, list) {
   const s = Object.assign(Object.create(D), {bars:[], bigs:[], run:null, last:null, gen:0, group:1, zones:[], tpo:null, inds:cleanInds(list), indsDue:true,
-    off:8, end:null, ahead:0, tx:0, mid:null, auto:true, refit:true, mouse:null, dirty:true, geo:null, z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
+    off:8, end:null, ahead:0, tx:0, mid:null, auto:true, refit:true, mouse:null, dirty:true, geo:null, spots:[], z:{bars:{w:11, h:3}, flow:{w:5, h:15}, tpo:{w:11, h:3}}});
   const chart = {o:cleanOptions(o), s}; s.frame = parseFrame(chart.o.frame); return chart;
 }
 const use = c => { S = c.s; O = c.o; };
@@ -59,7 +67,7 @@ const autoBig = () => bigOf(S.trades);
 function bigOf(t) {
   if (t.length < 2000) return 0;
   const sizes = []; let end = -1, side = 0, sum = 0;
-  for (const [ms, , n, s] of t) { if (O.combine && s && s === side && ms - end <= 50) sum += n; else { if (sum) sizes.push(sum); sum = n; side = s; } end = ms; }
+  for (const [ms, , n, s] of t) { if (O.combine && s && s === side && ms - end <= O.joinMs) sum += n; else { if (sum) sizes.push(sum); sum = n; side = s; } end = ms; }
   sizes.sort((a, b) => b - a);
   return Math.max(2, sizes[Math.min(sizes.length - 1, Math.round((t[t.length - 1][0] - t[0][0]) / 36e5 * 20))]);
 }
@@ -101,6 +109,8 @@ function startOf(ms) {
 const newBar = (t, p, ms) => ({t, end:t, o:p, h:p, l:p, c:p, v:0, d:0, buy:0, sell:0, n:0, pv:0, pvv:0, dMax:0, dMin:0, day:fullDay(ms), cells:new Map(), mins:null, known:true, flow:null});
 /* off: empty bars right of the last one. Below zero the last bar is out of view, and then new bars do not move the picture. */
 function pushBar(b) { S.bars.push(b); if (!S.loading && S.off < 0) S.off--; return b; }
+/* The day, day session or week a moment belongs to. VWAP starts again with every new one. */
+const vwapDay = ms => O.vwapFrom === 'week' ? Math.floor((fullDay(ms) + 3) / 7) : O.vwapFrom === 'day' ? Math.floor((ms + nyOffset(ms) - S.day[0] * 6e4) / DAY) : fullDay(ms);
 function addMinute(r) {
   const [ms, o, h, l, c, v, buy, sell] = r, t = startOf(ms); let b = S.bars[S.bars.length - 1];
   if (!b || t > b.t) b = pushBar(newBar(t, o, ms));
@@ -120,10 +130,10 @@ function addBarTrade(ms, p, size, side) {
   let c = b.cells.get(p); if (!c) b.cells.set(p, c = [0, 0, 0]);   // sold, bought, side unknown
   c[side < 0 ? 0 : side > 0 ? 1 : 2] += size;
 }
-/* One large order usually arrives as many small fills. Fills on the same side within 50 ms count as one trade. */
+/* One large order usually arrives as many small fills. Fills on the same side right after each other count as one trade. */
 function addBig(ms, p, size, side) {
   const r = S.run;
-  if (O.combine && side && r && r.side === side && ms - r.end <= 50) { r.size += size; r.pv += p * size; r.end = ms; r.p = Math.round(r.pv / r.size); }
+  if (O.combine && side && r && r.side === side && ms - r.end <= O.joinMs) { r.size += size; r.pv += p * size; r.end = ms; r.p = Math.round(r.pv / r.size); }
   else S.run = {t:ms, end:ms, p, size, side, pv:p * size, listed:false};
   if (!S.run.listed && S.run.size >= bigSize()) { S.run.listed = true; S.bigs.push(S.run); }
 }
@@ -147,7 +157,7 @@ function rebuild() {
     tpoAdd(r[0], r[3], r[2], r[4], r[5], r[1]);
     if (useMin) { if (shown(r[0])) addMinute(r); }
     else if (!S.trades.length || r[0] + 6e4 <= S.trades[0][0]) {  // lets VWAP start at the session open on fast charts
-      const k = fullDay(r[0]), s = S.seed.get(k) || [0, 0, 0], y = (r[2] + r[3] + r[4]) / 3; s[0] += y * r[5]; s[1] += r[5]; s[2] += y * y * r[5]; S.seed.set(k, s);
+      const k = vwapDay(r[0]), s = S.seed.get(k) || [0, 0, 0], y = (r[2] + r[3] + r[4]) / 3; s[0] += y * r[5]; s[1] += r[5]; s[2] += y * y * r[5]; S.seed.set(k, s);
     }
   }
   S.autoBig = autoBig();
@@ -170,9 +180,10 @@ function analyse(b, g = S.group) {
   const keys = [...f.rows.keys()].sort((x, y) => x - y);
   for (const q of keys) {
     const r = f.rows.get(q), t = r[0] + r[1] + r[2]; if (t > f.max) { f.max = t; f.poc = q; }
-    // diagonal comparison: buyers lift this row while sellers hit the row below, and the reverse
-    if (r[1] >= O.minLots && r[1] >= O.ratio * (f.rows.get(q - 1)?.[0] || 0)) f.buys.add(q);
-    if (r[0] >= O.minLots && r[0] >= O.ratio * (f.rows.get(q + 1)?.[1] || 0)) f.sells.add(q);
+    // diagonal comparison: buyers lift this row while sellers hit the row below, and the reverse. Or both sides of the same row
+    const step = O.imbWay === 'row' ? 0 : 1, sold = f.rows.get(q - step)?.[0] || 0, bought = f.rows.get(q + step)?.[1] || 0;
+    if (r[1] >= O.minLots && r[1] >= O.ratio * sold && (sold || O.imbZero)) f.buys.add(q);
+    if (r[0] >= O.minLots && r[0] >= O.ratio * bought && (bought || O.imbZero)) f.sells.add(q);
   }
   for (const [set, side] of [[f.buys, 1], [f.sells, -1]]) {
     let run = [];
@@ -189,19 +200,21 @@ function analyse(b, g = S.group) {
 }
 /* The rows of one bar as shown. The size of a row follows the zoom, so numbers are readable; the zones keep the size of their own. */
 function flowOf(b, i, g) {
-  if (g === S.group) return i < S.settled ? b.flow : analyse(b); const old = b.near; if (old && old.g === g && old.n === b.n && old.by === `${O.minLots}/${O.ratio}`) return old.f;
-  const f = analyse(b, g); b.near = {g, n:b.n, by:`${O.minLots}/${O.ratio}`, f}; return f;
+  if (g === S.group) return i < S.settled ? b.flow : analyse(b); const old = b.near; if (old && old.g === g && old.n === b.n && old.by === imbKey()) return old.f;
+  const f = analyse(b, g); b.near = {g, n:b.n, by:imbKey(), f}; return f;
 }
-/* Close out finished bars: end zones they traded through, then add their own. */
+const imbKey = () => `${O.minLots}/${O.ratio}/${O.imbWay}/${O.imbZero}/${O.stack}`;
+/* Close out finished bars: end zones they traded through (or came back to, if that is what ends them), then add their own. */
 function settle() {
   const put = (list, z, key) => { let a = 0, e = list.length; while (a < e) { const m = a + e >> 1; key(list[m]) < key(z) ? a = m + 1 : e = m; } list.splice(a, 0, z); };
+  const touch = O.stackEnd === 'touch', under = z => touch && z.kind === 'stack' ? z.hi + .5 : z.lo, over = z => touch && z.kind === 'stack' ? z.lo - .5 : z.hi;
   for (; S.settled < S.bars.length - 1; S.settled++) {
     const i = S.settled, b = S.bars[i]; let z;
-    while ((z = S.supports[S.supports.length - 1]) && z.lo > b.l) S.supports.pop().end = i;
-    while ((z = S.resists[S.resists.length - 1]) && z.hi < b.h) S.resists.pop().end = i;
+    while ((z = S.supports[S.supports.length - 1]) && under(z) > b.l) S.supports.pop().end = i;
+    while ((z = S.resists[S.resists.length - 1]) && over(z) < b.h) S.resists.pop().end = i;
     b.flow = analyse(b);
-    for (const s of b.flow.stacks) { z = {kind:'stack', i, end:null, ...s}; S.zones.push(z); s.side > 0 ? put(S.supports, z, x => x.lo) : put(S.resists, z, x => -x.hi); }
-    for (const [side, p] of b.flow.open) { z = {kind:'open', i, end:null, side, lo:p, hi:p}; S.zones.push(z); side < 0 ? put(S.supports, z, x => x.lo) : put(S.resists, z, x => -x.hi); }
+    for (const s of b.flow.stacks) { z = {kind:'stack', i, end:null, ...s}; S.zones.push(z); s.side > 0 ? put(S.supports, z, under) : put(S.resists, z, x => -over(x)); }
+    for (const [side, p] of b.flow.open) { z = {kind:'open', i, end:null, side, lo:p, hi:p}; S.zones.push(z); side < 0 ? put(S.supports, z, under) : put(S.resists, z, x => -over(x)); }
   }
 }
 
@@ -221,12 +234,12 @@ function tpoAdd(ms, lo, hi, close, vol, open = close) {
   if (m2 < S.day[0] + 360) { const s = S.tpo.full[S.tpo.full.length - 1]; if (s.day === d2) { s.nightHi = Math.max(s.nightHi ?? hi, hi); s.nightLo = Math.min(s.nightLo ?? lo, lo); } }     // before the day session opens
   if (min >= S.day[0] && min < S.day[1]) put(S.tpo.rth, Math.floor(ny / DAY), Math.floor((min - S.day[0]) / 30), ms - (min - S.day[0]) * 6e4);
 }
-/* Value area: start at the busiest row, add the heavier neighbouring pair until 70% is inside. */
-function valueArea(count, lo, hi) {
+/* Value area: start at the busiest row, add the heavier neighbouring pair until that share is inside, usually 70%. */
+function valueArea(count, lo, hi, share = .7) {
   let poc = lo, total = 0; const mid = (lo + hi) / 2, n = q => count.get(q) || 0;
   for (let q = lo; q <= hi; q++) { total += n(q); if (n(q) > n(poc) || n(q) === n(poc) && Math.abs(q - mid) < Math.abs(poc - mid)) poc = q; }
   let val = poc, vah = poc, sum = n(poc);
-  while (sum < total * .7 && (val > lo || vah < hi)) {
+  while (sum < total * share && (val > lo || vah < hi)) {
     const up = vah < hi ? n(vah + 1) + n(vah + 2) : -1, dn = val > lo ? n(val - 1) + n(val - 2) : -1;
     if (up >= dn) { sum += up; vah = Math.min(hi, vah + 2); } else { sum += dn; val = Math.max(lo, val - 2); }
   }
@@ -235,7 +248,7 @@ function valueArea(count, lo, hi) {
 function tpoProfile(s, g) {
   const rows = new Map(), lo = Math.floor(s.lo / g), hi = Math.floor(s.hi / g);
   s.periods.forEach((p, k) => { for (let q = Math.floor(p.lo / g); q <= Math.floor(p.hi / g); q++) { const r = rows.get(q); r ? r.push(k) : rows.set(q, [k]); } });
-  const count = new Map([...rows].map(([q, r]) => [q, r.length])), out = {rows, lo, hi, singles:[], tails:[], ...valueArea(count, lo, hi)};
+  const count = new Map([...rows].map(([q, r]) => [q, r.length])), out = {rows, lo, hi, singles:[], tails:[], ...valueArea(count, lo, hi, O.tpoVa / 100)};
   for (let q = lo; q <= hi; q++) {
     if (count.get(q) !== 1) continue;
     let e = q; while (e < hi && count.get(e + 1) === 1) e++;
@@ -266,7 +279,7 @@ function openSingles(g) {
 /* ---- key levels ----
    [group, name, price, finished]. A level that can still move, like the high of a night that is not over, is not finished. */
 function dayLevels() {
-  const key = `${S.gen}|${S.last && Math.floor(S.last[0] / 1000)}|${O.tpoRow}`; if (S.levelsAt === key) return S.levelsNow;
+  const key = `${S.gen}|${S.last && Math.floor(S.last[0] / 1000)}|${O.tpoRow}|${O.tpoVa}`; if (S.levelsAt === key) return S.levelsNow;
   const d = S.tpo.rth, now = d[d.length - 1], out = [], at = S.last?.[0]; S.levelsAt = key; S.levelsNow = out; if (!at) return out;
   const live = now && fullDay(at) === fullDay(now.start) && at - now.end < 9e5, prior = live ? d[d.length - 2] : now, night = S.tpo.full[S.tpo.full.length - 1];
   if (prior) {

@@ -81,7 +81,7 @@ function download(name, blob) {
   const a = make('a', {href:URL.createObjectURL(blob), download:name}); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function openTab(i) {
-  if (charts.length) flush(); G.tab = i; const t = tab(); picked = draft = measured = hover = over = moving = null; tool = null; queue = [];
+  if (charts.length) flush(); G.tab = i; const t = tab(); picked = draft = measured = hover = over = moving = null; tool = null; closeCard(); queue = [];
   charts = LAYOUTS[t.layout].cells.map((_, k) => newChart(t.charts[k].o, t.charts[k].inds)); active = charts[0]; use(active);
   $('charts').replaceChildren(...charts.map(makeCell)); syncBar(active); each(() => { if (D.trades.length || D.minutes.length) rebuild(); }); renderTabs(); arrange(); persist();
 }
@@ -103,7 +103,7 @@ function syncBar(c) {
   c.el.filter.hidden = c.o.view !== 'flow'; skin(c); c.s.dirty = true; if (c !== active) return; const o = c.o;
   $('views').replaceChildren(...Object.entries(VIEWS).map(([k, n]) => iconButton({bars:'chart', flow:'heat', tpo:'tpo'}[k], n, () => setView(k), {ariaPressed:o.view === k})));
   const pinned = G.frames.includes(o.frame), own = button('', e => openPop(e.currentTarget, frameMenu()), {ariaHasPopup:'true', title:'Timeframe', className:'now', ariaPressed:!pinned}); own.append(make('span', {textContent:o.frame, className:pinned ? 'known' : ''}), icon('more'));
-  $('frames').hidden = o.view !== 'bars'; $('frames').replaceChildren(...G.frames.map(f => button(f, () => setFrame(f), {ariaPressed:o.frame === f})), own); syncTime(); renderSettings();
+  $('frames').hidden = o.view !== 'bars'; $('frames').replaceChildren(...G.frames.map(f => button(f, () => setFrame(f), {ariaPressed:o.frame === f})), own); syncTime(); renderSettings(); syncCard();
 }
 function resetView() { Object.assign(S, {off:8, end:null, ahead:0, tx:0, auto:true, refit:true, dirty:true}); }
 function setView(v) { O.view = v; persist(); syncBar(active); resetView(); }
@@ -123,7 +123,7 @@ function arrange() {
   const t = tab(), L = LAYOUTS[t.layout], box = $('charts'), one = t.max !== null && charts[t.max];
   box.style.gridTemplateColumns = one ? 'minmax(0,1fr)' : t.cols.map(f => `minmax(0,${f}fr)`).join(' '); box.style.gridTemplateRows = one ? 'minmax(0,1fr)' : t.rows.map(f => `minmax(0,${f}fr)`).join(' ');
   charts.forEach((c, i) => { c.el.cell.hidden = !!one && one !== c; c.el.cell.style.gridArea = one ? '1/1/2/2' : L.cells[i]; c.el.cell.classList.toggle('active', c === active && charts.length > 1 && !one); c.el.big.title = one ? 'Show all charts' : 'Enlarge'; c.el.big.ariaPressed = !!one; c.el.big.hidden = charts.length < 2; c.s.dirty = true; });
-  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols) - ($('look').hidden && $('sets').hidden ? 0 : 310); const spare = room + 44 + 190 * (one ? 1 : L.cols), at = t.row.indexOf('charts'); $('charts').style.order = at;      // spare: when the charts make themselves small for a panel you just opened
+  let room = $('charts').parentElement.clientWidth - 90 - 340 * (one ? 1 : L.cols); const spare = room + 44 + 190 * (one ? 1 : L.cols), at = t.row.indexOf('charts'); $('charts').style.order = at;      // spare: when the charts make themselves small for a panel you just opened
   for (const k of [...t.row].sort((a, b) => (b === asked) - (a === asked))) if (k !== 'charts') { const p = t.panels[k], e = $(k), i = t.row.indexOf(k), must = p.on && k === asked && spare >= 200, on = must || p.on && room >= p.w, wide = must ? Math.min(p.w, spare) : p.w; if (on) room -= wide; e.hidden = !on; e.style.order = i; e.style.width = wide + 'px'; e.classList.toggle('leftSide', i < at); $(k + 'Button').setAttribute('aria-pressed', on); }
   D.dirty = true; requestAnimationFrame(gutters);
 }
@@ -141,7 +141,7 @@ addEventListener('resize', arrange);
 for (const k of Object.keys(PANELS)) {
   const e = $(k), name = e.getAttribute('aria-label'), shift = d => { const r = tab().row, i = r.indexOf(k), j = clamp(i + d, 0, r.length - 1); r.splice(i, 1); r.splice(j, 0, k); persist(); arrange(); };
   $(k + 'Button').onclick = () => {
-    const p = tab().panels[k]; p.on = e.hidden; if (p.on) asked = k; arrange(); if (p.on && e.hidden && !($('sets').hidden && $('look').hidden)) { closeSettings(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); arrange(); }
+    const p = tab().panels[k]; p.on = e.hidden; if (p.on) asked = k; arrange();
     if (p.on && e.hidden) { p.on = false; toast(false, `No room for ${name}`, 'Make the window wider, or show fewer charts.'); }
     persist();
   };
@@ -162,8 +162,8 @@ function setTheme(n) {
   G.theme = G.themes[n] ? cleanTheme(G.themes[n]) : cleanTheme({name:n, base:n, main:THEMES[n], own:kept, scale:t.scale}); applyTheme(); persist(); if (!$('look').hidden) renderLook();
 }
 $('startButton').hidden = !DESK; $('startButton').onclick = () => { flush(); askDesk('start').then(a => { location.href = a.url; }, e => toast(false, 'That did not work', e.message)); };
-function openLook() { $('sets').hidden = true; $('setButton').setAttribute('aria-pressed', false); $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); arrange(); renderLook(); }
-$('lookButton').onclick = () => { if ($('look').hidden) return openLook(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); arrange(); };
+function openLook() { $('sets').hidden = true; $('setButton').setAttribute('aria-pressed', false); $('look').hidden = false; $('lookButton').setAttribute('aria-pressed', true); renderLook(); floatIn($('look'), 'look'); }
+$('lookButton').onclick = () => { if ($('look').hidden) return openLook(); $('look').hidden = true; $('lookButton').setAttribute('aria-pressed', false); };
 $('lookClose').onclick = () => $('lookButton').click();
 function renderLook(open = [...document.querySelectorAll('#lookBody details[open]')].map(d => d.dataset.k)) {
   const t = G.theme, all = {...THEMES}, names = [...Object.keys(THEMES), ...Object.keys(G.themes)], theme = make('select', {ariaLabel:'Theme', onchange() { setTheme(theme.value); }}, ...names.map(n => make('option', {textContent:n, value:n}))); theme.value = t.name;
@@ -212,7 +212,7 @@ function receive(m) {
   if (m.type === 'init') {
     const same = D.contract === m.contract; if (!same) setTimeout(renderJournal); Object.assign(D, {tick:m.tick, root:m.root, contract:m.contract, day:m.day, bigDefault:m.big, minutes:m.minutes, trades:m.trades}); loadBook(m.book); loadEvents(m.events);
     if (m.symbols) $('symbol').replaceChildren(...m.symbols.map(s => make('option', {textContent:s}))); $('symbol').value = m.root; document.title = `${replay ? 'Replay ' : ''}${m.contract} Tidemark`;
-    if (!same) { domMid = null; draft = moving = null; clearMeasure(); pickDrawing(null); keepNow(); heard.clear(); syncTools(); } each(() => { rebuild(); if (!same) resetView(); else if (replay) S.end = null; });
+    if (!same) { domMid = null; draft = moving = null; clearMeasure(); pickDrawing(null); closeCard(); keepNow(); heard.clear(); syncTools(); } each(() => { rebuild(); if (!same) resetView(); else if (replay) S.end = null; });
   } else {
     for (const t of m.trades) D.trades.push(t); if (m.trades.length) each(() => { for (const t of m.trades) add(t); S.indsDue = true; });
     if (D.trades.length > 420000) D.trades.splice(0, 20000); for (const r of m.rows || (m.book ? [m.book] : [])) addBook(r); for (const e of m.events) D.log.push(e);
@@ -250,7 +250,7 @@ function frame() {
 /* ---- moving a chart ----
    Wheel: stretch time, the right edge stays. With Ctrl: around the pointer. With Shift, or sideways: scroll through time.
    Drag the chart: move it any way. Drag or wheel on the prices: stretch prices around the middle. Drag or wheel on the times: stretch time.
-   Double-click the prices: fit them again. Double-click the chart: back to the start view. */
+   Double-click the prices: fit them again. Double-click a tool, a drawing or a chart below: its settings. Double-click an empty place: back to the start view. */
 const WIDTHS = {bars:[1.2, 420], flow:[.03, 80], tpo:[1, 40]}, setEnd = e => { const now = nowMs(); if (e >= now) { S.end = null; S.ahead = Math.min(e - now, S.edge * .8 / S.z.flow.w * 1000); } else { S.end = e; S.ahead = 0; } };
 function zoomTime(k, at = null) {
   const v = O.view, z = S.z[v], w0 = z.w, pw = S.pw; if (!pw) return; const w = z.w = clamp(w0 * k, ...WIDTHS[v]);
@@ -281,7 +281,7 @@ function pointers(c, cv) {
     else { cursor('hand'); moveTime(dx); if (drag.free) S.mid += dy / S.z[O.view].h; else if (Math.abs(e.clientY - drag.y) > 10) { drag.free = true; S.auto = false; S.mid += (e.clientY - drag.y) / S.z[O.view].h; } }
   };
   cv.onpointerleave = () => { s.mouse = null; hover = null; redraw(); };
-  cv.ondblclick = e => { const [x, y] = inside(e), part = partAt(x, y); if (part === 'price') { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; } else if (!drawingTwice(c, x, y)) resetView(); };
+  cv.ondblclick = e => { const [x, y] = inside(e), part = partAt(x, y); if (part === 'price' && !(S.geo && y > S.geo.ph)) { S.auto = S.dirty = true; S.fitPrice = O.view === 'flow'; } else if (!drawingTwice(c, x, y)) resetView(); };
   cv.oncontextmenu = e => { e.preventDefault(); const [x, y] = inside(e); if (tool || draft) { setTool(null); return; } const h = S.geo && x < S.geo.pw && y < S.geo.ph && touch(x, y); if (h && h.part !== 'inside') { pickDrawing(h.d, c); return openPop({x:e.clientX, y:e.clientY}, drawingMenu(h.d), 'menu keys'); } popAt = {x:e.clientX, y:e.clientY}; openPop(popAt, chartMenu(c, {x, y}), 'menu keys'); };
   cv.onkeydown = e => {
     if (replay || e.altKey || e.ctrlKey || e.metaKey) return; const step = {ArrowLeft:1, ArrowRight:-1}[e.key], k = {'+':1.2, '=':1.2, '-':1 / 1.2}[e.key];
@@ -292,5 +292,5 @@ function pointers(c, cv) {
     if (e.shiftKey || Math.abs(dx) > Math.abs(dy)) return moveTime(-(dx || dy)); if (partAt(e.offsetX, e.offsetY) === 'price') return zoomPrice(f); zoomTime(f, e.ctrlKey ? clamp(e.offsetX, 0, S.pw) : null);
   }, {passive:false});
 }
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; closePop(true); if (draft?.d && TOOL[draft.d.type].n === 0 && draft.d.pts.length > 2) { draft.d.pts.pop(); finishDraft(); } else if (tool) setTool(null); clearMeasure(); if (picked) pickDrawing(null); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (card && $('pop').hidden && !tool && !draft) return closeCard(); closePop(true); if (draft?.d && TOOL[draft.d.type].n === 0 && draft.d.pts.length > 2) { draft.d.pts.pop(); finishDraft(); } else if (tool) setTool(null); clearMeasure(); if (picked) pickDrawing(null); });
 
