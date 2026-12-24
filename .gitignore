@@ -6,3 +6,6 @@ recordings/
 *.zip
 build/
 dist/
+
+target/
+node_modules/

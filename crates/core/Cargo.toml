@@ -1,0 +1,29 @@
+[package]
+name = "tidemark-core"
+description = "Everything Tidemark does without a window: market data, order events, recordings, journal, news, updates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Lets the test program for Rithmic log in to their order service. Tidemark itself is built without it.
+conformance = []
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+flate2 = "1"
+fs4 = "1"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+log.workspace = true
+prost = "0.14"
+reqwest = { version = "0.13", default-features = false, features = ["http2", "json", "rustls-no-provider", "stream", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+serde_tuple = "1"
+sha2 = "0.11"
+tokio = { workspace = true, features = ["fs", "io-util"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-webpki-roots"] }
+
+[dev-dependencies]
+tempfile = "3"
