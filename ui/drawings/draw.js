@@ -10,6 +10,7 @@ import { mouse } from './hand.js';
 import { drawingList } from './saved.js';
 import { TOOL } from './tools.js';
 import { drawTrades } from '../journal/draw.js';
+import { drawDesk } from '../trading/draw.js';
 import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
 
@@ -182,6 +183,7 @@ export function drawDrawings(g) {
     g.globalAlpha = 1;
     g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
   }
+  drawDesk(g);
 }
 
 export const handles = h =>

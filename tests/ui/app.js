@@ -30,6 +30,9 @@ const PARTS = {
   market: 'market/data.js',
   palettes: 'theme/palettes.js',
   theme: 'theme/theme.js',
+  desk: 'trading/account.js',
+  fills: 'trading/fills.js',
+  setup: 'trading/setup.js',
 };
 
 export let address = '';

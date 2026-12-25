@@ -48,7 +48,7 @@ function profileSpans(from, to) {
 /* The profile that belongs to the chart itself. */
 export function chartProfile(g, from, to, X, Y, h, pw) {
   const w = chart.z.bars.w,
-    both = options.profLook === 'both',
+    both = options.profOther !== 'none',
     parts = inParts(),
     way = options.profPlace === 'right' ? -1 : 1;
   chart.profNow = null;

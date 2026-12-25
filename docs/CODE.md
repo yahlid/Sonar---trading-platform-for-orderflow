@@ -42,7 +42,8 @@ A line only ever goes one way: `core` does not use `server`, and `server` does n
 | `drawings` | Drawing tools. `tools/` has one file per group of tools, `settings/` their windows |
 | `indicators` | Ready-made and own indicators. Own code runs in a closed worker |
 | `panels` | DOM, tape, events, news, list of indicators |
-| `journal` | Order panel and journal |
+| `trading` | Practice trading. `fills.js` decides what fills and only calculates, `account.js` follows the market, `panel.js` is the panel, `draw.js` and `hand.js` the lines on the chart |
+| `journal` | Notes, limits and journal |
 | `tiles` | How the parts of the screen are arranged, moved and resized |
 | `settings` | The settings window, the small window of one tool, the color window |
 | `app` | Toolbars, workspaces, mouse and keys, saving |
@@ -56,7 +57,7 @@ A line only ever goes one way: `core` does not use `server`, and `server` does n
 ### Rules
 - Any module can be the first one to load, so no module uses another one while it is loading. A test checks this.
 - Drawing happens only in `app/frame.js`, once per picture and only if something changed. Everything else calls `redraw()`.
-- Simulated data is always labeled and never mixed with real data. Nothing in the program can send an order.
+- Simulated data is always labeled and never mixed with real data. Nothing in the program can send an order; `trading` is filled inside the program.
 
 ## Run it
 

@@ -874,7 +874,7 @@ dependencies = [
 
 [[package]]
 name = "flowdex"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "env_logger",
  "flowdex-server",
@@ -888,7 +888,7 @@ dependencies = [
 
 [[package]]
 name = "flowdex-core"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "chrono",
  "flate2",
@@ -909,7 +909,7 @@ dependencies = [
 
 [[package]]
 name = "flowdex-server"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "axum",
  "dirs 6.0.0",
@@ -2755,7 +2755,7 @@ dependencies = [
 
 [[package]]
 name = "rithmic-test"
-version = "2.0.0"
+version = "2.1.0"
 dependencies = [
  "flowdex-core",
  "rpassword",

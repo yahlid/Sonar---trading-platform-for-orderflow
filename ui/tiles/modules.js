@@ -18,14 +18,16 @@ import { insert, leaves, neighbour, rename, without } from './tree.js';
 
 /* w and h: how large one is when it opens at a side, or above or below something */
 export const MODULES = {
+  desk: { name: 'Practice trading', w: 190, h: 640 },
   dom: { name: 'DOM', w: 270, h: 320 },
   tape: { name: 'Tape', w: 168, h: 260 },
   events: { name: 'Events', w: 250, h: 240 },
   news: { name: 'News', w: 280, h: 260 },
-  orders: { name: 'Order panel', w: 260, h: 260 },
+  orders: { name: 'Notes and limits', w: 260, h: 260 },
   journal: { name: 'Journal', w: 300, h: 280 },
   list: { name: 'Indicators', w: 230, h: 300 },
 };
+const SIGNS = { list: 'indicators', desk: 'trade' }; // the others have the icon of their own name
 const MANY = 6; // charts in one workspace
 const VIEW_ICONS = { bars: 'chart', flow: 'heat', tpo: 'tpo' };
 
@@ -145,7 +147,7 @@ export const addMenu = () => [
     }),
   ),
   ...Object.entries(MODULES).map(([k, m]) =>
-    entry(m.name, k === 'list' ? 'indicators' : k === 'orders' ? 'trade' : k, () => toggleModule(k), {
+    entry(m.name, SIGNS[k] || k, () => toggleModule(k), {
       disabled: isShown(k),
       title: isShown(k) ? 'It is already open' : '',
     }),

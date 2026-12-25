@@ -136,10 +136,12 @@ const big = {
       ['diamond', 'Diamond'],
     ]),
     choice('Look', 'bigLook', [
+      ['glow', 'Ring, the largest filled'],
       ['solid', 'Filled'],
       ['soft', 'Transparent'],
       ['ring', 'Ring'],
     ]),
+    num('bigHot', 'Filled from how many times the smallest size'),
     slider('Bubble size', 'bigScale', 0.4, 2.5, 0.1),
     check('bigText', 'Contracts inside the bubble'),
     num('bigNum', 'Number size'),

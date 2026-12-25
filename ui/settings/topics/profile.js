@@ -1,7 +1,7 @@
 /* The volume profile of the chart. */
 
 import { button, make } from '../../common/dom.js';
-import { check, choice, num, range, seg3 } from '../fields.js';
+import { check, choice, num, range } from '../fields.js';
 import { part } from '../../common/controls.js';
 import { options } from '../../state.js';
 import { alone, changed, head, hue, paint, row, tick } from '../rows.js';
@@ -88,14 +88,30 @@ const profile = {
   on: 'profile',
   in: ['bars'],
   ind: true,
-  help: 'Volume at every price on one side of the line, delta on the other. For a stretch you choose yourself, use Fixed range volume profile on the left.',
+  help: 'What traded at every price: choose what stands on each side of the line. The number of trades is only known where every single trade was loaded, not for older minute bars. For a stretch you choose yourself, use Fixed range volume profile on the left.',
   rows: () => [
-    seg3('Show', 'profLook', [
-      ['both', 'Volume and delta'],
-      ['volume', 'Volume'],
-      ['delta', 'Delta'],
-      ['split', 'Bought and sold'],
-    ]),
+    choice(
+      'Main side',
+      'profMain',
+      [
+        ['volume', 'Total volume'],
+        ['trades', 'Total trades'],
+        ['split', 'Bought and sold'],
+        ['delta', 'Delta'],
+      ],
+      changed,
+    ),
+    choice(
+      'Other side',
+      'profOther',
+      [
+        ['delta', 'Delta'],
+        ['trades', 'Total trades'],
+        ['volume', 'Total volume'],
+        ['none', 'Nothing'],
+      ],
+      changed,
+    ),
     ...lineRows(),
     head('Size and place'),
     ...spanRows(),
@@ -105,11 +121,11 @@ const profile = {
       ['start', 'Where the day starts'],
     ]),
     range('profWidth', 'Width', 1),
-    choice('Delta goes', 'profSide', [
-      ['left', 'Beside the volume'],
-      ['over', 'On top of the volume'],
+    choice('Other side goes', 'profSide', [
+      ['left', 'Beside the line'],
+      ['over', 'On top of the main side'],
     ]),
-    range('profDelta', 'Delta width', 5),
+    range('profDelta', 'Width of the other side', 5),
     head('Rows'),
     ...rowRows(),
     check('profNums', 'Numbers in the rows'),
@@ -118,9 +134,9 @@ const profile = {
       ['share', '% of all volume'],
     ]),
     check('profGap', 'Space between the rows'),
-    check('profLine', 'Outline'),
+    check('profLine', 'Lighter ends'),
     check('profNodes', 'Mark busy and thin prices (HVN, LVN)'),
-    check('profSum', 'Total volume and delta'),
+    check('profSum', 'Totals below it'),
     range('profSoft', 'Smooth the shape', 1),
     part(
       'profile',
@@ -129,12 +145,16 @@ const profile = {
       num('profMax', 'Up to (0 = no limit)'),
     ),
     head('Colors'),
-    check('sideColor', 'Color the volume by the stronger side'),
+    check('profPeaks', 'Color very busy and very thin rows'),
+    check('sideColor', 'Color the main side by who was stronger'),
     paint(
       ['profValue', 'Value area'],
       ['profOut', 'Outside it'],
+      ['profPeak', 'Very busy'],
+      ['profThin', 'Very thin'],
       ['profBuy', 'Delta, bought'],
       ['profSell', 'Delta, sold'],
+      ['profSecond', 'Other side, volume or trades'],
     ),
     range('profAlpha', 'Strength', 0.05),
   ],

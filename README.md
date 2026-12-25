@@ -1,7 +1,7 @@
 # Sonar---trading-platform-for-orderflow
 
 An order-flow charting app that runs on your own computer. It has its own design and code and is not
-affiliated with any other charting product or with Rithmic. It is view-only and cannot place orders.
+affiliated with any other charting product or with Rithmic. It reads market data and never sends an order: the trading panel is for practice.
 
 ## Install on Windows
 Download **Flowdex.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Flowdex is then in the Start menu and on the desktop, and opens in its own window. It needs
@@ -36,11 +36,11 @@ This was tested against a pretend Rithmic server, not the real one. Before trust
 - **On the left**: the drawing tools. **At the bottom**: workspaces, the parts of the screen, the sound button, the clock and the trading hours.
 - **Workspaces** remember their charts, parts and settings, and save themselves. Press **+** for a ready-made one. Click the open one again to
   rename, copy, delete or save it to a file.
-- **Every part is separate**: charts, heatmaps, TPO, DOM, Tape, Events, News, Order panel, Journal and Indicators. Switch them on or off at the
+- **Every part is separate**: charts, heatmaps, TPO, DOM, Tape, Practice trading, Events, News, Notes and limits, Journal and Indicators. Switch them on or off at the
   bottom, or press **+** to add one. A workspace holds up to six charts, all of the same market, each with its own view, timeframe, indicators and settings.
 - **Move a part** by dragging its title. A mark shows where it will go: beside, above or below another one, in place of it, or along the whole edge.
   Drag the lines between them to resize.
-- The **Order panel** is for your notes and limits. It cannot buy or sell.
+- **Notes** is for writing down trades you made somewhere else, and for your limits. It cannot buy or sell.
 - **The clock** at the bottom right: press it to choose a time zone. Next to it, **RTH** shows the day session only and **ETH** all hours.
 
 ## Moving a chart
@@ -59,6 +59,8 @@ Press a tool on the left, then click on the chart. The small arrow on a tool sho
 - Drawings show on every chart of that market. The **Object tree** in the right-click menu lists them.
 
 - **Fixed range volume profile**: click the start and the end. The profile stands on the start line, volume to the right of it and delta to the left.
+  Each side can show total volume, total trades or delta. The value area is orange and the rest yellow, very busy prices are red and very thin ones brown.
+  The number of trades is only known where every single trade was loaded, not for older 1-minute bars.
   Its settings also have bought and sold side by side, ticks per row, only trades from a size, numbers, busy and thin prices (HVN and LVN), value area in %,
   the POC carried until the price comes back, an end that follows the last bar, and its own colors.
 
@@ -190,6 +192,18 @@ recordings it asks: if you had entered then, what came first, the target or the 
 
 It needs days of recorded real data to be useful. On the simulated market it says nothing about the real one, and the two are never mixed.
 
+## Practice trading
+Press **Trading** at the bottom. It works like the order panel of a trading platform, but the orders are filled inside Flowdex. **No real order is ever sent**, and your
+broker account is not involved. It works on live prices, simulated prices and in Replay.
+- **MKT** buys or sells now, **BID** and **ASK** join the best price. For **LMT**, **STP** and **STP LMT** press the button, then click the price on the chart. Esc forgets it.
+- **Qty** is a number of contracts. **Risk $** takes as many as fit that loss at your SL. You can trade MNQ while the chart shows NQ.
+- **OCO Strategy** gives every new position an SL and a TP, and if you want, a stop that goes to your entry (**BE**) or follows the price (**Trail**). Distances are in ticks, points or money.
+- On the chart, drag a line to move an order and press **X** to remove it. **TS** lets the stop follow the price, **BE** puts it at your entry, and the X of the position closes it.
+- **Cancel** removes waiting orders, **Cancel and Flat** also closes the position. With **Link pending orders** the first waiting order that fills removes the others.
+- A market order gets the prices that really wait in the book. A limit order fills when the price goes through it, or when as many contracts traded there as waited before you.
+  Real fills can be worse: your orders are not in the real book, and there is no delay.
+- Finished trades go to the journal as practice. An open position is gone when you close Flowdex.
+
 ## Journal
 Press **Journal** at the bottom. **I bought** and **I sold** write down a trade at the last price, and **I closed it** ends it. Or right-click the chart at the place
 where you got in or out. These are notes to yourself. Nothing is sent to your broker, and Flowdex does not see your real trades.
@@ -216,7 +230,7 @@ Use the buttons, or press the timeframe (or Other) to type your own: `10s`, `3m`
 
 ## What each order-flow event means here
 - **Big trades**: fills on the same side within 50 ms are joined. Automatic size picks about 20 trades an hour.
-  When the chart is squeezed, only the largest that fit are drawn. Show bought, sold or both, filled, transparent or as a ring.
+  When the chart is squeezed, only the largest that fit are drawn. Show bought, sold or both. The largest are filled, the others are rings; other looks and the numbers are in its settings.
 - **Imbalance** (bold): at least 3x the opposite side one row diagonally, and at least 10 contracts.
 - **Stacked imbalance**: 3 or more imbalanced rows together. The zone stays until price trades through it.
 - **CVD** (with a ring at the right: it fills to the right when more was bought and to the left when more was sold, and is full at the highest

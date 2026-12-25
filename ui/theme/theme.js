@@ -12,7 +12,7 @@ const DARK = 'Dark theme',
 
 /* Which colors can be made see-through. Backgrounds, the colors of the program itself and colors that are blended with others cannot. */
 export const seeThrough = k =>
-  !/(^|_)(bg2?|heat\d|bid\d|ask\d|dot\w+|volUp|volDown|profValue|profOut)$/.test(k) && !(k in FRAME);
+  !/(^|_)(bg2?|heat\d|bid\d|ask\d|dot\w+|volUp|volDown|profValue|profOut|profPeak|profThin)$/.test(k) && !(k in FRAME);
 
 /* Older versions had more themes and themes of your own. The light ones become the light theme, all others the dark one. */
 const nameOf = t =>

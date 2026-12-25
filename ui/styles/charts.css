@@ -63,6 +63,9 @@ main {
 .cell canvas[data-at='pick'] {
   cursor: pointer;
 }
+.cell canvas[data-at='aim'] {
+  cursor: crosshair;
+}
 .cell canvas.erasing {
   cursor: cell;
 }

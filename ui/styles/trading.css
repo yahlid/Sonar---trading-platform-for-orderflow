@@ -1,0 +1,159 @@
+/* The trading panel. */
+
+#desk {
+  --hot: light-dark(#c25a00, #ff8a1a);
+  --buyKey: color-mix(in srgb, var(--buy) 40%, var(--chart));
+  --sellKey: color-mix(in srgb, var(--sell) 46%, var(--chart));
+  background: var(--bg);
+}
+
+#deskBody {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  padding: 6px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#deskBody > * {
+  flex: none;
+  margin: 0;
+}
+#deskBody :is(input[type='number'], select) {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  background: var(--panel);
+}
+#deskBody :is(input, select):disabled {
+  opacity: 0.45;
+}
+.figure {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--panel);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.figure[data-sign='up'] {
+  background: color-mix(in srgb, var(--buy) 26%, var(--chart));
+  color: color-mix(in srgb, var(--buy) 78%, var(--text));
+}
+.figure[data-sign='down'] {
+  background: color-mix(in srgb, var(--sell) 30%, var(--chart));
+  color: color-mix(in srgb, var(--sell) 45%, var(--text));
+}
+.pairOf {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.account {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--dim);
+}
+.account b {
+  color: var(--notice);
+  font-weight: 600;
+}
+.diff {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  white-space: nowrap;
+}
+#deskBody .diff input[type='number'] {
+  width: 56px;
+  margin-left: auto;
+}
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 5px;
+}
+.sides small {
+  text-align: center;
+  color: var(--dim);
+  padding-top: 5px;
+}
+#deskBody button {
+  padding: 0 4px;
+  height: 27px;
+  overflow: hidden;
+}
+#deskBody .buy {
+  background: var(--buyKey);
+}
+#deskBody .sell {
+  background: var(--sellKey);
+}
+#deskBody .buy:hover {
+  background: color-mix(in srgb, var(--buy) 58%, var(--chart));
+}
+#deskBody .sell:hover {
+  background: color-mix(in srgb, var(--sell) 64%, var(--chart));
+}
+#deskBody :is(.buy, .sell)[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--ink);
+}
+#deskBody .line {
+  background: none;
+  border: 1px solid var(--hot);
+  color: var(--hot);
+}
+#deskBody .line:hover {
+  background: color-mix(in srgb, var(--hot) 16%, transparent);
+}
+#deskBody .flat {
+  background: var(--hot);
+  color: light-dark(#fff, #17191c);
+  font-weight: 600;
+}
+
+#deskBody .flat:hover {
+  background: color-mix(in srgb, var(--hot) 85%, var(--text));
+}
+.oco {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 6px;
+}
+.rule {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.rule label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 3px;
+}
+#deskBody .link {
+  background: none;
+  border: 1px solid var(--buy);
+  color: var(--buy);
+  margin-top: 4px;
+}
+#deskBody .link[aria-pressed='true'] {
+  background: var(--buyKey);
+  color: var(--text);
+}
+#deskSay {
+  color: var(--dim);
+  line-height: 1.35;
+  min-height: 2.7em;
+}

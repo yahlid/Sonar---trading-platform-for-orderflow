@@ -15,6 +15,7 @@ import { loadEvents, putEvent } from '../market/order-events.js';
 import { setDomMid } from '../panels/dom.js';
 import { mergeNews, setCalendar } from '../panels/news.js';
 import { playback } from '../replay/replay.js';
+import { followMarket } from '../trading/account.js';
 import { closeCard } from '../settings/card.js';
 import { chart, each, redraw } from '../state.js';
 
@@ -96,6 +97,7 @@ export function receive(m) {
   market.bids = old ? [] : m.bids || bestOf(-1);
   market.asks = old ? [] : m.asks || bestOf(1);
   setStatus(m.status, m.note);
+  followMarket(m);
   if (m.type === 'update') checkAlerts(m.trades, m.events.map(putEvent));
   redraw();
 }

@@ -20,7 +20,9 @@ export const DEFAULTS = {
   footSize: 12,
   heat: false,
   profile: true,
-  profLook: 'both',
+  profMain: 'volume',
+  profOther: 'delta',
+  profPeaks: true,
   profFrom: 'screen',
   profPlace: 'left',
   profWidth: 22,
@@ -32,7 +34,7 @@ export const DEFAULTS = {
   profVa: 70,
   profMin: 0,
   profAlpha: 1,
-  profPocW: 2,
+  profPocW: 1,
   profDash: 1,
   profBox: false,
   profNodes: false,
@@ -46,7 +48,7 @@ export const DEFAULTS = {
   profVah: true,
   profVal: true,
   profVahW: 1,
-  profVahD: 1,
+  profVahD: 0,
   profValW: 1,
   profValD: 1,
   profCarry: 'all',
@@ -65,9 +67,10 @@ export const DEFAULTS = {
   news: true,
   big: true,
   bigSide: 'both',
-  bigLook: 'solid',
+  bigLook: 'glow',
+  bigHot: 3,
   bigScale: 1,
-  bigText: true,
+  bigText: false,
   combine: true,
   sideColor: false,
   imbalance: true,
@@ -280,7 +283,8 @@ export const ALLOWED = {
   footStyle: ['split', 'delta', 'total'],
   footColor: ['bars', 'volume', 'delta', 'none'],
   tpoDay: ['rth', 'full'],
-  profLook: ['both', 'volume', 'delta', 'side', 'split'],
+  profMain: ['volume', 'trades', 'split', 'delta'],
+  profOther: ['none', 'delta', 'volume', 'trades'],
   profFrom: ['screen', 'day', 'prior', 'last', 'days', 'weeks', 'bars'],
   profBy: ['auto', 'rows', 'ticks'],
   profCarry: ['own', 'all', 'touch'],
@@ -313,7 +317,7 @@ export const ALLOWED = {
   tpoLook: ['auto', 'letters', 'blocks'],
   dotSide: ['both', 'buy', 'sell'],
   bigSide: ['both', 'buy', 'sell'],
-  bigLook: ['solid', 'soft', 'ring'],
+  bigLook: ['glow', 'solid', 'soft', 'ring'],
   hours: ['eth', 'rth'],
   look: ['bookmap', 'atas', 'deep', 'mine'],
   dots: ['solid', 'blend', 'split', 'pie', 'glossy'],
@@ -327,6 +331,7 @@ export const ALLOWED = {
 
 export const LEAST = {
   bigScale: 0.4,
+  bigHot: 1,
   profWidth: 5,
   profRow: 0,
   footSize: 9,
@@ -426,6 +431,7 @@ export const MOST = {
   footSize: 20,
   stackAlpha: 0.8,
   bigScale: 4,
+  bigHot: 100,
   bigNum: 24,
   joinMs: 5000,
   absNum: 24,
@@ -507,6 +513,15 @@ export function newProfile(o) {
   if (o.profRow > 0 && !('profBy' in o)) o.profBy = 'ticks';
   if ('profExtend' in o && !('profCarry' in o)) o.profCarry = o.profExtend ? 'all' : 'own';
   if ('profDash' in o && !('profVahD' in o)) o.profVahD = o.profValD = o.profDash;
+  // up to version 2.0 one list said what is shown
+  if ('profLook' in o && !('profMain' in o)) {
+    const is = o.profLook;
+    o.profMain = is === 'delta' || is === 'split' ? is : 'volume';
+    o.profOther = is === 'both' ? 'delta' : 'none';
+    if (is === 'side') o.sideColor = true;
+    if (o.profVahD === 1) o.profVahD = 0; // the usual lines of then become the usual ones of now
+    if (o.profPocW === 2) o.profPocW = 1;
+  }
   return o;
 }
 
@@ -533,6 +548,7 @@ function cleanLeast(all) {
 
 export function cleanOptions(o) {
   o = newProfile(upgrade(o));
+  if (o && !('bigHot' in o) && (o.bigLook ?? 'solid') === 'solid') o = { ...o, bigLook: 'glow', bigText: false }; // up to 2.0
   if (o?.look === 'deep' && !('lastLineF' in o)) o.lastLineF = true;
   const out = { ...DEFAULTS };
   for (const k in DEFAULTS) {

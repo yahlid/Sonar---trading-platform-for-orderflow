@@ -112,7 +112,7 @@ function statusRows(i) {
         values: [[shownAs(v), palette.vwap]],
       });
   }
-  if (options.profile && options.profLook !== 'delta' && chart.profNow) {
+  if (options.profile && options.profMain !== 'delta' && chart.profNow) {
     const p = chart.profNow;
     rows.push({
       id: 'profile',

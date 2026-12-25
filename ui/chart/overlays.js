@@ -6,6 +6,7 @@ import { ink, mix } from '../common/colors.js';
 import { fmt } from '../common/format.js';
 import { DASH } from '../drawings/fields.js';
 import { barAt, vwapDay } from '../market/bars.js';
+import { bigSize } from '../market/big-trades.js';
 import { covers } from '../market/cvd.js';
 import { chart, options, settings } from '../state.js';
 import { palette, tint } from '../theme/palettes.js';
@@ -13,11 +14,16 @@ import { shown } from '../time/session.js';
 import { clock } from '../time/zones.js';
 
 export function drawBigs(g, xAt, Y, from, to, foot, taken, pw) {
-  const hollow = foot || options.bigLook === 'ring';
+  const hollow = foot || options.bigLook === 'ring',
+    glow = !foot && options.bigLook === 'glow',
+    least = bigSize(),
+    hot = b => b.size >= least * options.bigHot;
   let list = [],
     left = Infinity,
     right = -Infinity;
-  const size = b => Math.min(30, 4 + Math.sqrt(b.size) * 0.95) * options.bigScale,
+  const size = b =>
+      (glow ? Math.min(16, 6.5 * Math.sqrt(b.size / least)) : Math.min(30, 4 + Math.sqrt(b.size) * 0.95)) *
+      options.bigScale,
     wanted = b =>
       !(
         (options.bigSide === 'buy' && b.side <= 0) ||
@@ -67,12 +73,12 @@ export function drawBigs(g, xAt, Y, from, to, foot, taken, pw) {
     g.beginPath();
     shape(g, x, y, r);
     if (!hollow) {
-      g.globalAlpha = options.bigLook === 'soft' ? 0.38 : 0.8;
+      g.globalAlpha = glow ? (hot(b) ? 0.72 : 0.2) : options.bigLook === 'soft' ? 0.38 : 0.8;
       g.fillStyle = tint(b.side, 'bigBuy', 'bigSell');
       g.fill();
       g.globalAlpha = 1;
     }
-    g.strokeStyle = hollow || options.bigLook === 'soft' ? tint(b.side, 'bigBuy', 'bigSell') : palette.bg;
+    g.strokeStyle = hollow || glow || options.bigLook === 'soft' ? tint(b.side, 'bigBuy', 'bigSell') : palette.bg;
     g.lineWidth = hollow ? 2 : 1.5;
     g.stroke();
     g.lineWidth = 1;
@@ -98,7 +104,11 @@ export function drawBigs(g, xAt, Y, from, to, foot, taken, pw) {
     for (const [b, x, y] of numbers) {
       const col = hollow
           ? palette.bg
-          : mix(palette.bg, tint(b.side, 'bigBuy', 'bigSell'), options.bigLook === 'soft' ? 0.42 : 0.8),
+          : mix(
+              palette.bg,
+              tint(b.side, 'bigBuy', 'bigSell'),
+              glow ? (hot(b) ? 0.72 : 0.2) : options.bigLook === 'soft' ? 0.42 : 0.8,
+            ),
         w = g.measureText(b.size).width;
       rect(g, col, 1, x - w / 2 - 1, y - px * 0.45, w + 2, px * 0.9);
       text(g, b.size, x, y + 0.5, ink(col), 'center');

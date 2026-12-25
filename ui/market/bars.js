@@ -94,8 +94,9 @@ function addBarTrade(ms, p, size, side) {
   b.dMax = Math.max(b.dMax, b.d);
   b.dMin = Math.min(b.dMin, b.d);
   let c = b.cells.get(p);
-  if (!c) b.cells.set(p, (c = [0, 0, 0])); // sold, bought, side unknown
+  if (!c) b.cells.set(p, (c = [0, 0, 0, 0])); // sold, bought, side unknown, number of trades
   c[side < 0 ? 0 : side > 0 ? 1 : 2] += size;
+  c[3]++;
 }
 
 export function add(t) {
@@ -189,11 +190,12 @@ export function momentAt(x) {
   return b[i].t + (x - i) * (timed ? chart.frame.n : Math.max(1, (i < n ? b[i + 1].t : b[i].end) - b[i].t));
 }
 
-/* For every price row: contracts, bought minus sold, and how many of the contracts have a known side. */
+/* For every price row: contracts, bought minus sold, how many of the contracts have a known side, and the number of trades.
+   Minute history does not say how many trades there were. */
 export function barInto(prof, b, grp) {
-  const put = (q, v, d, k) => {
+  const put = (q, v, d, k, n = 0) => {
     const r = prof.get(q);
-    r ? ((r[0] += v), (r[1] += d), (r[2] += k)) : prof.set(q, [v, d, k]);
+    r ? ((r[0] += v), (r[1] += d), (r[2] += k), (r[3] += n)) : prof.set(q, [v, d, k, n]);
   };
   if (b.mins)
     for (const r of b.mins) {
@@ -202,7 +204,7 @@ export function barInto(prof, b, grp) {
         n = z - a + 1;
       for (let q = a; q <= z; q++) put(q, r[5] / n, (r[6] - r[7]) / n, (r[6] + r[7]) / n);
     }
-  for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1]);
+  for (const [p, c] of b.cells) put(Math.floor(p / grp), c[0] + c[1] + c[2], c[1] - c[0], c[0] + c[1], c[3]);
 }
 
 /* When the price was back at p after bar i: the number of that bar, or null while it has not been. */

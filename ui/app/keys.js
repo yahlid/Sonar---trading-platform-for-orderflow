@@ -6,13 +6,14 @@ import { closePop } from '../common/popup.js';
 import { mouse, pickDrawing, setTool } from '../drawings/hand.js';
 import { clearMeasure, finishDraft } from '../drawings/mouse.js';
 import { TOOL } from '../drawings/tools.js';
+import { disarm } from '../trading/account.js';
 import { card, closeCard } from '../settings/card.js';
 import { closeSettings } from '../settings/window.js';
 
 export function setUpAppKeys() {
   addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
-    if (closeHue()) return;
+    if (closeHue() || disarm()) return;
     if ($('pop').hidden && !mouse.tool && !mouse.draft) {
       if (card) return closeCard();
       if (!mouse.picked && !mouse.measured && !$('sets').hidden) return closeSettings();

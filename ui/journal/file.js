@@ -13,7 +13,8 @@ function day(ms) {
 const closed = f => t => (t.t2 ? f(t) : ''); // empty while the trade is open
 
 const COLUMNS = {
-  kind: t => (t.kind === 'live' ? 'live' : t.sim ? 'practice, simulated' : 'practice, replay'),
+  kind: t => (t.kind === 'live' ? 'live' : t.sim ? 'practice, simulated' : 'practice'),
+  market: t => t.root,
   contract: t => t.contract,
   side: t => (t.side > 0 ? 'long' : 'short'),
   contracts: t => t.n,

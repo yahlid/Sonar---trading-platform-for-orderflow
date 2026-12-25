@@ -1,6 +1,7 @@
 /* Pieces that several tools share. */
 
 import { drawProfile } from '../chart/profile/draw.js';
+import { seg } from '../common/canvas.js';
 import { fmt } from '../common/format.js';
 import { clamp } from '../common/math.js';
 import { add2, box2, mid2, mix2, reach, round2, sub2 } from './geometry.js';
@@ -176,6 +177,9 @@ export function ranged(k) {
     keys = {
       profValue: 'cValue',
       profOut: 'cOut',
+      profPeak: 'cPeak',
+      profThin: 'cThin',
+      profSecond: 'cSecond',
       profPoc: 'cPoc',
       profBuy: 'cBuy',
       profSell: 'cSell',
@@ -198,7 +202,18 @@ export function ranged(k) {
     at: n => v.X(chart.bars[n].t) + (chart.geo.w || 0) / 2,
     col: c => d[keys[c]] || palette[c],
   });
-  if (r) k.hit.areas.push(r.shape);
+  if (!r) return;
+  k.hit.areas.push(r.shape);
+  if (d.profFrame) {
+    const box = [
+      [x0, r.top],
+      [x1, r.top],
+      [x1, r.bottom],
+      [x0, r.bottom],
+      [x0, r.top],
+    ];
+    seg(k.g, palette.profVal, box, 1);
+  }
 }
 
 /* A named zigzag: chart patterns and Elliott waves. */

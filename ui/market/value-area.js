@@ -71,7 +71,7 @@ export function largeOnly(from, to, grp, least, most) {
           o = r.rows.get(q),
           d = n * side,
           kn = side ? n : 0;
-        o ? ((o[0] += n), (o[1] += d), (o[2] += kn)) : r.rows.set(q, [n, d, kn]);
+        o ? ((o[0] += n), (o[1] += d), (o[2] += kn), o[3]++) : r.rows.set(q, [n, d, kn, 1]);
       }
     r.i0 = z;
     r.sum = 0;
@@ -87,10 +87,10 @@ export function largeOnly(from, to, grp, least, most) {
 }
 
 /* Busy prices (hills) and thin prices (valleys between two hills), from the bars smoothed a little. */
-export function profileNodes(prof, lo, hi) {
+export function profileNodes(prof, lo, hi, col = 0) {
   const n = hi - lo + 1;
   if (n < 12 || n > 4000) return [[], []];
-  const raw = Array.from({ length: n }, (_, i) => prof.get(lo + i)?.[0] || 0),
+  const raw = Array.from({ length: n }, (_, i) => prof.get(lo + i)?.[col] || 0),
     soft = Math.max(1, Math.round(n / 60)),
     near = Math.max(3, Math.round(n / 16));
   const v = raw.map((_, i) => {

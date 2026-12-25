@@ -29,7 +29,7 @@ import { clock, dateText } from '../time/zones.js';
 const MOST = 300; // trades in the list
 const NONE = {
   live: 'No live trades yet.',
-  practice: 'No practice trades yet. Replay a recorded day and write down what you would do.',
+  practice: 'No practice trades yet. Open the Trading panel, or replay a recorded day.',
   sim: 'No trades on simulated prices yet.',
 };
 

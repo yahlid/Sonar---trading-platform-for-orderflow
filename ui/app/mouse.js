@@ -11,6 +11,7 @@ import { mouse, pickDrawing, setTool } from '../drawings/hand.js';
 import { clearMeasure, drawingClick, drawingDown, drawingMove, drawingTwice, drawingUp } from '../drawings/mouse.js';
 import { drawingMenu } from '../drawings/settings/menu.js';
 import { touch } from '../drawings/touch.js';
+import { deskAt, deskDown, deskMove, deskUp } from '../trading/hand.js';
 import { playback } from '../replay/replay.js';
 import { chartMenu, plusMenu } from '../settings/chart-menu.js';
 import { active, chart, charts, options, redraw, settings, use } from '../state.js';
@@ -152,6 +153,7 @@ export function pointers(c, cv) {
     clearMeasure();
     cv.setPointerCapture(e.pointerId);
     if (had && !mouse.tool && !e.shiftKey) return;
+    if (part === 'chart' && !mouse.tool && deskDown(x, y)) return;
     if (part === 'chart' && drawingDown(c, x, y, e)) return;
     drag = startDrag(part, x, y, e);
   };
@@ -159,6 +161,7 @@ export function pointers(c, cv) {
     const was = drag,
       [x, y] = on(c, () => placeOf(e));
     drag = null;
+    if (deskUp(x, y)) return;
     cursor(on(c, () => partAt(x, y)));
     if (!was) drawingUp(x, y);
     else if (was.moved || e.type === 'pointercancel') return;
@@ -172,12 +175,13 @@ export function pointers(c, cv) {
     s.moved = performance.now();
     nearButtons(c, y);
     if (s.geo && settings.sync && charts.length > 1) share(s, x, y);
+    if (deskMove(y)) return cursor('price');
     if (drag) {
       dragOn(drag, e);
       if (drag.moved && drag.part === 'chart') cursor('hand');
       return;
     }
-    cursor(on(c, () => partAt(x, y)));
+    cursor(on(c, () => (partAt(x, y) === 'chart' && !mouse.tool && deskAt(x, y)?.cursor) || partAt(x, y)));
     if (active === c) drawingMove(x, y, e);
   };
   cv.onpointerleave = () => {
@@ -190,7 +194,7 @@ export function pointers(c, cv) {
     activate(c);
     const [x, y] = placeOf(e),
       part = partAt(x, y);
-    if (part === 'plus') return;
+    if (part === 'plus' || (part === 'chart' && deskAt(x, y))) return;
     if (part === 'price' && !(chart.geo && y > chart.geo.ph)) fitAgain();
     else if (!drawingTwice(c, x, y)) resetView();
   };

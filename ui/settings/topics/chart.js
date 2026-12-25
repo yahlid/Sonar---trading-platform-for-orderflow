@@ -7,7 +7,7 @@ import { check, choice, num, number, pick, range } from '../fields.js';
 import { options, settings } from '../../state.js';
 import { HOURS, hoursNow } from '../../time/session.js';
 import { DATES, fullDate } from '../../time/zones.js';
-import { changed, alone, head, hue, row, shownAs, tick } from '../rows.js';
+import { changed, alone, head, hue, paint, row, shownAs, tick } from '../rows.js';
 
 const EVERY = ['bars', 'flow', 'tpo'];
 const BUTTONS = [
@@ -324,7 +324,7 @@ const trading = {
   name: 'Trading',
   icon: 'trade',
   in: EVERY,
-  help: 'For the trades in your journal. Flowdex only shows the market: it cannot send, change or cancel orders.',
+  help: 'For the Trading panel and the trades in your journal. The panel is for practice: Flowdex never sends a real order.',
   rows: () => [
     head('Alerts'),
     check('alertLines', 'Alert lines'),
@@ -349,6 +349,7 @@ const trading = {
       ['right', 'Right'],
       ['left', 'Left'],
     ]),
+    paint(['orderPos', 'Position'], ['orderSl', 'SL and BE'], ['orderTp', 'TP'], ['orderWait', 'Waiting orders']),
   ],
 };
 

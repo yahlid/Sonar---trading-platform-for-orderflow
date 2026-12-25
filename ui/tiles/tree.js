@@ -4,7 +4,7 @@
    Nothing here touches the page. */
 
 const LEAST = { chart: { row: 340, col: 150 }, panel: { row: 180, col: 90 } };
-const NARROW = { dom: 220, orders: 215, journal: 235, tape: 160 }; // panels that need more or less than the others
+const NARROW = { desk: 178, dom: 220, orders: 215, journal: 235, tape: 160 }; // panels that need more or less than the others
 const TIGHT = 190; // how narrow charts may get for a panel you just opened
 const isBranch = n => n !== null && typeof n === 'object';
 const copy = tree => structuredClone(tree);
@@ -157,6 +157,12 @@ export function insert(tree, id, { target, side }, size, span) {
         : branch(dir, [n, id], [Math.max(1, span - size), size]);
   return tidy(target ? change(copy(tree), k => (k === target ? join(k) : k)) : join(copy(tree)));
 }
+
+/* A panel at the right of everything, with the size it asks for. */
+export const joined = (tree, id, px) =>
+  isBranch(tree) && tree.dir === 'row'
+    ? { ...tree, kids: [...tree.kids, id], px: [...tree.px, px] }
+    : branch('row', [tree, id], [1000, px]);
 
 /* Who stands next to a module, so that it can come back to the same place. */
 export function neighbour(tree, id) {

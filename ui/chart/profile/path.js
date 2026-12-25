@@ -6,10 +6,10 @@ import { market } from '../../market/data.js';
 import { valueArea } from '../../market/value-area.js';
 import { chart, options } from '../../state.js';
 
-/* Gives [bar, value area] pairs. What was added up before is kept, so only new bars cost time. */
-export function profilePath(from, to, grp, share) {
+/* Gives [bar, value area] pairs. col: which number of a row counts, 0 volume or 3 trades. What was added up before is kept, so only new bars cost time. */
+export function profilePath(from, to, grp, share, col) {
   const last = chart.bars.length - 1,
-    key = [chart.gen, options.frame, options.hours, market.contract, chart.bars[from].t, grp, share].join(),
+    key = [chart.gen, options.frame, options.hours, market.contract, chart.bars[from].t, grp, share, col].join(),
     step = Math.max(1, Math.ceil((to - from) / 300));
   let r = growing.get(key);
   if (!r || r.step < step) {
@@ -21,7 +21,7 @@ export function profilePath(from, to, grp, share) {
       hi = -Infinity;
     const n = new Map();
     for (const [q, v] of rows) {
-      n.set(q, v[0]);
+      n.set(q, v[col]);
       if (q < lo) lo = q;
       if (q > hi) hi = q;
     }

@@ -31,6 +31,7 @@ import { setUpPanels } from './panels/panels.js';
 import { setUpIndicatorList } from './panels/indicators.js';
 import { setUpModules } from './tiles/modules.js';
 import { setUpArrange } from './tiles/arrange.js';
+import { setUpDesk } from './trading/panel.js';
 import { setUpPanel } from './journal/panel.js';
 import { setUpStudyWindow } from './study/window.js';
 import { setUpReplay } from './replay/replay.js';
@@ -106,6 +107,7 @@ Promise.all([400, 500, 600].map(w => document.fonts.load(`${w} 12px "Plex Conden
 setUpEvents();
 setUpDom();
 setUpPanel();
+setUpDesk();
 setUpNews();
 mergeNews();
 bookSend();

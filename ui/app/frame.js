@@ -5,6 +5,7 @@ import { drawView } from '../chart/view.js';
 import { $ } from '../common/dom.js';
 import { fmt } from '../common/format.js';
 import { tickJournal } from '../journal/panel.js';
+import { tickDesk } from '../trading/panel.js';
 import { market } from '../market/data.js';
 import { eventsDue } from '../market/order-events.js';
 import { drawLadder } from '../panels/dom.js';
@@ -52,6 +53,7 @@ export function frame() {
     drawTape();
     drawIndicatorList();
     tickJournal();
+    tickDesk();
     if (eventsDue && performance.now() - eventsAt > 400) {
       eventsAt = performance.now();
       renderEvents();

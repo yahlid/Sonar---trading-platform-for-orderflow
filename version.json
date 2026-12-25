@@ -1,12 +1,9 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "new": [
-    "Tidemark is now called Flowdex, with a new logo.",
-    "Two themes: Dark and Light. Switch in Settings, Theme.",
-    "A ring at the right of the CVD shows how far buyers or sellers are ahead.",
-    "The Bookmap style heatmap has the same black background as the charts.",
-    "Every part (chart, DOM, heatmap, order panel) can be moved and closed on its own.",
-    "New settings window, with many more settings for the volume profile.",
-    "Rebuilt in Rust: opens faster and uses far less memory. Your settings, journal and recordings stay."
+    "Practice trading panel on the right: market, limit and stop orders, SL, TP, breakeven and trailing stop. No real order is ever sent.",
+    "Your orders and position stand on the chart. Drag a line to move it, press X to remove it.",
+    "Volume profile in new colors. Choose total volume, total trades or delta for each side.",
+    "Big trades are green and red rings, and the largest ones are filled."
   ]
 }

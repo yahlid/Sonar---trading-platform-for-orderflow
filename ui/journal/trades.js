@@ -28,6 +28,9 @@ export let bookSay = '';
 export let bookPick = null;
 export const groupOf = t => (t.kind === 'live' ? 'live' : t.sim ? 'sim' : 'practice'); // each has its own list and total
 
+/* Are the prices of this moment invented? */
+export const isSim = () => (playback.now ? !!playback.now.src.simulated : market.status === 'demo');
+
 const practising = () => !!playback.now || market.status === 'demo';
 
 export const kindNow = () => (practising() ? 'practice' : 'live');
@@ -65,6 +68,7 @@ function goodTrade(t) {
     tick: num(t.tick, 0.25),
     kind: t.kind === 'live' ? 'live' : 'practice',
     sim: !!t.sim,
+    paper: !!t.paper, // filled in the trading panel, not written down
     of: String(t.of || ''),
     side: t.side < 0 ? -1 : 1,
     n: Math.max(1, Math.round(num(t.n, 1))),
@@ -99,6 +103,14 @@ export async function bookSend(change) {
   renderJournal();
 }
 
+/* Finished practice trades, written one after the other. */
+let writing = Promise.resolve();
+export function noteTrades(list) {
+  trades = [...trades, ...list];
+  for (const put of list) writing = writing.then(() => bookSend({ put }));
+  renderJournal();
+}
+
 /* side: 1 bought, -1 sold. Without a moment and price it is now, at the last price. */
 export function gotIn(side, when = nowMs(), p = chart.last?.[1]) {
   if (p === undefined || !settings) return;
@@ -114,7 +126,7 @@ export function gotIn(side, when = nowMs(), p = chart.last?.[1]) {
       contract: market.contract,
       tick: market.tick,
       kind: kindNow(),
-      sim: playback.now ? !!playback.now.src.simulated : market.status === 'demo',
+      sim: isSim(),
       of: playback.now?.of || '',
       side,
       n: settings.book.n,

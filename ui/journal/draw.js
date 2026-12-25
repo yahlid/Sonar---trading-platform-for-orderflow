@@ -1,6 +1,6 @@
 /* Your trades on the charts. */
 
-import { kindNow, openTrade, result, ticksOf, trades } from './trades.js';
+import { isSim, kindNow, openTrade, result, ticksOf, trades } from './trades.js';
 import { font, rect, seg, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { clamp } from '../common/math.js';
@@ -25,7 +25,7 @@ export function drawTrades(g) {
 /* In replay nothing shows before its time. */
 const isHere = (t, now) =>
   t.contract === market.contract &&
-  t.kind === kindNow() &&
+  (t.paper ? t.sim === isSim() : t.kind === kindNow()) &&
   t.t1 <= now &&
   !(t.of && playback.now && t.of !== playback.now.of);
 
@@ -81,7 +81,9 @@ function drawMarks(g, t, done) {
   if (options.exLabels && options.donePl !== 'none') outcome(g, t, ...b);
 }
 
-/* The tip is at your price. */
+/* Where you got in, with a trade that is still open. The tip is at your price. */
+export const drawEntry = (g, x, y, side) => mark(g, colorOf({ side }), () => arrow(g, x, y, side));
+
 function arrow(g, x, y, side) {
   g.moveTo(x, y);
   g.lineTo(x - 7, y + 12 * side);

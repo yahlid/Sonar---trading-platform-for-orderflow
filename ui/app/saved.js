@@ -9,13 +9,21 @@ import { cleanBook, cleanLimits } from '../journal/trades.js';
 import { KINDS } from '../market/order-events.js';
 import { cleanInds, cleanOptions } from '../options.js';
 import { charts, setSettings, settings } from '../state.js';
+import { cleanDesk } from '../trading/setup.js';
 import { cleanStudy } from '../study/measure.js';
 import { cleanTheme, cleanThemes } from '../theme/theme.js';
+import { MODULES } from '../tiles/modules.js';
+import { joined, leaves } from '../tiles/tree.js';
 import { COLOUR } from '../theme/palettes.js';
 import { DATES } from '../time/zones.js';
 
 /* ---- dates and times, the same for the whole program ---- */
 const cleanTime = t => ({ h12: !!t?.h12, day: t?.day !== false, date: Object.hasOwn(DATES, t?.date) ? t.date : 'dMy' });
+
+/* The trading panel stands at the right of the workspace you used last, the first time there is one. */
+function withDesk(t) {
+  if (!leaves(t.tree).includes('desk')) t.tree = joined(t.tree, 'desk', MODULES.desk.w);
+}
 
 export function loadState() {
   const raw = store.get('state', null),
@@ -69,6 +77,8 @@ export function loadState() {
     g.bigBy = o.bigBy || {};
     g.tabs = [main, starter('Order flow'), starter('Heatmap styles'), starter('Day overview')];
   }
+  if (!raw?.desk) withDesk(g.tabs[clamp(g.tab | 0, 0, g.tabs.length - 1)]);
+  g.desk = cleanDesk(g.desk);
   g.tab = clamp(g.tab | 0, 0, g.tabs.length - 1);
 }
 

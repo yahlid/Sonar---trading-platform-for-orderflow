@@ -46,6 +46,7 @@ export function evened(prof, lo, hi, n) {
     let v = 0,
       d = 0,
       k = 0,
+      t = 0,
       m = 0;
     for (let j = Math.max(lo, q - n); j <= Math.min(hi, q + n); j++) {
       const r = prof.get(j);
@@ -54,9 +55,10 @@ export function evened(prof, lo, hi, n) {
         v += r[0];
         d += r[1];
         k += r[2];
+        t += r[3];
       }
     }
-    if (v) out.set(q, [v / m, d / m, k / m]);
+    if (v) out.set(q, [v / m, d / m, k / m, t / m]);
   }
   return out;
 }

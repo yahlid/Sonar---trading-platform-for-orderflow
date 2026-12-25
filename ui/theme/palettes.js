@@ -259,7 +259,7 @@ export const COLORS = {
 
   // Order-flow events
   bigBuy: q => q.buy,
-  bigSell: q => q.sell,
+  bigSell: q => (light(q.bg) ? '#d42a2a' : '#f03a3a'),
   stackBuy: q => q.buy,
   stackSell: q => q.sell,
   absBuy: q => mix(q.buy, q.text, 0.25),
@@ -267,14 +267,23 @@ export const COLORS = {
   open: q => q.cool,
   alert: q => q.mark,
 
+  // Your orders
+  orderPos: () => '#187a4a',
+  orderSl: () => '#c4552f',
+  orderTp: () => '#b23a69',
+  orderWait: () => '#3b6ea8',
+
   // Profile and levels
   profBuy: q => q.buy,
   profSell: q => q.sell,
-  profValue: q => mix(q.sell, q.mark, 0.45),
-  profOut: q => mix(q.bg, q.text, 0.4),
+  profValue: () => '#e8641e',
+  profOut: q => (light(q.bg) ? '#ecc22f' : '#f3dc62'),
+  profPeak: q => (light(q.bg) ? '#c01818' : '#f0281c'),
+  profThin: q => (light(q.bg) ? '#a3801a' : '#a8741c'),
+  profSecond: q => q.cool,
   profPoc: q => q.extra,
-  profVah: () => palette.profValue,
-  profVal: () => palette.profValue,
+  profVah: q => (light(q.bg) ? '#c01818' : '#e02a2a'),
+  profVal: q => (light(q.bg) ? '#a8820a' : '#e8d24a'),
   vwap: q => q.extra,
   levels: q => q.cool,
   singles: q => q.mark,
