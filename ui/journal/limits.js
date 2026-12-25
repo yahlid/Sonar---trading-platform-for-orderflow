@@ -54,7 +54,7 @@ function limitWords() {
   if (!f)
     return [
       'Your limits',
-      'Type the numbers from your Lucid dashboard and see how many contracts fit your stop. Tidemark cannot see your account.',
+      'Type the numbers from your Lucid dashboard and see how many contracts fit your stop. Flowdex cannot see your account.',
     ];
   return [
     f.n

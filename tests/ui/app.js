@@ -1,4 +1,4 @@
-/* Starts Tidemark for a test file and opens its pages in a browser. Everything it saves goes to a folder that is thrown away. */
+/* Starts Flowdex for a test file and opens its pages in a browser. Everything it saves goes to a folder that is thrown away. */
 
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { after, before } from 'node:test';
 import { chromium } from 'playwright';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
-const PROGRAM = process.env.TIDEMARK || join(ROOT, 'target/debug/tidemark-server');
+const PROGRAM = process.env.FLOWDEX || join(ROOT, 'target/debug/flowdex-server');
 
 /* The modules that tests look into: app.state.chart, app.tiles.closeModule(…) and so on, inside the page. */
 const PARTS = {
@@ -36,7 +36,7 @@ let program, folder;
 
 export function useApp() {
   before(async () => {
-    folder = mkdtempSync(join(tmpdir(), 'tidemark-'));
+    folder = mkdtempSync(join(tmpdir(), 'flowdex-'));
     program = spawn(PROGRAM, ['--no-news', '--port', '0', '--folder', folder], { cwd: ROOT });
     address = await new Promise((found, failed) => {
       let said = '';
@@ -47,7 +47,7 @@ export function useApp() {
       };
       program.stdout.on('data', read);
       program.on('error', failed);
-      program.on('exit', code => failed(new Error(`Tidemark ended with ${code}: ${said}`)));
+      program.on('exit', code => failed(new Error(`Flowdex ended with ${code}: ${said}`)));
     });
     browser = await chromium.launch();
   });

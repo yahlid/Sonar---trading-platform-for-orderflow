@@ -1,4 +1,4 @@
-//! The markets Tidemark knows.
+//! The markets Flowdex knows.
 
 pub struct Symbol {
     pub root: &'static str,

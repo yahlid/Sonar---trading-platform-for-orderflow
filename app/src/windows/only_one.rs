@@ -6,11 +6,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic, SetFore
 
 use super::{wide, WINDOW_CLASS};
 
-/// Windows' mark that Tidemark is open. The setup looks for it too.
+/// Windows' mark that Flowdex is open. The setup looks for it too. Versions with the first name, Tidemark, have the same one.
 pub struct OnlyOne(HANDLE);
 
 impl OnlyOne {
-    /// None if Tidemark is open already. Its window then comes to the front.
+    /// None if Flowdex is open already. Its window then comes to the front.
     pub fn claim() -> Option<Self> {
         // SAFETY: the name ends with a zero and lives longer than the call.
         let (mark, open) = unsafe {
@@ -24,7 +24,7 @@ impl OnlyOne {
         Some(mark)
     }
 
-    /// Another Tidemark, or its setup, may start from now on.
+    /// Another Flowdex, or its setup, may start from now on.
     pub fn give_up(self) {}
 }
 

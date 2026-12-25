@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use tidemark_core::market::{symbol, Symbol, SYMBOLS};
+use flowdex_core::market::{symbol, Symbol, SYMBOLS};
 
 /// What can be set when starting. All of it has a good default.
 pub struct Options {
@@ -32,6 +32,7 @@ impl Default for Options {
     }
 }
 
+/// It has the first name of the program, so everything saved before the new name is still found.
 fn own_folder() -> PathBuf {
     if cfg!(windows) {
         dirs::data_local_dir().unwrap_or_default().join("Tidemark")

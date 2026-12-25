@@ -140,7 +140,7 @@ impl Session {
     /// A mark for a question, to recognize its answers.
     pub fn mark(&mut self) -> String {
         self.asked += 1;
-        format!("tidemark-{}", self.asked)
+        format!("flowdex-{}", self.asked)
     }
 
     /// Asks one question. The answer is None when Rithmic has no data.

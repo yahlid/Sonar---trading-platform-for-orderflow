@@ -37,5 +37,5 @@ const cell = v =>
 export function journalFile() {
   const rows = [Object.keys(COLUMNS), ...trades.map(t => Object.values(COLUMNS).map(f => f(t)))],
     text = '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
-  download('tidemark-journal.csv', new Blob([text], { type: 'text/csv' }));
+  download('flowdex-journal.csv', new Blob([text], { type: 'text/csv' }));
 }

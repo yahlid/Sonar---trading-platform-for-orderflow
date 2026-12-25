@@ -1,4 +1,4 @@
-//! An invented market, so Tidemark can be used without an account. It is always labeled as simulated.
+//! An invented market, so Flowdex can be used without an account. It is always labeled as simulated.
 
 mod dice;
 mod past;

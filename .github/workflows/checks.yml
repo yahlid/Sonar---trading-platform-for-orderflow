@@ -25,7 +25,7 @@ jobs:
       - name: Layout of the code
         run: npm run check && cargo fmt --all --check
       - name: The program without its window
-        run: cargo build --locked -p tidemark-server
+        run: cargo build --locked -p flowdex-server
       - run: npx playwright install --with-deps chromium
       - name: Click through the screens
         run: npm test

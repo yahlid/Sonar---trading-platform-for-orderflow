@@ -1,7 +1,7 @@
-//! Tidemark without its own window: it opens the simulated market and you look at it in a browser. For developing
+//! Flowdex without its own window: it opens the simulated market and you look at it in a browser. For developing
 //! and for tests.
 
-use tidemark_server::{listen, serve, Kind, Options, Program};
+use flowdex_server::{listen, serve, Kind, Options, Program};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -9,7 +9,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let options = Options::read(std::env::args().skip(1))?;
     std::fs::create_dir_all(&options.folder)?;
     let listener = listen(options.port).await?;
-    println!("Tidemark is running at http://localhost:{}  (Ctrl+C to stop)", listener.local_addr()?.port());
+    println!("Flowdex is running at http://localhost:{}  (Ctrl+C to stop)", listener.local_addr()?.port());
     let program = Program::new(options, None, false);
     program.open(Kind::Demo).await?;
     serve(listener, program, async {

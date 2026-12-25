@@ -67,7 +67,7 @@ async fn pages_and_their_rules() {
     assert_eq!(app.get("/").await.0, StatusCode::SEE_OTHER); // nothing open yet
     assert_eq!(app.post("/program/open", r#"{"what":"demo"}"#).await.0, StatusCode::OK);
     let (status, html, headers) = app.get("/").await;
-    assert!(status == StatusCode::OK && html.contains("<title>Tidemark</title>") && !html.contains("data-desktop"));
+    assert!(status == StatusCode::OK && html.contains("<title>Flowdex</title>") && !html.contains("data-desktop"));
     let rules = headers["content-security-policy"].to_str().unwrap();
     assert!(rules.contains("connect-src 'self' ws://localhost:8431") && !rules.contains("unsafe"));
     let (_, _, headers) = app.get("/ui/indicators/worker.js").await;

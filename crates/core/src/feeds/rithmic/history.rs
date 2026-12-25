@@ -1,4 +1,4 @@
-//! Trades and minutes from before Tidemark was opened. They come over a connection of their own, only while loading.
+//! Trades and minutes from before Flowdex was opened. They come over a connection of their own, only while loading.
 
 use std::time::Duration;
 

@@ -3,12 +3,12 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use flowdex_core::engine::{Engine, Running, Setup};
+use flowdex_core::feeds::{DemoFeed, Feed, RithmicFeed};
+use flowdex_core::news::{self, Calendar};
+use flowdex_core::storage::{LoginFile, Problem};
+use flowdex_core::updates::{About, Updates};
 use serde::{Deserialize, Serialize};
-use tidemark_core::engine::{Engine, Running, Setup};
-use tidemark_core::feeds::{DemoFeed, Feed, RithmicFeed};
-use tidemark_core::news::{self, Calendar};
-use tidemark_core::storage::{LoginFile, Problem};
-use tidemark_core::updates::{About, Updates};
 use tokio::sync::{watch, Mutex as AsyncMutex};
 
 use crate::Options;

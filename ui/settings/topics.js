@@ -23,7 +23,7 @@ const allGroups = () =>
     ['Heatmap', heatTopics],
     ['Order flow', [...tradeTopics, ...profileTopics, ...levelTopics]],
     ['Below the chart', belowTopics],
-    ['Tidemark', appTopics],
+    ['Flowdex', appTopics],
   ]);
 
 export const allTopics = () => allGroups().flatMap(([, list]) => list);

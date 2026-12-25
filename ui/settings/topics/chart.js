@@ -324,7 +324,7 @@ const trading = {
   name: 'Trading',
   icon: 'trade',
   in: EVERY,
-  help: 'For the trades in your journal. Tidemark only shows the market: it cannot send, change or cancel orders.',
+  help: 'For the trades in your journal. Flowdex only shows the market: it cannot send, change or cancel orders.',
   rows: () => [
     head('Alerts'),
     check('alertLines', 'Alert lines'),

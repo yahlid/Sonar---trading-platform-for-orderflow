@@ -1,6 +1,7 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "new": [
+    "Tidemark is now called Flowdex, with a new logo.",
     "Rebuilt in Rust: opens faster and uses far less memory. Your settings, journal and recordings stay."
   ]
 }

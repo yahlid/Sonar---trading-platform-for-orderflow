@@ -1,4 +1,4 @@
-//! Updates for the installed program. A new version is a release of the GitHub project. Tidemark asks GitHub for the
+//! Updates for the installed program. A new version is a release of the GitHub project. Flowdex asks GitHub for the
 //! newest one and sends nothing about you. It installs only when you say so.
 
 use std::path::{Path, PathBuf};
@@ -238,7 +238,7 @@ impl Updates {
             got?;
             return Err(DAMAGED);
         }
-        let done = self.folder.join("Tidemark Setup.exe");
+        let done = self.folder.join("Flowdex Setup.exe");
         fs::rename(part, &done).await.map_err(|_| NOT_FINISHED)?;
         Ok(done)
     }

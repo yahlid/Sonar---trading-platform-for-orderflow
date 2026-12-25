@@ -2,12 +2,12 @@ use std::io::{stdin, stdout, Write};
 use std::process::ExitCode;
 use std::time::Duration;
 
-use tidemark_core::feeds::rithmic::conformance::{stay, SYSTEM};
+use flowdex_core::feeds::rithmic::conformance::{stay, SYSTEM};
 
 const ABOUT: &str = "For Rithmic's conformance test only.  rithmic-test [hours]
 
 Before Rithmic lets a new app onto a real system, they want to see it log in to their test system and stay logged in.
-This does that and nothing else, so Tidemark itself never has to touch the order system:
+This does that and nothing else, so Flowdex itself never has to touch the order system:
   - it can only reach the system called \"Rithmic Test\", which has no real accounts and no real money
   - it logs in to the order service there, because that is where Rithmic looks, and sends no orders
 Use the TEST login that Rithmic gives you, never your Lucid login. Ask Rithmic when to run it and for how long.

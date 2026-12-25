@@ -128,8 +128,8 @@ function tabMenu() {
     item('Save to a file', () => {
       flush();
       download(
-        `${t.name}.tidemark.json`,
-        new Blob([JSON.stringify({ tidemark: 1, workspace: t, theme: settings.theme })], { type: 'application/json' }),
+        `${t.name}.flowdex.json`,
+        new Blob([JSON.stringify({ flowdex: 1, workspace: t, theme: settings.theme })], { type: 'application/json' }),
       );
     }),
     rule(),
@@ -188,17 +188,17 @@ export function setUpWorkspaces() {
     if (!f) return;
     try {
       const m = JSON.parse(await f.text());
-      if (!m.tidemark || !m.workspace) throw 0;
+      if (!(m.flowdex || m.tidemark) || !m.workspace) throw 0;
       flush();
       settings.tabs.push(cleanTab(m.workspace));
       if (m.theme) {
         const t = cleanTheme(m.theme),
-          n = `From ${f.name.replace(/\.tidemark\.json$|\.json$/, '')}`.slice(0, 40);
+          n = `From ${f.name.replace(/\.(flowdex|tidemark)\.json$|\.json$/, '')}`.slice(0, 40);
         settings.themes[n] = { ...t, name: n };
       }
       openTab(settings.tabs.length - 1);
     } catch {
-      setStatus('offline', 'That file is not a Tidemark workspace');
+      setStatus('offline', 'That file is not a Flowdex workspace');
     }
   };
 }

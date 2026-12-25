@@ -1,4 +1,4 @@
-"""Installs Tidemark on this PC like a person would, clicks through it, updates it, closes it and uninstalls it.  Run by .github/workflows/windows.yml"""
+"""Installs Flowdex on this PC like a person would, clicks through it, updates it, closes it and uninstalls it.  Run by .github/workflows/windows.yml"""
 import contextlib
 import ctypes
 import ctypes.wintypes
@@ -18,10 +18,14 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).parents[2]
 LOCAL, HOME = Path(os.environ["LOCALAPPDATA"]), Path(os.environ["USERPROFILE"])
-EXE, OWN, SHOTS = LOCAL / "Programs/Tidemark/Tidemark.exe", LOCAL / "Tidemark", ROOT / "dist/pictures"
-START = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Tidemark.lnk"
-SETUP, BEFORE = ROOT / "dist/Tidemark Setup.exe", ROOT / "dist/before/Tidemark.Setup.exe"
-BUILT = ROOT / "target/release/tidemark.exe"
+# Version 1 was called Tidemark. An update stays in its folder, and so do the settings.
+HERE, OWN, SHOTS = LOCAL / "Programs/Tidemark", LOCAL / "Tidemark", ROOT / "dist/pictures"
+EXE, EXE_1 = HERE / "Flowdex.exe", HERE / "Tidemark.exe"
+MENU = Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs"
+START = MENU / "Flowdex.lnk"
+DESKTOPS = (HOME / "Desktop", HOME / "OneDrive/Desktop")
+SETUP, BEFORE = ROOT / "dist/Flowdex Setup.exe", ROOT / "dist/before/Tidemark.Setup.exe"
+BUILT = ROOT / "target/release/flowdex.exe"
 u = ctypes.windll.user32
 failed = []
 
@@ -58,15 +62,15 @@ def windows():
         title, kind = ctypes.create_unicode_buffer(80), ctypes.create_unicode_buffer(80)
         u.GetWindowTextW(ctypes.c_void_p(h), title, 80)
         u.GetClassNameW(ctypes.c_void_p(h), kind, 80)
-        if title.value == "Tidemark" and u.IsWindowVisible(ctypes.c_void_p(h)):
+        if title.value in ("Flowdex", "Tidemark") and u.IsWindowVisible(ctypes.c_void_p(h)):
             found.append((h, kind.value))
         return True
     u.EnumWindows(each, None)
     return found
 
 
-def launch(*more):
-    return subprocess.Popen([str(EXE), "--watch", "9333", *more])
+def launch(*more, exe=EXE):
+    return subprocess.Popen([str(exe), "--watch", "9333", *more])
 
 
 def look(name):
@@ -185,7 +189,7 @@ def first(page):
     page.click("#journalButton")
     page.click("#journalSave")
     page.wait_for_selector(".toast:has-text('Saved')")
-    say(any((HOME / "Downloads").glob("tidemark-journal*.csv")), "the spreadsheet is in Downloads")
+    say(any((HOME / "Downloads").glob("flowdex-journal*.csv")), "the spreadsheet is in Downloads")
     ask(page, "(s.settings.alerts.desktop = s.settings.alerts.price = true, announce('price', 'test', true, 'Test alert', 'This is a notification'))")
     page.wait_for_timeout(2500)
     look("2 journal and notification")
@@ -226,7 +230,7 @@ def pretend_github():
             body = data
             if self.path == "/latest":
                 body = json.dumps({"tag_name": "v99.0.0", "body": "- A test", "assets": [{
-                    "name": "Tidemark.Setup.exe", "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+                    "name": "Flowdex.Setup.exe", "size": len(data), "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
                     "browser_download_url": "http://127.0.0.1:9555/setup.exe"}]}).encode()
             else:
                 asked.append(self.path)
@@ -273,13 +277,13 @@ def finish_update(app, name):
 
 
 def running():
-    return "Tidemark.exe" in subprocess.run(["tasklist", "/FI", "IMAGENAME eq Tidemark.exe"], capture_output=True, text=True).stdout
+    return "Flowdex.exe" in subprocess.run(["tasklist", "/FI", "IMAGENAME eq Flowdex.exe"], capture_output=True, text=True).stdout
 
 
 def version_1(p):
     """Installs the last version made with Python and changes something in it, like whoever updates from it did."""
-    say(install(BEFORE) == 0 and (EXE.parent / "_internal").exists(), "version 1.3 installs")
-    app = launch()
+    say(install(BEFORE) == 0 and (HERE / "_internal").exists() and EXE_1.exists(), "version 1.3 installs")
+    app = launch(exe=EXE_1)
     wait(windows, 40)
 
     def change(page):
@@ -323,11 +327,12 @@ def main():
         t = time.time()
         say(install(SETUP) == 0, "installs over it")
         print(f"        in {time.time() - t:.0f} s")
-        say(is_new() and not (EXE.parent / "_internal").exists() and START.exists(), "only the new program is there, and in the Start menu")
-        say(any(d.exists() for d in (HOME / "Desktop/Tidemark.lnk", HOME / "OneDrive/Desktop/Tidemark.lnk")), "has an icon on the desktop")
+        say(is_new() and not (HERE / "_internal").exists() and START.exists(), "only the new program is there, and in the Start menu")
+        say(any((d / "Flowdex.lnk").exists() for d in DESKTOPS), "has an icon on the desktop")
+        say(not any(f.exists() for f in (EXE_1, MENU / "Tidemark.lnk", *(d / "Tidemark.lnk" for d in DESKTOPS))), "nothing with the old name is left")
         t, app = time.time(), launch()
         w = wait(windows, 40)
-        say(bool(w) and w[0][1] == "Tidemark Window", f"opens its own window {w}")
+        say(bool(w) and w[0][1] == "Flowdex Window", f"opens its own window {w}")
         say(bool(wait(lambda: answers(8431))), "the page is there")
         print(f"        in {time.time() - t:.0f} s")
         inside(p, came_along)
@@ -336,7 +341,7 @@ def main():
         say(subprocess.run([str(EXE)], timeout=30).returncode == 0 and len(windows()) == n and app.poll() is None, "a second double-click only shows the open window")
         close(app)
         say(not wait(lambda: answers(8431), 2), "nothing keeps running")
-        said = (OWN / "tidemark.log").read_text(encoding="utf-8")
+        said = (OWN / "flowdex.log").read_text(encoding="utf-8")
         say("notification sent" in said, "sends a notification to Windows")
         say("ERROR" not in said and "WARN" not in said, "no errors in the log")
         print(said[-3000:])
@@ -350,17 +355,17 @@ def main():
         wait(windows, 40)
         inside(p, damaged_then_good)
         finish_update(app, "update")
-        print((OWN / "tidemark.log").read_text(encoding="utf-8")[-1500:])
+        print((OWN / "flowdex.log").read_text(encoding="utf-8")[-1500:])
         app = launch()
         wait(windows, 40)
         inside(p, again)
         close(app)
-    un = next(EXE.parent.glob("unins*.exe"))
+    un = next(HERE.glob("unins*.exe"))
     subprocess.run([str(un), "/VERYSILENT", "/SUPPRESSMSGBOXES"], timeout=120)
     say(bool(wait(lambda: not EXE.exists() and not START.exists(), 30)), "uninstalls")
     say((OWN / "settings/state.json").exists(), "the settings are saved in your folder")
     say((OWN / "recordings/journal.json").exists(), "your journal stays after uninstalling")
-    print((OWN / "tidemark.log").read_text(encoding="utf-8")[-3000:])
+    print((OWN / "flowdex.log").read_text(encoding="utf-8")[-3000:])
     print("\nAll fine" if not failed else f"\n{len(failed)} failed")
     return len(failed)
 
@@ -370,5 +375,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except Exception:
         look("0 where it stopped")
-        print((OWN / "tidemark.log").read_text(encoding="utf-8")[-5000:])
+        print((OWN / "flowdex.log").read_text(encoding="utf-8")[-5000:])
         raise

@@ -1,4 +1,4 @@
-//! Tidemark as an installed program: its own window, no browser and no console.
+//! Flowdex as an installed program: its own window, no browser and no console.
 //!
 //! The window shows the pages of the local server. Pages get no access to Tauri: what they may ask for is in
 //! `crates/server/src/routes/program.rs`, and nothing else.
@@ -21,30 +21,30 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use std::time::Duration;
 
+use flowdex_server::{listen, serve, Options, Program};
 use tauri::async_runtime::block_on;
-use tidemark_server::{listen, serve, Options, Program};
 use tokio::sync::oneshot;
 
 use shell::Shell;
 
-const NAME: &str = "Tidemark";
+const NAME: &str = "Flowdex";
 const NO_WEBVIEW: &str =
-    "Tidemark needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC.\n\n\
-    Press OK to open its page at Microsoft. Install it, then start Tidemark again.";
+    "Flowdex needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC.\n\n\
+    Press OK to open its page at Microsoft. Install it, then start Flowdex again.";
 const WEBVIEW_PAGE: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 
 fn main() -> ExitCode {
     let options = match Options::read(std::env::args().skip(1)) {
         Ok(o) => o,
         Err(e) => {
-            system::tell(&format!("Tidemark was started with something it does not know: {e}"));
+            system::tell(&format!("Flowdex was started with something it does not know: {e}"));
             return ExitCode::FAILURE;
         }
     };
     let Some(only) = system::OnlyOne::claim() else { return ExitCode::SUCCESS };
-    let log = options.folder.join("tidemark.log");
+    let log = options.folder.join("flowdex.log");
     if let Err(e) = std::fs::create_dir_all(&options.folder).and_then(|()| logs::start(&log)) {
-        system::tell(&format!("Tidemark cannot write in its folder:\n{}\n\n{e}", options.folder.display()));
+        system::tell(&format!("Flowdex cannot write in its folder:\n{}\n\n{e}", options.folder.display()));
         return ExitCode::FAILURE;
     }
     if tauri::webview_version().is_err() {
@@ -54,18 +54,16 @@ fn main() -> ExitCode {
     let shell = match run(options) {
         Ok(shell) => shell,
         Err(e) => {
-            log::error!("Tidemark stopped: {e}");
-            system::tell(&format!("Tidemark could not start.\n\nThe reason is in this file:\n{}", log.display()));
+            log::error!("Flowdex stopped: {e}");
+            system::tell(&format!("Flowdex could not start.\n\nThe reason is in this file:\n{}", log.display()));
             return ExitCode::FAILURE;
         }
     };
     if let Some(setup) = shell.to_install() {
-        only.give_up(); // the setup refuses to start while Tidemark is open
+        only.give_up(); // the setup refuses to start while Flowdex is open
         if let Err(e) = system::start_setup(&setup) {
             log::error!("the setup did not start: {e}");
-            system::tell(
-                "Windows did not let the update start. The version you have still works: open Tidemark again.",
-            );
+            system::tell("Windows did not let the update start. The version you have still works: open Flowdex again.");
         }
     }
     ExitCode::SUCCESS

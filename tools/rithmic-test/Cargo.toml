@@ -7,5 +7,5 @@ license.workspace = true
 
 [dependencies]
 rpassword = "7"
-tidemark-core = { workspace = true, features = ["conformance"] }
+flowdex-core = { workspace = true, features = ["conformance"] }
 tokio = { workspace = true, features = ["signal"] }

@@ -35,7 +35,7 @@ pub struct Calendar {
     pub events: Vec<Release>,
 }
 
-/// The last download, kept so that opening Tidemark often does not download often.
+/// The last download, kept so that opening Flowdex often does not download often.
 #[derive(Serialize, Deserialize)]
 struct Cache {
     /// Seconds since 1970.

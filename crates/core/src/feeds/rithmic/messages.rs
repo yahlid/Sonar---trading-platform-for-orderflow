@@ -1,6 +1,6 @@
-//! The few messages of Rithmic's R | Protocol API that Tidemark uses. There are none for orders.
+//! The few messages of Rithmic's R | Protocol API that Flowdex uses. There are none for orders.
 //!
-//! The numbers are Rithmic's own. Fields that Tidemark does not look at are left out.
+//! The numbers are Rithmic's own. Fields that Flowdex does not look at are left out.
 
 use prost::Message;
 

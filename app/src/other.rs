@@ -1,4 +1,4 @@
-//! Tidemark is made for Windows. This is just enough to open its window elsewhere while developing.
+//! Flowdex is made for Windows. This is just enough to open its window elsewhere while developing.
 
 use std::ffi::OsStr;
 use std::io;

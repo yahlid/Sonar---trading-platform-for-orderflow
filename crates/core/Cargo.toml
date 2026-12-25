@@ -1,12 +1,12 @@
 [package]
-name = "tidemark-core"
-description = "Everything Tidemark does without a window: market data, order events, recordings, journal, news, updates"
+name = "flowdex-core"
+description = "Everything Flowdex does without a window: market data, order events, recordings, journal, news, updates"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [features]
-# Lets the test program for Rithmic log in to their order service. Tidemark itself is built without it.
+# Lets the test program for Rithmic log in to their order service. Flowdex itself is built without it.
 conformance = []
 
 [dependencies]

@@ -1,4 +1,4 @@
-//! Everything Tidemark does without a window.
+//! Everything Flowdex does without a window.
 //!
 //! - [`market`]   one market: trades, waiting orders and their history
 //! - [`orders`]   what happens to the large waiting orders: placed, filled, pulled, refilled
@@ -8,7 +8,7 @@
 //! - [`news`]     the economic calendar
 //! - [`updates`]  new versions of the program
 //!
-//! Tidemark only looks at data. Nothing in here can place, change or cancel an order.
+//! Flowdex only looks at data. Nothing in here can place, change or cancel an order.
 
 pub mod engine;
 pub mod feeds;

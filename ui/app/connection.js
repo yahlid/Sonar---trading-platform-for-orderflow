@@ -62,7 +62,7 @@ export function receive(m) {
     loadEvents(m.events);
     if (m.symbols) $('symbol').replaceChildren(...m.symbols.map(s => make('option', { textContent: s })));
     $('symbol').value = m.root;
-    document.title = `${playback.now ? 'Replay ' : ''}${m.contract} Tidemark`;
+    document.title = `${playback.now ? 'Replay ' : ''}${m.contract} Flowdex`;
     if (!same) {
       setDomMid(null);
       mouse.draft = mouse.moving = null;

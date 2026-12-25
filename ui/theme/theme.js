@@ -8,7 +8,7 @@ import { COLOUR, LOOKS, PARTS, THEMES, palette } from './palettes.js';
 
 export const deskTheme = (scale, own) => cleanTheme({ name: 'Desk', main: THEMES.Desk, own, scale });
 
-/* The look of version 1.2. Whoever still has the colors Tidemark came with gets the new ones. Colors changed by hand stay. */
+/* The look of version 1.2. Whoever still has the colors Flowdex came with gets the new ones. Colors changed by hand stay. */
 export const newLook = t =>
   t.name === 'Tidemark' &&
   Object.keys(t.own).every(k => /^(bk|at|dc)_/.test(k)) &&

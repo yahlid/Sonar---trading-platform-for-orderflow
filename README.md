@@ -4,19 +4,19 @@ An order-flow charting app that runs on your own computer. It has its own design
 affiliated with any other charting product or with Rithmic. It is view-only and cannot place orders.
 
 ## Install on Windows
-Download **Tidemark.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs
+Download **Flowdex.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Flowdex is then in the Start menu and on the desktop, and opens in its own window. It needs
 no administrator password.
 
 - **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
 - **Data** at the top opens the start page: simulated market, live data, and your Rithmic login with a check of the connection.
-- Your recordings, journal, settings and login are in the folder `%LOCALAPPDATA%\Tidemark` (*Open my folder* on the start page). They stay when you update or uninstall.
-- **To update**, press **Update** at the top. It appears when there is a new version. Tidemark downloads it, checks that it is the right file, closes for a moment and opens again. Nothing is installed until you press it.
+- Your recordings, journal, settings and login are in the folder `%LOCALAPPDATA%\Tidemark` (the first name of the program; *Open my folder* on the start page). They stay when you update or uninstall.
+- **To update**, press **Update** at the top. It appears when there is a new version. Flowdex downloads it, checks that it is the right file, closes for a moment and opens again. Nothing is installed until you press it.
   To go back to an older version, install that one from the [list of releases](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases).
 - **To remove it**, use *Installed apps* in the Windows settings.
-- Pictures, spreadsheets and workspaces you save go to your Downloads folder. If something goes wrong, `tidemark.log` in your folder says why.
+- Pictures, spreadsheets and workspaces you save go to your Downloads folder. If something goes wrong, `flowdex.log` in your folder says why.
 
 **Making a new version**: raise the number in `version.json`, write what is new there, and push. GitHub builds the setup file, installs it on a Windows machine, clicks through it and updates it.
-Only if all of that works does it become a release, and every installed Tidemark then offers it.
+Only if all of that works does it become a release, and every installed Flowdex then offers it.
 
 ## Connect Rithmic
 1. Ask Lucid whether your account may use **R | Protocol API** with your own app. Do not connect before they say yes.
@@ -27,7 +27,7 @@ Only if all of that works does it become a release, and every installed Tidemark
 5. Choose live data on the start page.
 
 **Rithmic's test.** Before a new app may use a real system, Rithmic wants to see it log in to their test system and stay there. `cargo run --release -p rithmic-test` does only that. It can only
-reach the system called "Rithmic Test", asks for the test login Rithmic gives you (not your Lucid login), and sends no orders. Tidemark itself never logs in to the order system.
+reach the system called "Rithmic Test", asks for the test login Rithmic gives you (not your Lucid login), and sends no orders. Flowdex itself never logs in to the order system.
 
 This was tested against a pretend Rithmic server, not the real one. Before trusting it, compare prices, delta and single prints with a platform you already use.
 
@@ -74,7 +74,7 @@ The right-click menu also copies the price, sets an alert or a line there, shows
 
 ## Colors
 The frame is grey so that color is kept for the market. Press **Colors** to change anything. Pick a theme
-(*Tidemark* and *Mint and orange* are the looks of earlier versions), change a main color (everything that uses it follows), or open a group and change
+(*Classic* and *Mint and orange* are the looks of earlier versions), change a main color (everything that uses it follows), or open a group and change
 one color on its own. Save the result as your own theme. Indicator line colors are in the Indicators window.
 
 ## The three views
@@ -103,7 +103,7 @@ They only hide things on the picture. The DOM, the numbers and the recordings al
 
 **Bands are orders that are still waiting.** Color shows size. A band starts when the order is placed and ends at the
 moment the orders are gone, and the space after it goes back to the background color. That happens when:
-- **price goes through**: the orders were filled. Tidemark also removes them itself if a trade happens beyond them and
+- **price goes through**: the orders were filled. Flowdex also removes them itself if a trade happens beyond them and
   the exchange's own message is late;
 - **they are pulled**: the band stops although price was not there;
 - **only small orders are left**: small orders are not drawn, so big ones stand out. How much **Auto** hides is set with
@@ -144,7 +144,7 @@ The next level above and below the screen is named at the edge, with how far awa
 again only after price has been well away from it, so a price that hovers around a level does not keep ringing.
 
 ## Large orders: placed, pulled, filled, refilled
-Tidemark follows every large waiting order and compares two things ten times a second: how the size at its price changed, and how
+Flowdex follows every large waiting order and compares two things ten times a second: how the size at its price changed, and how
 much traded there. Marks appear on the Heatmap view, and everything is listed in the **Events** panel.
 
 - **✓ Filled**: the order is gone and at least half of it traded at that price.
@@ -161,12 +161,12 @@ also decides whether it was filled or pulled. An order that slowly shrinks to an
 their kind in the hour before them, and pulled orders only within 20 ticks of the price. You can set your own sizes.
 
 The feed gives the total size per price, not single orders and not who placed them. So these are estimates, and nothing is
-called spoofing. Rithmic also has an order-by-order feed. Tidemark does not use it yet; it needs that permission on your data account.
+called spoofing. Rithmic also has an order-by-order feed. Flowdex does not use it yet; it needs that permission on your data account.
 
 ## Alerts
 Press **Alerts** to choose what you want to be told about, with a message on screen, a sound, or a desktop notification.
 Reaching a key level rings too, unless you turn it off. For a price alert, right-click a chart or type the price. It goes off once, when the price touches or passes it, and only for the
-market that is open. The same alert at the same price is held back for 30 seconds. Alerts need Tidemark to be open.
+market that is open. The same alert at the same price is held back for 30 seconds. Alerts need Flowdex to be open.
 The speaker at the bottom right turns every sound off or on. **Settings**, *Sound* has the volume, which alerts ring, and whether messages show on the screen.
 
 ## Recording and replay
@@ -192,7 +192,7 @@ It needs days of recorded real data to be useful. On the simulated market it say
 
 ## Journal
 Press **Journal** at the bottom. **I bought** and **I sold** write down a trade at the last price, and **I closed it** ends it. Or right-click the chart at the place
-where you got in or out. These are notes to yourself. Nothing is sent to your broker, and Tidemark does not see your real trades.
+where you got in or out. These are notes to yourself. Nothing is sent to your broker, and Flowdex does not see your real trades.
 
 - Each trade keeps its result, how far it went for you and against you, and your note. Click it to change the numbers.
 - **Go to this moment** opens the recording 30 seconds before you got in.
@@ -202,7 +202,7 @@ where you got in or out. These are notes to yourself. Nothing is sent to your br
 
 ## Your limits
 At the top of the Journal. Type the numbers from your Lucid dashboard, and it says how many contracts fit your stop, which limit decides, and how many micros would fit.
-Tidemark cannot see your account and does not know Lucid's rules. Losses in live trades you wrote down are taken off, wins do not add room. The room to your max loss can move,
+Flowdex cannot see your account and does not know Lucid's rules. Losses in live trades you wrote down are taken off, wins do not add room. The room to your max loss can move,
 so type it again each day. It reminds you when the numbers are from an earlier day. It only calculates: it cannot stop you from trading.
 
 ## When data stops
@@ -260,5 +260,5 @@ You can add your own events.
 The typefaces are Open Sans and IBM Plex Sans Condensed, free to use under the license in `ui/fonts/LICENSE.txt`.
 
 ## For developers
-Tidemark is written in Rust, with [Tauri](https://tauri.app) for its window. The screens are plain JavaScript without a build step.
+Flowdex is written in Rust, with [Tauri](https://tauri.app) for its window. The screens are plain JavaScript without a build step.
 [docs/CODE.md](docs/CODE.md) says what is where, how to run it and how to test it.

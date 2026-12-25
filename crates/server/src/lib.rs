@@ -1,4 +1,4 @@
-//! The small local server the window of Tidemark talks to. It listens on this computer only.
+//! The small local server the window of Flowdex talks to. It listens on this computer only.
 //!
 //! - [`program`]  what is open: the simulated market or live data, the login, updates
 //! - [`options`]  what can be set when starting
@@ -31,7 +31,7 @@ pub async fn listen(first: u16) -> io::Result<TcpListener> {
             return Ok(l);
         }
     }
-    Err(io::Error::other("Another program uses all the addresses Tidemark can use. Restart your PC and try again."))
+    Err(io::Error::other("Another program uses all the addresses Flowdex can use. Restart your PC and try again."))
 }
 
 /// Answers until `end`, then saves and logs out.

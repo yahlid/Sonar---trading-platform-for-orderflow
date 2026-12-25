@@ -22,12 +22,15 @@ function wear(theme) {
   renderSettings();
 }
 
+/* The program had another name when this theme was made. Saved settings still call it that. */
+const THEME_NAMES = { Tidemark: 'Classic' };
+
 function themeRow() {
   const names = [...Object.keys(THEMES), ...Object.keys(settings.themes)],
     list = make(
       'select',
       { onchange: () => setTheme(list.value) },
-      ...names.map(n => make('option', { textContent: n, value: n })),
+      ...names.map(n => make('option', { textContent: THEME_NAMES[n] || n, value: n })),
     );
   list.value = settings.theme.name;
   return make('label', { className: 'row field' }, 'Theme', list);
@@ -67,7 +70,7 @@ const textSize = () => {
 
 /* ---- keeping a theme ---- */
 function keepTheme(name) {
-  const n = THEMES[name] ? name + ' (mine)' : name,
+  const n = THEMES[name] ? (THEME_NAMES[name] || name) + ' (mine)' : name,
     t = settings.theme;
   t.name = n;
   settings.themes[n] = copy(t);

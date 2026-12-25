@@ -37,11 +37,11 @@ function updateMenu() {
     { id: 'updateNow', disabled: update.percent !== null },
   );
   return [
-    title(`Tidemark ${update.new.version}`),
+    title(`Flowdex ${update.new.version}`),
     make('ul', {}, ...update.new.notes.map(s => make('li', { textContent: s }))),
     now,
     make('small', {
-      textContent: `You have ${update.version}. It downloads ${update.new.mb} MB, then Tidemark closes for a moment and opens again. Your journal, recordings and settings stay.`,
+      textContent: `You have ${update.version}. It downloads ${update.new.mb} MB, then Flowdex closes for a moment and opens again. Your journal, recordings and settings stay.`,
     }),
     make('small', { id: 'updateSay', role: 'status', textContent: update.error }),
   ];

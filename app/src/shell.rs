@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
+use flowdex_server::Desktop;
 use tauri::{AppHandle, Manager, WebviewWindow};
-use tidemark_server::Desktop;
 
 use crate::system;
 

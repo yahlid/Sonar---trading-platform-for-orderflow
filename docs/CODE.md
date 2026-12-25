@@ -26,6 +26,7 @@ A line only ever goes one way: `core` does not use `server`, and `server` does n
 | `crates/core/src/updates.rs` | Looks for a new version, downloads it and checks it |
 | `crates/server/src/routes` | One file per group of addresses. `guard.rs` refuses requests from other websites |
 | `app/src` | The window. `windows/` has what only Windows has. Pages get no access to Tauri |
+| `app/icons` | The logo: `icon.svg`, `icon-small.svg` for 32 pixels and less, and the files for Windows made from them |
 | `tools/rithmic-test` | The separate program for Rithmic's conformance test |
 
 ## Screens (`ui`)
@@ -60,8 +61,8 @@ A line only ever goes one way: `core` does not use `server`, and `server` does n
 ## Run it
 
 ```sh
-cargo run -p tidemark-server     # simulated market at http://localhost:8431, reads ui/ from disk: reload to see a change
-cargo run -p tidemark            # in its own window
+cargo run -p flowdex-server     # simulated market at http://localhost:8431, reads ui/ from disk: reload to see a change
+cargo run -p flowdex            # in its own window
 ```
 
 ## Test it
@@ -70,7 +71,7 @@ cargo run -p tidemark            # in its own window
 cargo test --workspace
 cargo clippy --workspace -- -D warnings
 
-cargo build -p tidemark-server   # the screen tests use this program
+cargo build -p flowdex-server   # the screen tests use this program
 cd tests/ui && npm ci && npx playwright install chromium && npm test
 ```
 
@@ -81,4 +82,4 @@ it is meant for GitHub and not for your own computer.
 ## Make a new version
 
 Raise the number in `version.json` and in `Cargo.toml`, write what is new, and push to `main`. GitHub builds the setup file and tries it on Windows. Only if all of
-that works does it become a release, and every installed Tidemark then offers it.
+that works does it become a release, and every installed Flowdex then offers it.

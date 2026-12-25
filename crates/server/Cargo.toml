@@ -1,6 +1,6 @@
 [package]
-name = "tidemark-server"
-description = "The small local server the window of Tidemark talks to"
+name = "flowdex-server"
+description = "The small local server the window of Flowdex talks to"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,7 +14,7 @@ include_dir = "0.7"
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tidemark-core.workspace = true
+flowdex-core.workspace = true
 tokio = { workspace = true, features = ["signal"] }
 
 [dev-dependencies]

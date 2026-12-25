@@ -13,7 +13,7 @@ pub fn prepare() {
 pub fn client(seconds: u64) -> reqwest::Result<reqwest::Client> {
     prepare();
     reqwest::Client::builder()
-        .user_agent("Tidemark")
+        .user_agent("Flowdex")
         .timeout(Duration::from_secs(seconds))
         .read_timeout(Duration::from_secs(30))
         .build()

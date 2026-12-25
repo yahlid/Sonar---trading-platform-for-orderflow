@@ -873,6 +873,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "flowdex"
+version = "1.9.1"
+dependencies = [
+ "env_logger",
+ "flowdex-server",
+ "log",
+ "tauri",
+ "tauri-build",
+ "tauri-winrt-notification",
+ "tokio",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "flowdex-core"
+version = "1.9.1"
+dependencies = [
+ "chrono",
+ "flate2",
+ "fs4",
+ "futures-util",
+ "log",
+ "prost",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "serde_tuple",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tokio-tungstenite 0.30.0",
+]
+
+[[package]]
+name = "flowdex-server"
+version = "1.9.1"
+dependencies = [
+ "axum",
+ "dirs 6.0.0",
+ "env_logger",
+ "flowdex-core",
+ "futures-util",
+ "include_dir",
+ "log",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tower",
+]
+
+[[package]]
 name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2702,10 +2755,10 @@ dependencies = [
 
 [[package]]
 name = "rithmic-test"
-version = "1.9.0"
+version = "1.9.1"
 dependencies = [
+ "flowdex-core",
  "rpassword",
- "tidemark-core",
  "tokio",
 ]
 
@@ -3730,59 +3783,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "tidemark"
-version = "1.9.0"
-dependencies = [
- "env_logger",
- "log",
- "tauri",
- "tauri-build",
- "tauri-winrt-notification",
- "tidemark-server",
- "tokio",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "tidemark-core"
-version = "1.9.0"
-dependencies = [
- "chrono",
- "flate2",
- "fs4",
- "futures-util",
- "log",
- "prost",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "serde_tuple",
- "sha2",
- "tempfile",
- "tokio",
- "tokio-tungstenite 0.30.0",
-]
-
-[[package]]
-name = "tidemark-server"
-version = "1.9.0"
-dependencies = [
- "axum",
- "dirs 6.0.0",
- "env_logger",
- "futures-util",
- "include_dir",
- "log",
- "serde",
- "serde_json",
- "tempfile",
- "tidemark-core",
- "tokio",
- "tower",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-//! What only Windows knows: one Tidemark at a time, the dark title bar, notifications, messages and the setup.
+//! What only Windows knows: one Flowdex at a time, the dark title bar, notifications, messages and the setup.
 
 mod look;
 mod messages;
@@ -13,7 +13,7 @@ pub use only_one::OnlyOne;
 pub use setup::start_setup;
 
 /// How Windows tells our window apart from others with the same title.
-const WINDOW_CLASS: &str = "Tidemark Window";
+const WINDOW_CLASS: &str = "Flowdex Window";
 
 /// Text as Windows wants it.
 fn wide(s: impl AsRef<std::ffi::OsStr>) -> Vec<u16> {

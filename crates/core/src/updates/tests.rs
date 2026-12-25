@@ -41,7 +41,7 @@ async fn setting() -> Setting {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let address = format!("http://{}", listener.local_addr().unwrap());
     let release = json!({"tag_name": "v1.10.0", "body": "- Faster\r\n\r\n- Nicer\n", "assets": [{"name": "notes.txt"}, {
-        "name": "Tidemark.Setup.exe", "size": file.len(), "digest": format!("sha256:{}", hash(&file)),
+        "name": "Flowdex.Setup.exe", "size": file.len(), "digest": format!("sha256:{}", hash(&file)),
         "browser_download_url": format!("{address}/setup.exe")}]});
     let github = Arc::new(GitHub { release: Mutex::new(Some(release)), sent: Mutex::new(file.clone()) });
     let answers = github.clone();
