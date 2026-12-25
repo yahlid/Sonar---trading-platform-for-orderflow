@@ -3,125 +3,7 @@
 import { light, mix } from '../common/colors.js';
 
 export const THEMES = {
-  Desk: {
-    bg: '#161617',
-    text: '#e3e3e6',
-    buy: '#3ccf4e',
-    sell: '#9d6bf0',
-    mark: '#f0b429',
-    cool: '#57b6e8',
-    extra: '#e23fd2',
-    heat0: '#16161c',
-    heat1: '#2a1050',
-    heat2: '#7a2be0',
-    heat3: '#c99bff',
-    own: { app: '#1d1d1f', panel: '#2a2a2d', profValue: '#e06a1f', profPoc: '#ee35e0', vwap: '#f0b429' },
-  },
-  Tidemark: {
-    bg: '#151a1d',
-    text: '#dbe1e3',
-    buy: '#2fae70',
-    sell: '#dd4f40',
-    mark: '#dfb648',
-    cool: '#5aa9d8',
-    extra: '#b3a4e6',
-    heat0: '#16323f',
-    heat1: '#2f86b5',
-    heat2: '#f0e25c',
-    heat3: '#ee6a14',
-  },
-  'Mint and orange': {
-    bg: '#17191c',
-    text: '#dfe2dc',
-    buy: '#62bfa6',
-    sell: '#e58d5c',
-    mark: '#e6cf73',
-    cool: '#8fb4e0',
-    extra: '#b9a3e3',
-    heat0: '#1b1e23',
-    heat1: '#4e3a5c',
-    heat2: '#a65862',
-    heat3: '#eed68c',
-  },
-  'Deep water': {
-    bg: '#0d1824',
-    text: '#d8e4ea',
-    buy: '#4cc3d9',
-    sell: '#e8798c',
-    mark: '#f0c36a',
-    cool: '#8aa9f0',
-    extra: '#c49be0',
-    heat0: '#0f1c2a',
-    heat1: '#1d4a6b',
-    heat2: '#3a9d9b',
-    heat3: '#f3e6a0',
-  },
-  Paper: {
-    bg: '#f4f2ec',
-    text: '#26292b',
-    buy: '#1f8a70',
-    sell: '#c4532a',
-    mark: '#a87800',
-    cool: '#2f68a8',
-    extra: '#7650ab',
-    heat0: '#ece9e1',
-    heat1: '#c9c3dd',
-    heat2: '#c98493',
-    heat3: '#8f2f3f',
-  },
-  'Green and red': {
-    bg: '#121416',
-    text: '#e2e4e4',
-    buy: '#3fb950',
-    sell: '#e5534b',
-    mark: '#e3b341',
-    cool: '#6cb0f5',
-    extra: '#bc8cf2',
-    heat0: '#15181b',
-    heat1: '#2b4a63',
-    heat2: '#c08a35',
-    heat3: '#fff0b8',
-  },
-  'Blue and orange': {
-    bg: '#16181d',
-    text: '#e4e4e0',
-    buy: '#5aa2f0',
-    sell: '#f0953c',
-    mark: '#f2e07a',
-    cool: '#9fc6c0',
-    extra: '#d79fd0',
-    heat0: '#191c22',
-    heat1: '#33466b',
-    heat2: '#7d8fa8',
-    heat3: '#fbf3cf',
-  },
-  'Bookmap colors': {
-    bg: '#1f2a30',
-    text: '#dde5e8',
-    buy: '#35d46a',
-    sell: '#f0443a',
-    mark: '#f2d23c',
-    cool: '#4aa8d8',
-    extra: '#c9a0e8',
-    heat0: '#0a141d',
-    heat1: '#1d5f8a',
-    heat2: '#f2e24a',
-    heat3: '#dd1f1a',
-  },
-  'ATAS colors': {
-    bg: '#16161d',
-    text: '#dcdde2',
-    buy: '#6b9bd6',
-    sell: '#e83a56',
-    mark: '#e8c14a',
-    cool: '#2bb39a',
-    extra: '#a98be0',
-    heat0: '#15151c',
-    heat1: '#122a72',
-    heat2: '#1f8a4a',
-    heat3: '#56d653',
-  },
-  'DeepCharts colors': {
+  'Dark theme': {
     bg: '#0c0c0d',
     text: '#e8e8ea',
     buy: '#1fc82c',
@@ -134,9 +16,22 @@ export const THEMES = {
     heat2: '#7a2be0',
     heat3: '#c99bff',
   },
+  'Light theme': {
+    bg: '#ffffff',
+    text: '#1d2126',
+    buy: '#12963a',
+    sell: '#7c35d6',
+    mark: '#a86f00',
+    cool: '#0b7f98',
+    extra: '#c01fb4',
+    heat0: '#ffffff',
+    heat1: '#dccff5',
+    heat2: '#9a5ae6',
+    heat3: '#43108f',
+  },
 };
 
-/* Heatmap styles. Each has its own way of drawing and its own colors, all of which can be changed. */
+/* Heatmap styles. Each has its own way of drawing and its own colors. On the light theme they get lighter ones. */
 export const LOOKS = {
   bookmap: {
     name: 'Bookmap style',
@@ -158,8 +53,9 @@ export const LOOKS = {
       cut: 0.86,
     },
     heat: ['#12384c', '#0f5f88', '#4fa9d6', '#f1f3e4', '#ffe733', '#ff7a0a', '#e81a0c'],
+    onLight: { heat: ['#dcebf4', '#a6cfe6', '#4c9fd0', '#f2dc6a', '#f7b500', '#ff7a0a', '#d8160a'] },
     c: {
-      bg: '#161d20',
+      bg: '#0c0c0d',
       line: '#8d9a9e',
       text: '#e6ebec',
       dim: '#97a4a8',
@@ -205,6 +101,10 @@ export const LOOKS = {
     },
     bids: ['#16161d', '#0c1c5c', '#1c7a55', '#4fd44c'],
     asks: ['#16161d', '#4a0f22', '#96142a', '#e01c2c'],
+    onLight: {
+      bids: ['#ffffff', '#cfdcf7', '#6fbf98', '#1f9a3c'],
+      asks: ['#ffffff', '#f7cdd6', '#e06a80', '#c01028'],
+    },
     c: {
       bg: '#16161d',
       line: '#b9bac6',
@@ -252,6 +152,10 @@ export const LOOKS = {
     },
     bids: ['#000000', '#07300f', '#0fa61d', '#4dff2e'],
     asks: ['#000000', '#25104a', '#7424d8', '#cf9dff'],
+    onLight: {
+      bids: ['#ffffff', '#c9efcd', '#4fc85a', '#0c8a1a'],
+      asks: ['#ffffff', '#e2d2fa', '#a566ec', '#5c12b8'],
+    },
     c: {
       bg: '#000000',
       line: '#3a3a42',
@@ -280,7 +184,7 @@ export const LOOKS = {
     },
   },
   mine: {
-    name: 'My theme colors',
+    name: 'Colors of the theme',
     pre: '',
     bend: 1,
     set: {
@@ -300,187 +204,156 @@ export const LOOKS = {
   },
 };
 
-export const MAIN = {
-  bg: 'Background',
-  text: 'Text',
-  buy: 'Buyers',
-  sell: 'Sellers',
-  mark: 'Highlight',
-  cool: 'Second highlight',
-  extra: 'Third highlight',
-  heat0: 'Heatmap: least',
-  heat1: 'Heatmap: some',
-  heat2: 'Heatmap: more',
-  heat3: 'Heatmap: most',
+/* Every color, and how it follows from the theme until you change it. The frame of the program first. */
+export const FRAME = {
+  app: q => mix(q.bg, q.text, 0.085),
+  panel: q => mix(q.bg, q.text, 0.145),
+  edge: q => mix(q.bg, q.text, 0.2),
+  uiText: q => q.text,
+  uiDim: q => mix(q.bg, q.text, 0.64),
+  accent: q => mix(q.bg, q.text, 0.88),
+  notice: q => q.mark,
 };
 
-/* [key, label, which main color it follows until changed] */
-export const PARTS = {
-  App: [
-    ['app', 'Frame around the charts', q => mix(q.bg, q.text, 0.085)],
-    ['panel', 'Menus and buttons', q => mix(q.bg, q.text, 0.145)],
-    ['edge', 'Lines', q => mix(q.bg, q.text, 0.2)],
-    ['uiText', 'Text', q => q.text],
-    ['uiDim', 'Quiet text', q => mix(q.bg, q.text, 0.64)],
-    ['accent', 'Switches and focus', q => mix(q.bg, q.text, 0.88)],
-    ['notice', 'Simulated and replay', q => q.mark],
-  ],
-  Chart: [
-    ['bg', 'Chart background', q => q.bg],
-    [
-      'bg2',
-      'Background, bottom of the gradient',
-      q => mix(q.bg, light(q.bg) ? '#8a8a8a' : '#000000', light(q.bg) ? 0.25 : 0.55),
-    ],
-    ['line', 'Horizontal grid lines', q => mix(q.bg, q.text, 0.09)],
-    ['gridV', 'Vertical grid lines', q => mix(q.bg, q.text, 0.09)],
-    ['breaks', 'Session breaks', q => mix(q.bg, q.cool, 0.6)],
-    ['water', 'Watermark', q => mix(q.bg, q.text, 0.07)],
-    ['scaleLine', 'Lines of the scales', q => mix(q.bg, q.text, 0.13)],
-    ['text', 'Chart text', q => q.text],
-    ['dim', 'Price and time scale', q => mix(q.bg, q.text, 0.62)],
-    ['cross', 'Crosshair', q => mix(q.bg, q.text, 0.5)],
-    ['crossTag', 'Crosshair labels', q => mix(q.bg, q.text, 0.78)],
-    ['tagUp', 'Last price, bought', q => q.buy],
-    ['tagDown', 'Last price, sold', q => q.sell],
-    ['priceLine', 'Last price line', q => mix(q.bg, q.text, 0.62)],
-    ['prevClose', 'Previous day close', q => mix(q.bg, q.text, 0.7)],
-    ['highLow', 'High and low', q => q.cool],
-    ['bidLine', 'Bid', q => q.buy],
-    ['askLine', 'Ask', q => q.sell],
-    ['draw', 'New drawings', q => q.cool],
-  ],
-  Candles: [
-    ['upBody', 'Up body', q => q.buy],
-    ['downBody', 'Down body', q => q.sell],
-    ['upEdge', 'Up border', q => q.buy],
-    ['downEdge', 'Down border', q => q.sell],
-    ['upWick', 'Up wick', q => q.buy],
-    ['downWick', 'Down wick', q => q.sell],
-    ['closeLine', 'Line chart', q => q.cool],
-  ],
-  Footprint: [
-    ['footSell', 'Sold', q => q.sell],
-    ['footBuy', 'Bought', q => q.buy],
-    ['footSellImb', 'Sell imbalance', q => q.sell],
-    ['footBuyImb', 'Buy imbalance', q => q.buy],
-    ['footText', 'Numbers', q => q.text],
-    ['footRow', 'Row background', q => q.bg],
-    ['footPoc', 'Busiest price', q => q.mark],
-  ],
-  'Order-flow events': [
-    ['bigBuy', 'Big buy', q => q.buy],
-    ['bigSell', 'Big sell', q => q.sell],
-    ['stackBuy', 'Stacked buying', q => q.buy],
-    ['stackSell', 'Stacked selling', q => q.sell],
-    ['absBuy', 'Absorbed by buyers', q => mix(q.buy, q.text, 0.25)],
-    ['absSell', 'Absorbed by sellers', q => mix(q.sell, q.text, 0.25)],
-    ['open', 'Unfinished auction', q => q.cool],
-    ['alert', 'Price alerts', q => q.mark],
-  ],
-  'Profile and levels': [
-    ['profBuy', 'Profile, more bought', q => q.buy],
-    ['profSell', 'Profile, more sold', q => q.sell],
-    ['profValue', 'Profile, value area', q => mix(q.sell, q.mark, 0.45)],
-    ['profOut', 'Profile, outside value', q => mix(q.bg, q.text, 0.4)],
-    ['profPoc', 'Profile, busiest price', q => q.extra],
-    ['profVah', 'Profile, value area high', () => palette.profValue],
-    ['profVal', 'Profile, value area low', () => palette.profValue],
-    ['vwap', 'VWAP and bands', q => q.extra],
-    ['levels', 'Key levels', q => q.cool],
-    ['singles', 'Open single prints', q => q.mark],
-  ],
-  'Heatmap, my theme colors': [
-    ['heat0', 'Least waiting', q => q.heat0],
-    ['heat1', 'Some', q => q.heat1],
-    ['heat2', 'More', q => q.heat2],
-    ['heat3', 'Most waiting', q => q.heat3],
-    ['bestBid', 'Best bid line', q => q.buy],
-    ['bestAsk', 'Best ask line', q => q.sell],
-    ['dotBuy', 'Bought bubbles', q => q.buy],
-    ['dotSell', 'Sold bubbles', q => q.sell],
-    ['dotMix', 'Bubbles with both', q => mix(q.buy, q.sell, 0.5)],
-    ['bookBid', 'Orders now, to buy', q => q.buy],
-    ['bookAsk', 'Orders now, to sell', q => q.sell],
-    ['evAdd', 'Order placed', q => q.text],
-    ['evPull', 'Order pulled', q => q.mark],
-    ['evFill', 'Order filled', q => q.cool],
-    ['evIce', 'Possible iceberg', q => q.extra],
-  ],
-  TPO: [
-    ['tpoIn', 'Letters in value', q => q.text],
-    ['tpoOut', 'Letters outside value', q => mix(q.bg, q.text, 0.62)],
-    ['tpoTail', 'Tails', q => q.cool],
-    ['tpoSingle', 'Single prints', q => q.mark],
-    ['tpoPoc', 'POC row', q => q.mark],
-    ['tpoValue', 'Value area', q => q.cool],
-    ['tpoHour', 'First hour', q => q.extra],
-  ],
-  'Below the chart': [
-    ['volUp', 'Volume, up bar', q => q.buy],
-    ['volDown', 'Volume, down bar', q => q.sell],
-    ['deltaUp', 'Positive delta', q => q.buy],
-    ['deltaDown', 'Negative delta', q => q.sell],
-    ['cvdUp', 'CVD above zero', q => q.buy],
-    ['cvdDown', 'CVD below zero', q => q.sell],
-    ['cvdSplit', 'CVD and price disagree', q => q.text],
-  ],
-  'DOM and tape': [
-    ['domBid', 'Waiting to buy', q => q.buy],
-    ['domAsk', 'Waiting to sell', q => q.sell],
-    ['domBought', 'Bought', q => q.buy],
-    ['domSold', 'Sold', q => q.sell],
-    ['domPrice', 'Prices', q => mix(q.bg, q.text, 0.62)],
-    ['domLast', 'Last price', q => q.text],
-    ['tapeBuy', 'Tape, bought', q => q.buy],
-    ['tapeSell', 'Tape, sold', q => q.sell],
-  ],
-  News: [
-    ['newsHigh', 'High importance', q => q.mark],
-    ['newsOther', 'Other events', q => q.cool],
-  ],
+export const COLORS = {
+  ...FRAME,
+
+  // Chart
+  bg: q => q.bg,
+  bg2: q => mix(q.bg, light(q.bg) ? '#8a8a8a' : '#000000', light(q.bg) ? 0.25 : 0.55),
+  line: q => mix(q.bg, q.text, 0.09),
+  gridV: q => mix(q.bg, q.text, 0.09),
+  breaks: q => mix(q.bg, q.cool, 0.6),
+  water: q => mix(q.bg, q.text, 0.07),
+  scaleLine: q => mix(q.bg, q.text, 0.13),
+  text: q => q.text,
+  dim: q => mix(q.bg, q.text, 0.62),
+  cross: q => mix(q.bg, q.text, 0.5),
+  crossTag: q => mix(q.bg, q.text, 0.78),
+  tagUp: q => q.buy,
+  tagDown: q => q.sell,
+  priceLine: q => mix(q.bg, q.text, 0.62),
+  prevClose: q => mix(q.bg, q.text, 0.7),
+  highLow: q => q.cool,
+  bidLine: q => q.buy,
+  askLine: q => q.sell,
+  draw: q => q.cool,
+
+  // Candles
+  upBody: q => q.buy,
+  downBody: q => q.sell,
+  upEdge: q => q.buy,
+  downEdge: q => q.sell,
+  upWick: q => q.buy,
+  downWick: q => q.sell,
+  closeLine: q => q.cool,
+
+  // Footprint
+  footSell: q => q.sell,
+  footBuy: q => q.buy,
+  footSellImb: q => q.sell,
+  footBuyImb: q => q.buy,
+  footText: q => q.text,
+  footRow: q => q.bg,
+  footPoc: q => q.mark,
+
+  // Order-flow events
+  bigBuy: q => q.buy,
+  bigSell: q => q.sell,
+  stackBuy: q => q.buy,
+  stackSell: q => q.sell,
+  absBuy: q => mix(q.buy, q.text, 0.25),
+  absSell: q => mix(q.sell, q.text, 0.25),
+  open: q => q.cool,
+  alert: q => q.mark,
+
+  // Profile and levels
+  profBuy: q => q.buy,
+  profSell: q => q.sell,
+  profValue: q => mix(q.sell, q.mark, 0.45),
+  profOut: q => mix(q.bg, q.text, 0.4),
+  profPoc: q => q.extra,
+  profVah: () => palette.profValue,
+  profVal: () => palette.profValue,
+  vwap: q => q.extra,
+  levels: q => q.cool,
+  singles: q => q.mark,
+
+  // Heatmap in the colors of the theme
+  heat0: q => q.heat0,
+  heat1: q => q.heat1,
+  heat2: q => q.heat2,
+  heat3: q => q.heat3,
+  bestBid: q => q.buy,
+  bestAsk: q => q.sell,
+  dotBuy: q => q.buy,
+  dotSell: q => q.sell,
+  dotMix: q => mix(q.buy, q.sell, 0.5),
+  bookBid: q => q.buy,
+  bookAsk: q => q.sell,
+  evAdd: q => q.text,
+  evPull: q => q.mark,
+  evFill: q => q.cool,
+  evIce: q => q.extra,
+
+  // TPO
+  tpoIn: q => q.text,
+  tpoOut: q => mix(q.bg, q.text, 0.62),
+  tpoTail: q => q.cool,
+  tpoSingle: q => q.mark,
+  tpoPoc: q => q.mark,
+  tpoValue: q => q.cool,
+  tpoHour: q => q.extra,
+
+  // Below the chart
+  volUp: q => q.buy,
+  volDown: q => q.sell,
+  deltaUp: q => q.buy,
+  deltaDown: q => q.sell,
+  cvdUp: q => q.buy,
+  cvdDown: q => q.sell,
+  cvdSplit: q => q.text,
+
+  // DOM and tape
+  domBid: q => q.buy,
+  domAsk: q => q.sell,
+  domBought: q => q.buy,
+  domSold: q => q.sell,
+  domPrice: q => mix(q.bg, q.text, 0.62),
+  domLast: q => q.text,
+  tapeBuy: q => q.buy,
+  tapeSell: q => q.sell,
+
+  // News
+  newsHigh: q => q.mark,
+  newsOther: q => q.cool,
 };
 
-const LOOK_LABELS = {
-  bg: 'Background',
-  line: 'Grid lines',
-  text: 'Text',
-  dim: 'Price and time scale',
-  bestBid: 'Best bid line',
-  bestAsk: 'Best ask line',
-  dotBuy: 'Bought bubbles',
-  dotSell: 'Sold bubbles',
-  dotMix: 'Bubbles with both',
-  volUp: 'Volume, bought',
-  volDown: 'Volume, sold',
-  bookBid: 'Orders now, to buy',
-  bookAsk: 'Orders now, to sell',
-  cvdUp: 'CVD above zero',
-  cvdDown: 'CVD below zero',
-  cvdSplit: 'CVD and price disagree',
-  evAdd: 'Order placed',
-  evPull: 'Order pulled',
-  evFill: 'Order filled',
-  evIce: 'Possible iceberg',
-  absBuy: 'Absorbed by buyers',
-  absSell: 'Absorbed by sellers',
-  tagUp: 'Last price, bought',
-  tagDown: 'Last price, sold',
+/* What the heatmap styles have in common on the light theme. Their other colors only change a little there. */
+const ON_LIGHT = {
+  bg: '#ffffff',
+  line: '#8a949a',
+  text: '#1d2126',
+  dim: '#5d666c',
+  dotMix: '#a8925a',
+  cvdSplit: '#55503c',
+  absBuy: '#0f8a38',
+  absSell: '#b8258c',
+  evAdd: '#46545a',
+  evPull: '#a87400',
+  evFill: '#0b7ca6',
+  evIce: '#6a4bd0',
 };
-
-const STEPS = { 4: ['least', 'some', 'more', 'most'], 7: ['least', 'very few', 'few', 'some', 'many', 'more', 'most'] };
 
 for (const l of Object.values(LOOKS))
   if (l.pre) {
-    const ramp = (key, list, label) =>
-      list.map((v, i) => [`${l.pre}_${key}${i}`, `${label}: ${STEPS[list.length][i]}`, () => v]);
-    PARTS['Heatmap, ' + l.name] = [
-      ...(l.heat
-        ? ramp('heat', l.heat, 'Orders')
-        : [...ramp('bid', l.bids, 'Buy orders'), ...ramp('ask', l.asks, 'Sell orders')]),
-      ...Object.entries(l.c).map(([k, v]) => [`${l.pre}_${k}`, LOOK_LABELS[k], () => v]),
-    ];
+    const has = (key, dark, onLight) => (COLORS[`${l.pre}_${key}`] = q => (light(q.bg) ? onLight : dark));
+    for (const ramp of ['heat', 'bids', 'asks'])
+      l[ramp]?.forEach((v, i) => has((ramp === 'heat' ? ramp : ramp.slice(0, 3)) + i, v, l.onLight[ramp][i]));
+    for (const [k, v] of Object.entries(l.c))
+      has(k, v, ON_LIGHT[k] || (/^book/.test(k) ? mix(v, '#ffffff', 0.4) : mix(v, '#000000', 0.12)));
   }
+COLORS.bk_bg = () => palette.bg; // the same as the charts beside it
 
 export const COLOUR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 /* The colors in use now, by name. */

@@ -37,7 +37,6 @@ import { setUpReplay } from './replay/replay.js';
 import { setUpControls } from './replay/controls.js';
 import { setUpSettingsWindow } from './settings/window.js';
 import { setUpCard } from './settings/card.js';
-import { setUpColors } from './settings/colors.js';
 import { setUpChartMenu } from './settings/chart-menu.js';
 import { setUpSaved } from './app/saved.js';
 import { setUpWorkspaces } from './app/workspaces.js';
@@ -66,7 +65,6 @@ setUpModules();
 setUpArrange();
 setUpIndicatorList();
 setUpTape();
-setUpColors();
 setUpMenu();
 setUpConnection();
 setInterval(() => {

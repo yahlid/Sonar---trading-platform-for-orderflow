@@ -25,20 +25,36 @@
   font-weight: 600;
   src: url(../fonts/plex-condensed-600.woff2);
 }
+/* The two themes as they are before the charts have loaded, and on the start page. ui/theme/theme.js sets them after that. */
 :root {
-  --bg: #262b2e;
-  --chart: #151a1d;
-  --panel: #323739;
-  --line: #3d4245;
-  --text: #dbe1e3;
-  --dim: #949a9d;
-  --buy: #2fae70;
-  --sell: #dd4f40;
-  --mark: #c3c9cb;
-  --notice: #dfb648;
-  --news: #dfb648;
+  --bg: #1f1f20;
+  --chart: #0c0c0d;
+  --panel: #2c2c2d;
+  --line: #383839;
+  --text: #e8e8ea;
+  --dim: #99999a;
+  --buy: #1fc82c;
+  --sell: #9a45e8;
+  --mark: #cececf;
+  --notice: #7cf27a;
+  --news: #7cf27a;
   --ink: #17191c;
   color-scheme: dark;
+}
+:root.light {
+  --bg: #ececed;
+  --chart: #ffffff;
+  --panel: #dedfe0;
+  --line: #d2d3d4;
+  --text: #1d2126;
+  --dim: #6e7174;
+  --buy: #12963a;
+  --sell: #7c35d6;
+  --mark: #383c40;
+  --notice: #a86f00;
+  --news: #a86f00;
+  --ink: #f4f4f0;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;

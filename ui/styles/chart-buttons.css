@@ -115,7 +115,7 @@
   width: 15px;
   height: 15px;
 }
-.auto {
+button.auto {
   position: absolute;
   z-index: 2;
   right: 8px;

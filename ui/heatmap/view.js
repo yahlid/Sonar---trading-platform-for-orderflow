@@ -326,7 +326,8 @@ function drawCvd(v, y0) {
     pts.push([Math.min(x, X(stop)), deltaTo(t + 1) - deltaTo(start), start]);
     if (t >= stop) break;
   }
-  cvdPane({ ...v, y0, h: v.cvdH }, pts, v.live && current(), splitLines(X, t0));
+  const beside = v.waitW + v.tradeW; // under the two columns nothing else is drawn
+  cvdPane({ ...v, y0, h: v.cvdH }, pts, v.live && current(), splitLines(X, t0), beside ? [v.side, beside] : null);
 }
 
 const timeStep = w => ([5, 10, 15, 30, 60, 120, 300, 600, 1800].find(n => n * w >= 90) || 3600) * 1000;

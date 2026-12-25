@@ -8,7 +8,7 @@ import { cleanOptions } from '../options.js';
 import { charts, each, settings } from '../state.js';
 import { applyTheme } from '../theme/theme.js';
 
-const SHARED = ['theme', 'time', 'zone', 'swatches', 'alerts', 'bigBy'];
+const SHARED = ['theme', 'themes', 'time', 'zone', 'swatches', 'alerts', 'bigBy'];
 const copy = v => JSON.parse(JSON.stringify(v));
 
 export const rememberSettings = () => ({

@@ -24,7 +24,7 @@ pub fn prepare<'a, R: Runtime, M: Manager<R>>(
     window
 }
 
-pub fn dark_title(_: &WebviewWindow) {}
+pub fn color_title(_: &WebviewWindow, _light: bool) {}
 
 pub fn notify(title: &str, text: &str, _clicked: impl Fn() + Send + Sync + 'static) -> Result<(), String> {
     println!("{title}: {text}");

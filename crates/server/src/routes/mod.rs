@@ -69,6 +69,7 @@ pub fn all(p: Arc<Program>) -> Router {
         .route("/program/check", post(program::check))
         .route("/program/update", post(program::update))
         .route("/program/folder", post(program::folder))
+        .route("/program/title", post(program::title))
         .route("/program/notify", post(program::notify))
         .route("/program/save", post(program::save).layer(DefaultBodyLimit::max(64 << 20)))
         .layer(from_fn(local_only))

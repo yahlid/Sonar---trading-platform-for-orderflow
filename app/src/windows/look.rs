@@ -22,11 +22,12 @@ pub fn prepare<'a, R: Runtime, M: Manager<R>>(
 }
 
 /// The title bar in the color of the app. Older Windows versions ignore this.
-pub fn dark_title(window: &WebviewWindow) {
+pub fn color_title(window: &WebviewWindow, light: bool) {
     let Ok(handle) = window.hwnd() else { return };
-    // blue, green, red
+    // blue, green, red: the frame and the text of the two themes in ui/theme/palettes.js
+    let (back, text) = if light { (0xed_ecec, 0x26_211d) } else { (0x20_1f1f, 0xea_e8e8) };
     for (what, value) in
-        [(DWMWA_USE_IMMERSIVE_DARK_MODE, 1_u32), (DWMWA_CAPTION_COLOR, 0x1f_1d1d), (DWMWA_TEXT_COLOR, 0xe6_e3e3)]
+        [(DWMWA_USE_IMMERSIVE_DARK_MODE, u32::from(!light)), (DWMWA_CAPTION_COLOR, back), (DWMWA_TEXT_COLOR, text)]
     {
         let value: *const u32 = &raw const value;
         // SAFETY: the window is open, and the value is a u32 that lives longer than the call.

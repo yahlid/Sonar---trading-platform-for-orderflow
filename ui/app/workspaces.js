@@ -19,7 +19,6 @@ import { arrange } from '../tiles/arrange.js';
 import { makeCell } from '../tiles/cell.js';
 import { MODULES } from '../tiles/modules.js';
 import { ARRANGEMENTS, fromOld, goodTree, withPanels } from '../tiles/presets.js';
-import { cleanTheme } from '../theme/theme.js';
 
 export const FRAMES = ['1s', '5s', '15s', '30s', '1m', '5m', '15m', '30m', '1h', '4h'];
 const STARTERS = {
@@ -129,7 +128,7 @@ function tabMenu() {
       flush();
       download(
         `${t.name}.flowdex.json`,
-        new Blob([JSON.stringify({ flowdex: 1, workspace: t, theme: settings.theme })], { type: 'application/json' }),
+        new Blob([JSON.stringify({ flowdex: 1, workspace: t })], { type: 'application/json' }),
       );
     }),
     rule(),
@@ -191,11 +190,6 @@ export function setUpWorkspaces() {
       if (!(m.flowdex || m.tidemark) || !m.workspace) throw 0;
       flush();
       settings.tabs.push(cleanTab(m.workspace));
-      if (m.theme) {
-        const t = cleanTheme(m.theme),
-          n = `From ${f.name.replace(/\.(flowdex|tidemark)\.json$|\.json$/, '')}`.slice(0, 40);
-        settings.themes[n] = { ...t, name: n };
-      }
       openTab(settings.tabs.length - 1);
     } catch {
       setStatus('offline', 'That file is not a Flowdex workspace');

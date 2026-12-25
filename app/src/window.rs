@@ -7,7 +7,7 @@ use tauri::{Theme, WebviewUrl, WebviewWindowBuilder};
 use crate::shell::Shell;
 use crate::{system, NAME};
 
-const BACKGROUND: Color = Color(0x16, 0x16, 0x17, 0xff);
+const BACKGROUND: Color = Color(0x0c, 0x0c, 0x0d, 0xff);
 
 /// Opens the window and waits until it is closed.
 pub fn show(shell: &Arc<Shell>, port: u16, page: &str, folder: &Path, watch: Option<u16>) -> tauri::Result<()> {
@@ -24,7 +24,7 @@ pub fn show(shell: &Arc<Shell>, port: u16, page: &str, folder: &Path, watch: Opt
         .data_directory(folder.join("window"))
         .on_navigation(move |to| to.origin().ascii_serialization() == address);
     let window = system::prepare(window, watch).build()?;
-    system::dark_title(&window);
+    system::color_title(&window, false);
     shell.opened(window);
     app.run_return(|_, _| {});
     Ok(())

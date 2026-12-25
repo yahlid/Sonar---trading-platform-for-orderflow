@@ -2,6 +2,11 @@
 /* The start page of the installed program: which data to open, and the Rithmic login. The password is never sent back to this page. */
 const $ = id => document.getElementById(id),
   form = $('form');
+/* The theme you chose for the charts. */
+try {
+  const light = JSON.parse(localStorage.getItem('tidemark.state')).theme.name === 'Light theme';
+  document.documentElement.classList.toggle('light', light);
+} catch {} // nothing saved yet
 const ask = async (what, body) => {
   const r = await fetch('/program/' + what, {
       method: 'POST',

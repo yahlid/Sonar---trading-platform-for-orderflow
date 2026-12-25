@@ -66,6 +66,11 @@ const cvd = {
       ['line', 'Line'],
       ['area', 'Filled'],
     ]),
+    check(
+      'cvdRing',
+      'Ring with the value',
+      'Fills to the right when more was bought, to the left when more was sold. Full is the highest or lowest CVD on screen',
+    ),
     number(
       'Smallest trade counted',
       () => options.cvdMin,

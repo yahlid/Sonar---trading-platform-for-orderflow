@@ -2,57 +2,42 @@
 
 import { persist } from '../app/saved.js';
 import { ink, light } from '../common/colors.js';
+import { DESK, askProgram } from '../common/files.js';
 import { renderSettings } from '../settings/window.js';
 import { charts, options, redraw, settings } from '../state.js';
-import { COLOUR, LOOKS, PARTS, THEMES, palette } from './palettes.js';
+import { COLORS, COLOUR, FRAME, LOOKS, THEMES, palette } from './palettes.js';
 
-export const deskTheme = (scale, own) => cleanTheme({ name: 'Desk', main: THEMES.Desk, own, scale });
-
-/* The look of version 1.2. Whoever still has the colors Flowdex came with gets the new ones. Colors changed by hand stay. */
-export const newLook = t =>
-  t.name === 'Tidemark' &&
-  Object.keys(t.own).every(k => /^(bk|at|dc)_/.test(k)) &&
-  Object.entries(THEMES.Tidemark).every(([k, v]) => t.main[k].toLowerCase() === v)
-    ? deskTheme(t.scale, t.own)
-    : t;
-
-/* The same for the change before that one. */
-export function newDesign(t) {
-  const old = THEMES['Mint and orange'];
-  if (t?.name === 'Tidemark' && t.main)
-    t.main = Object.fromEntries(Object.entries(t.main).filter(([k, v]) => String(v).toLowerCase() !== old[k]));
-  return t;
-}
+const DARK = 'Dark theme',
+  LIGHT = 'Light theme';
 
 /* Which colors can be made see-through. Backgrounds, the colors of the program itself and colors that are blended with others cannot. */
 export const seeThrough = k =>
-  !/(^|_)(bg2?|heat\d|bid\d|ask\d|dot\w+|volUp|volDown|profValue|profOut)$/.test(k) && !PARTS.App.some(p => p[0] === k);
+  !/(^|_)(bg2?|heat\d|bid\d|ask\d|dot\w+|volUp|volDown|profValue|profOut)$/.test(k) && !(k in FRAME);
+
+/* Older versions had more themes and themes of your own. The light ones become the light theme, all others the dark one. */
+const nameOf = t =>
+  Object.hasOwn(THEMES, t?.name ?? '') ? t.name : COLOUR.test(t?.main?.bg) && light(t.main.bg) ? LIGHT : DARK;
 
 /* Accept only known keys with real color values, wherever a theme came from. */
 export function cleanTheme(t) {
-  const main = { ...THEMES.Tidemark },
-    own = {},
-    keys = Object.values(PARTS)
-      .flat()
-      .map(p => p[0]);
-  for (const k in main) if (COLOUR.test(t?.main?.[k])) main[k] = t.main[k].slice(0, 7);
-  for (const k of keys) if (COLOUR.test(t?.own?.[k])) own[k] = seeThrough(k) ? t.own[k] : t.own[k].slice(0, 7);
+  const own = {};
+  for (const k in COLORS) if (COLOUR.test(t?.own?.[k])) own[k] = seeThrough(k) ? t.own[k] : t.own[k].slice(0, 7);
   for (const p of ['', 'bk_', 'at_', 'dc_'])
     if (COLOUR.test(t?.own?.[p + 'cvd'])) for (const k of ['cvdUp', 'cvdDown']) own[p + k] ||= t.own[p + 'cvd']; // one color in older versions
-  return {
-    name: String(t?.name || 'Tidemark').slice(0, 40),
-    base: THEMES[t?.base] ? t.base : THEMES[t?.name] ? t.name : '',
-    main,
-    own,
-    scale: Math.min(1.25, Math.max(0.9, +t?.scale || 1)),
-  };
+  return { name: nameOf(t), own, scale: Math.min(1.25, Math.max(0.9, +t?.scale || 1)) };
 }
 
+/* The colors you changed in the theme that is not in use now. */
+export const cleanThemes = all =>
+  Object.fromEntries(
+    Object.keys(THEMES)
+      .filter(n => all?.[n])
+      .map(n => [n, cleanTheme({ ...all[n], name: n })]),
+  );
+
 export function applyTheme() {
-  const t = settings.theme,
-    stock = THEMES[t.base]?.own || {};
-  for (const list of Object.values(PARTS))
-    for (const [k, , from] of list) palette[k] = t.own[k] || stock[k] || from(t.main);
+  const t = settings.theme;
+  for (const k in COLORS) palette[k] = t.own[k] || COLORS[k](THEMES[t.name]);
   const css = document.documentElement.style;
   for (const [v, k] of [
     ['bg', 'app'],
@@ -71,6 +56,7 @@ export function applyTheme() {
   css.setProperty('--ink', ink(palette.uiText));
   css.setProperty('color-scheme', light(palette.app) ? 'light' : 'dark');
   for (const c of charts) skin(c);
+  if (DESK) askProgram('title', { light: light(palette.app) }).catch(() => {}); // the bar above the page belongs to Windows
   redraw();
 }
 
@@ -100,15 +86,20 @@ export const themeKey = key => {
   return pre && `${pre}_${key}` in palette ? `${pre}_${key}` : key;
 };
 
-/* ---- appearance ---- */
-/* A new theme keeps the changes made to the heatmap styles, which have colors of their own. */
-export function setTheme(n) {
-  const t = settings.theme,
-    kept = Object.fromEntries(Object.entries(t.own).filter(([k]) => /^(bk|at|dc)_/.test(k)));
-  settings.theme = settings.themes[n]
-    ? cleanTheme(settings.themes[n])
-    : cleanTheme({ name: n, base: n, main: THEMES[n], own: kept, scale: t.scale });
+/* ---- choosing ---- */
+function wear(theme) {
+  settings.theme = theme;
   applyTheme();
   persist();
   renderSettings();
 }
+
+/* Each theme keeps the colors you changed in it. */
+export function setTheme(name) {
+  const now = settings.theme;
+  if (name === now.name) return;
+  settings.themes[now.name] = now;
+  wear(cleanTheme({ ...settings.themes[name], name, scale: now.scale }));
+}
+
+export const resetColors = () => wear({ ...settings.theme, own: {} });

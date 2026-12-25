@@ -101,6 +101,18 @@ pub async fn folder(State(p): Shared) -> Json<Value> {
 }
 
 #[derive(Deserialize)]
+pub struct Title {
+    light: bool,
+}
+
+pub async fn title(State(p): Shared, Json(t): Json<Title>) -> Json<Value> {
+    if let Some(d) = &p.desktop {
+        d.title(t.light);
+    }
+    Json(json!({}))
+}
+
+#[derive(Deserialize)]
 pub struct Notice {
     title: String,
     #[serde(default)]

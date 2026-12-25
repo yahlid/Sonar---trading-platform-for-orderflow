@@ -46,6 +46,12 @@ impl Desktop for Shell {
         system::open(folder.as_os_str());
     }
 
+    fn title(&self, light: bool) {
+        if let Some(window) = self.window.get() {
+            system::color_title(window, light);
+        }
+    }
+
     fn install(&self, setup: PathBuf) {
         *self.install.lock().unwrap_or_else(PoisonError::into_inner) = Some(setup);
         if let Some(app) = self.app() {

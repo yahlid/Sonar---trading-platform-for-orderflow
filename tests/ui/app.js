@@ -28,6 +28,8 @@ const PARTS = {
   engine: 'indicators/engine.js',
   presets: 'indicators/presets.js',
   market: 'market/data.js',
+  palettes: 'theme/palettes.js',
+  theme: 'theme/theme.js',
 };
 
 export let address = '';

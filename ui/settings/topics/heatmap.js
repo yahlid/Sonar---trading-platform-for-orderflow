@@ -7,7 +7,7 @@ import { leastOf, options } from '../../state.js';
 import { lookMenu } from '../colors.js';
 import { paint } from '../rows.js';
 
-const looks = { id: 'looks', name: 'Heatmap style', icon: 'colors', in: ['flow'], rows: () => lookMenu() };
+const looks = { id: 'looks', name: 'Heatmap style', icon: 'heat', in: ['flow'], rows: () => lookMenu() };
 
 const orders = {
   id: 'orders',

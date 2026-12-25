@@ -10,7 +10,7 @@ import { KINDS } from '../market/order-events.js';
 import { cleanInds, cleanOptions } from '../options.js';
 import { charts, setSettings, settings } from '../state.js';
 import { cleanStudy } from '../study/measure.js';
-import { cleanTheme, deskTheme, newDesign, newLook } from '../theme/theme.js';
+import { cleanTheme, cleanThemes } from '../theme/theme.js';
 import { COLOUR } from '../theme/palettes.js';
 import { DATES } from '../time/zones.js';
 
@@ -51,15 +51,10 @@ export function loadState() {
       .slice(0, 60)
       .map(([k, v]) => [k, { o: cleanOptions(v?.o), inds: strip(cleanInds(v?.inds)) }]),
   );
-  g.theme = raw?.theme ? cleanTheme(g.design >= 2 ? g.theme : newDesign(g.theme)) : deskTheme();
-  if (g.design !== 3) g.theme = newLook(g.theme);
-  g.design = 3;
+  g.theme = cleanTheme(g.theme);
+  g.themes = cleanThemes(g.themes);
+  delete g.design;
   delete g.style;
-  g.themes = Object.fromEntries(
-    Object.entries(g.themes || {})
-      .slice(0, 60)
-      .map(([k, v]) => [k, cleanTheme(v)]),
-  );
   g.drawings = cleanDrawings(g.drawings);
   g.tools = cleanTools(g.tools);
   if (raw?.tabs?.length) g.tabs = raw.tabs.map(cleanTab);

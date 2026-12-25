@@ -17,6 +17,8 @@ use crate::Options;
 pub trait Desktop: Send + Sync {
     fn notify(&self, title: &str, text: &str);
     fn show_folder(&self, folder: &Path);
+    /// The title bar goes with the theme of the pages.
+    fn title(&self, light: bool);
     /// Close the program and let this file install the new version.
     fn install(&self, setup: PathBuf);
 }

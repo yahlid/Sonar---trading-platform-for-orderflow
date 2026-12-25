@@ -73,20 +73,20 @@ Press its name to open what is under it, colors included. Less used settings are
 The right-click menu also copies the price, sets an alert or a line there, shows the bars as a table and removes all indicators at once (with a button to put them back).
 
 ## Colors
-The frame is grey so that color is kept for the market. Press **Colors** to change anything. Pick a theme
-(*Classic* and *Mint and orange* are the looks of earlier versions), change a main color (everything that uses it follows), or open a group and change
-one color on its own. Save the result as your own theme. Indicator line colors are in the Indicators window.
+**Settings**, *Theme* has a dark and a light theme, and the text size of the charts. The colors of a tool are with its own settings: candles in *Symbol*,
+bubbles in *Bubbles*, and so on. Each theme remembers what you changed in it, and *Undo all color changes* puts everything back. Indicator line colors are in the
+Indicators window.
 
 ## The three views
 - **Chart**: candles, hollow candles, OHLC bars or a line. Zoom in and they open into a footprint.
 - **Heatmap**: heatmap of waiting orders over time, best bid and ask, and trades as bubbles. See below.
-- **TPO**: one letter per 30 minutes. In the standard theme: yellow = single prints, blue = tails, shaded box =
-  value area (70% unless you change it), yellow row = POC, purple bar = first hour, white arrow = open, other arrow = close.
+- **TPO**: one letter per 30 minutes. In the dark theme: green = single prints, cyan = tails, shaded box =
+  value area (70% unless you change it), green row = POC, purple bar = first hour, white arrow = open, other arrow = close.
 
 Scroll zooms, scrolling over the prices zooms price only, dragging moves, double-click on an empty place returns to live.
 
 ## The heatmap
-Open **Heatmap** and press the style button (Bookmap, ATAS, DeepCharts or your own theme colors). A style sets the
+Open **Heatmap** and press the style button (Bookmap, ATAS, DeepCharts or the colors of the theme). A style sets the
 colors, the bubbles, the lines and the panels around the chart, and you can change each of those afterwards.
 The **+** menu has a "Heatmap styles" workspace with the three next to each other.
 
@@ -219,7 +219,8 @@ Use the buttons, or press the timeframe (or Other) to type your own: `10s`, `3m`
   When the chart is squeezed, only the largest that fit are drawn. Show bought, sold or both, filled, transparent or as a ring.
 - **Imbalance** (bold): at least 3x the opposite side one row diagonally, and at least 10 contracts.
 - **Stacked imbalance**: 3 or more imbalanced rows together. The zone stays until price trades through it.
-- **CVD**: everything bought minus everything sold, green above zero and red below. It starts from zero at 18:00 New York
+- **CVD** (with a ring at the right: it fills to the right when more was bought and to the left when more was sold, and is full at the highest
+  or lowest CVD on screen): everything bought minus everything sold, green above zero and red below. It starts from zero at 18:00 New York
   time, at the day open or at the left edge of the screen. You can leave out small trades.
 - **Absorption** (short bar, arrow and number): within 10 seconds, at least this many contracts traded into one price and
   the price did not go more than 1 tick past it. Below the price: buyers absorbed the selling. Above: sellers absorbed the

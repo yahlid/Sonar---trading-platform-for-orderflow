@@ -83,6 +83,7 @@ export const DEFAULTS = {
   cvd: true,
   cvdFrom: 'full',
   cvdLook: 'line',
+  cvdRing: true,
   cvdMin: 0,
   cvdSplit: true,
   splitMin: 3,

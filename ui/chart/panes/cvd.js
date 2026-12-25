@@ -1,5 +1,6 @@
 /* Cumulative delta: everything bought minus everything sold, added up. */
 
+import { drawRing } from './ring.js';
 import { AXIS } from '../scale.js';
 import { splitLines } from '../splits.js';
 import { clip, font, rect, seg, text } from '../../common/canvas.js';
@@ -50,8 +51,9 @@ function rangeOf(pts, h) {
 }
 
 /* Points are [x, value, start], where a new start breaks the line. Green above zero, red below.
-   ahead: carry the last value to the right edge. splits: lines between tops or bottoms where price and CVD disagree. */
-export function cvdPane({ g, W, pw, ax, y0, h }, pts, ahead, splits = []) {
+   ahead: carry the last value to the right edge. splits: lines between tops or bottoms where price and CVD disagree.
+   free: [x, width] of empty room beside the pane. Without it the ring takes the place of the scale. */
+export function cvdPane({ g, W, pw, ax, y0, h }, pts, ahead, splits = [], free = null) {
   if (options.view === 'flow' || options.backFill === 'solid') rect(g, palette.bg, 1, 0, y0, W, h);
   seg(g, palette.edge, [
     [0, y0 + 0.5],
@@ -67,7 +69,18 @@ export function cvdPane({ g, W, pw, ax, y0, h }, pts, ahead, splits = []) {
     for (const s of splits) drawSplit(v, s);
     if (ahead) drawAhead(v, pts.at(-1));
   });
-  drawScale(v, pts.at(-1)[1]);
+  drawName(v);
+  const now = pts.at(-1)[1],
+    most = Math.max(Math.abs(r.low), Math.abs(r.high)),
+    [x, w] = free || [ax, AXIS],
+    ring = options.cvdRing && drawRing(g, { x, w, y: y0, h }, now, most, colorOf(now));
+  if (free || !ring) drawScale(v, now);
+}
+
+function drawName({ g, y0 }) {
+  font(g, 11, 600);
+  rect(g, palette.bg, 0.8, 4, y0 + 4, g.measureText('CVD').width + 8, 16);
+  text(g, 'CVD', 8, y0 + 12, palette.dim);
 }
 
 const steps = function* ({ low, high, every }) {
@@ -150,9 +163,6 @@ function drawAhead({ g, pw, Y }, [x, q]) {
 function drawScale(v, now) {
   const { g, W, ax, y0, h, Y } = v,
     y = clamp(Y(now), y0 + 9, y0 + h - 9);
-  font(g, 11, 600);
-  rect(g, palette.bg, 0.8, 4, y0 + 4, g.measureText('CVD').width + 8, 16);
-  text(g, 'CVD', 8, y0 + 12, palette.dim);
   font(g, 11);
   clip(g, ax, y0, W - ax, h, () => {
     for (const q of steps(v))

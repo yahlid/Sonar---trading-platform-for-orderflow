@@ -5,7 +5,7 @@ import { persist } from '../../app/saved.js';
 import { $, button, make } from '../../common/dom.js';
 import { check, pick } from '../fields.js';
 import { settings } from '../../state.js';
-import { colorRows } from '../colors.js';
+import { themeRows } from '../colors.js';
 import { volumeRow, paint } from '../rows.js';
 
 const news = {
@@ -56,12 +56,12 @@ const sound = {
   ],
 };
 
-const colors = {
-  id: 'colors',
-  name: 'Colors',
-  icon: 'colors',
+const theme = {
+  id: 'theme',
+  name: 'Theme',
+  icon: 'theme',
   in: ['bars', 'flow', 'tpo'],
-  rows: () => colorRows(),
+  rows: () => themeRows(),
 };
 
-export const appTopics = [news, sound, colors];
+export const appTopics = [news, sound, theme];

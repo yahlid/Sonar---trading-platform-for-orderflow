@@ -118,9 +118,9 @@ def inside(p, f):
 
 
 # What the page works with. Its parts are modules, so a test has to ask for them.
-PARTS = """const [s, {market}, {trades}, workspaces, cell, {announce}, saved, touching] = await Promise.all([
+PARTS = """const [s, {market}, {trades}, workspaces, cell, {announce}, saved, touching, themes] = await Promise.all([
     import('/ui/state.js'), import('/ui/market/data.js'), import('/ui/journal/trades.js'), import('/ui/app/workspaces.js'),
-    import('/ui/tiles/cell.js'), import('/ui/alerts/alerts.js'), import('/ui/app/saved.js'), import('/ui/drawings/touch.js')]);"""
+    import('/ui/tiles/cell.js'), import('/ui/alerts/alerts.js'), import('/ui/app/saved.js'), import('/ui/drawings/touch.js'), import('/ui/theme/theme.js')]);"""
 
 
 def ask(page, what):
@@ -193,6 +193,12 @@ def first(page):
     ask(page, "(s.settings.alerts.desktop = s.settings.alerts.price = true, announce('price', 'test', true, 'Test alert', 'This is a notification'))")
     page.wait_for_timeout(2500)
     look("2 journal and notification")
+    ask(page, "themes.setTheme('Light theme')")
+    page.wait_for_timeout(1500)
+    look("2 light theme")
+    bar = ImageGrab.grab().convert("RGB").getpixel((u.GetSystemMetrics(0) // 2, 8))
+    say(min(bar) > 200, f"the title bar follows the light theme {bar}")
+    ask(page, "themes.setTheme('Dark theme')")
     ask(page, "(s.settings.theme.scale = 1.15, saved.persist(), saved.flush())")
     page.click("#startButton")
     page.wait_for_selector("#demo.now")
