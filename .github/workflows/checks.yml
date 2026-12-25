@@ -23,7 +23,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - name: Layout of the code
-        run: npm run check && cargo fmt --check
+        run: npm run check && cargo fmt --all --check
       - name: The program without its window
         run: cargo build --locked -p tidemark-server
       - run: npx playwright install --with-deps chromium
