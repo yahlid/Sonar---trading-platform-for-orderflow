@@ -112,6 +112,17 @@ const state = page =>
     };
   });
 
+/* The prices are different every time. This puts the last one in the middle, with room for 100 ticks above and below it. */
+const holdStill = page =>
+  page.evaluate(() => {
+    const c = app.state.chart;
+    c.auto = false;
+    c.z.bars.h = 2;
+    c.mid = c.last[1];
+    app.state.redraw();
+    document.getElementById('toasts').style.display = 'none';
+  });
+
 test('buying in the panel shows on the chart and ends in the journal', async t => {
   const page = await open(t),
     asked = [];
@@ -126,6 +137,7 @@ test('buying in the panel shows on the chart and ends in the journal', async t =
   await drawn(page);
   assert.equal(await page.textContent('#deskQty b'), '+3');
 
+  await holdStill(page);
   // the tag of the position has a button that closes it, and the stop can be dragged
   await page.evaluate(() => {
     const s = app.desk.account(),
@@ -165,12 +177,13 @@ test('buying in the panel shows on the chart and ends in the journal', async t =
 });
 
 test('a limit order is placed with a click on the chart, Escape forgets it', async t => {
-  const page = await open(t),
-    at = await page.evaluate(() => {
-      document.getElementById('toasts').style.display = 'none';
+  const page = await open(t);
+  await holdStill(page);
+  await drawn(page);
+  const at = await page.evaluate(() => {
       const c = app.state.chart,
         box = c.cv.getBoundingClientRect();
-      return [box.x + 200, box.y + Math.min(c.geo.ph - 15, c.geo.Y(c.last[1] - 40))];
+      return [box.x + 200, box.y + c.geo.Y(c.last[1] - 40)];
     }),
     limit = page.locator('#deskBody .buy', { hasText: /^LMT$/ });
   await limit.click();
