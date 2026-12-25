@@ -1,5 +1,6 @@
 /* Starts the app. */
 
+import { setUpHue } from './settings/hue-window.js';
 import { syncSound } from './alerts/sound.js';
 import { placeBars } from './app/bars.js';
 import { tickClock } from './app/clock.js';
@@ -37,7 +38,6 @@ import { setUpControls } from './replay/controls.js';
 import { setUpSettingsWindow } from './settings/window.js';
 import { setUpCard } from './settings/card.js';
 import { setUpColors } from './settings/colors.js';
-import { setUpHue } from './settings/hue.js';
 import { setUpChartMenu } from './settings/chart-menu.js';
 import { setUpSaved } from './app/saved.js';
 import { setUpWorkspaces } from './app/workspaces.js';

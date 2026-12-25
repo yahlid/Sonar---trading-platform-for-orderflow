@@ -20,6 +20,21 @@ export function showMini(c) {
   if (mouse.picked && c) c.el.mini.replaceChildren(...looks(mouse.picked), ...actions(mouse.picked, c));
 }
 
+/* Usually at the top. Below the mouse when it would lie under it, or it would catch the second click of a double-click. */
+export function placeMini(c) {
+  const { mini } = c.el,
+    at = c.s.mouse,
+    near = 6;
+  mini.style.top = '';
+  if (!at || !mini.childElementCount) return;
+  const bar = mini.getBoundingClientRect(),
+    chart = c.s.cv.getBoundingClientRect(),
+    x = chart.left + at.x,
+    y = chart.top + at.y,
+    under = x > bar.left - near && x < bar.right + near && y > bar.top - near && y < bar.bottom + near;
+  if (under) mini.style.top = mini.offsetTop + y - bar.top + 24 + 'px';
+}
+
 /* A new text is written in the bar right away. */
 export const askText = c =>
   setTimeout(() => (c.el.mini.querySelector('.say') || c.el.mini.querySelector('[title=Settings]'))?.focus());

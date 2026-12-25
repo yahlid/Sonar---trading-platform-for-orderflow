@@ -1,12 +1,12 @@
 /* Keys that work everywhere. */
 
+import { closeHue } from '../settings/hue-window.js';
 import { $ } from '../common/dom.js';
 import { closePop } from '../common/popup.js';
 import { mouse, pickDrawing, setTool } from '../drawings/hand.js';
 import { clearMeasure, finishDraft } from '../drawings/mouse.js';
 import { TOOL } from '../drawings/tools.js';
 import { card, closeCard } from '../settings/card.js';
-import { closeHue } from '../settings/hue.js';
 import { closeSettings } from '../settings/window.js';
 
 export function setUpAppKeys() {

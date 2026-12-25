@@ -1,5 +1,6 @@
 /* Keeps settings: in a file of the program, so that they are there at every start, and in the browser in case it does not answer.
-   The program puts what is in the file into the page. */
+   The program puts what is in the file into the page. A mark in the browser says that the file does not have the newest
+   version yet: the page may have been closed while it was being sent. */
 
 import { $ } from './dom.js';
 
@@ -12,33 +13,39 @@ let sending = null;
 async function send() {
   for (const [kind, text] of waiting) {
     waiting.delete(kind);
-    await fetch('/settings?kind=' + kind, {
+    const answer = await fetch('/settings?kind=' + kind, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: text,
-      keepalive: text.length < 60000, // also when the page is being closed; browsers allow this only for small ones
-    }).catch(() => {});
+    }).catch(() => null);
+    if (answer?.ok && !waiting.has(kind)) browser(b => b.removeItem(unsent(kind)));
   }
   sending = null;
 }
 
-function inBrowser(kind) {
+/* Storage of the browser can be off or full. Then the file is enough. */
+function browser(f) {
   try {
-    return JSON.parse(localStorage.getItem('tidemark.' + kind));
+    return f(localStorage);
   } catch {
     return null;
   }
 }
+const unsent = kind => 'tidemark.unsent.' + kind;
+const inBrowser = kind => browser(b => JSON.parse(b.getItem('tidemark.' + kind)));
 
 export const store = {
-  get: (kind, otherwise) => saved[kind] ?? inBrowser(kind) ?? otherwise,
+  get(kind, otherwise) {
+    const newer = browser(b => b.getItem(unsent(kind))) && inBrowser(kind);
+    if (newer) store.set(kind, newer);
+    return newer || (saved[kind] ?? inBrowser(kind) ?? otherwise);
+  },
   set(kind, value) {
     const text = JSON.stringify(value);
-    try {
-      localStorage.setItem('tidemark.' + kind, text);
-    } catch {
-      /* storage is off or full: the file is enough */
-    }
+    browser(b => {
+      b.setItem('tidemark.' + kind, text);
+      b.setItem(unsent(kind), 1);
+    });
     waiting.set(kind, text);
     sending ||= send();
   },

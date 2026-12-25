@@ -272,7 +272,7 @@ export const DEFAULTS = {
   exSide: 'right',
 };
 
-const ALLOWED = {
+export const ALLOWED = {
   view: ['bars', 'flow', 'tpo'],
   style: ['candles', 'hollow', 'bars', 'line'],
   colorBy: ['direction', 'delta'],

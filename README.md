@@ -4,12 +4,12 @@ An order-flow charting app that runs on your own computer. It has its own design
 affiliated with any other charting product or with Rithmic. It is view-only and cannot place orders.
 
 ## Install on Windows
-Download **Tidemark.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs no Python,
-no browser and no administrator password.
+Download **Tidemark.Setup.exe** from the [newest release](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases/latest), open it and press *Install*. Tidemark is then in the Start menu and on the desktop, and opens in its own window. It needs
+no administrator password.
 
 - **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
 - **Data** at the top opens the start page: simulated market, live data, and your Rithmic login with a check of the connection.
-- Your recordings, journal and login are in the folder `%LOCALAPPDATA%\Tidemark` (*Open my folder* on the start page). They stay when you update or uninstall.
+- Your recordings, journal, settings and login are in the folder `%LOCALAPPDATA%\Tidemark` (*Open my folder* on the start page). They stay when you update or uninstall.
 - **To update**, press **Update** at the top. It appears when there is a new version. Tidemark downloads it, checks that it is the right file, closes for a moment and opens again. Nothing is installed until you press it.
   To go back to an older version, install that one from the [list of releases](https://github.com/yahlid/Sonar---trading-platform-for-orderflow/releases).
 - **To remove it**, use *Installed apps* in the Windows settings.
@@ -18,47 +18,29 @@ no browser and no administrator password.
 **Making a new version**: raise the number in `version.json`, write what is new there, and push. GitHub builds the setup file, installs it on a Windows machine, clicks through it and updates it.
 Only if all of that works does it become a release, and every installed Tidemark then offers it.
 
-## Or start it in a browser
-This works on a Mac too, and needs Python.
-1. Unzip the whole folder first. Tidemark cannot start from inside the zip.
-2. Double-click **Start Tidemark (Windows)** or **Start Tidemark (Mac)**.
-3. The first time it downloads what it needs, which can take a few minutes. The window shows what it is doing. Then your browser opens. Keep the small window open while you use it.
-
-It needs Python 3.10 or newer. If that is missing on Windows, press a key and the window installs it for you with *winget*, which is part of Windows. On a Mac it opens the download page.
-
-- **Windows says "Windows protected your PC"**: press *More info*, then *Run anyway*. It says this about every program without a paid certificate.
-- **Mac says it cannot be opened**: open System Settings, *Privacy & Security*, scroll down and press *Open Anyway*. Then double-click it again.
-
-It starts with a simulated market. Those prices are invented. Once `config.ini` is filled in, it asks each time whether you want live data, the
-simulated market, or a check of the connection.
-
-By hand, or on Linux: `python start.py`. Or install `requirements.txt` yourself and run `python app.py`.
-
-**A new version**: unzip it to a new folder and copy `config.ini` and the folder `recordings` into it. Your journal is in `recordings` too. Workspaces, colors and
-limits are saved in your browser, so use the same one.
-
 ## Connect Rithmic
 1. Ask Lucid whether your account may use **R | Protocol API** with your own app. Do not connect before they say yes.
 2. Get API access from Rithmic. They supply the address and the app name, and usually want to see a test first (below).
-3. In the installed program: press **Data**, then *Rithmic login*. In the browser version: copy `config.example.ini` to `config.ini` and fill it in. Keep that file private.
-4. **Check the connection**: the button is under the login, or in the browser version choose it at the start or run `python check.py`. It goes through your settings, the address, the login, the contract,
+3. Press **Data**, then *Rithmic login*. The login stays on your computer, in the file `config.ini` in your folder. Keep that file private.
+4. **Check the connection**: the button is under the login. It goes through your settings, the address, the login, the contract,
    live trades, the order book and past prices, and says in plain words what is wrong and whom to ask. It never shows your password.
-5. Choose live data on the start page or when Tidemark starts, or run `python app.py --rithmic`, optionally with `--symbol ES`.
+5. Choose live data on the start page.
 
-**Rithmic's test.** Before a new app may use a real system, Rithmic wants to see it log in to their test system and stay there. `python rithmic_test.py` does only that. It can only
+**Rithmic's test.** Before a new app may use a real system, Rithmic wants to see it log in to their test system and stay there. `cargo run --release -p rithmic-test` does only that. It can only
 reach the system called "Rithmic Test", asks for the test login Rithmic gives you (not your Lucid login), and sends no orders. Tidemark itself never logs in to the order system.
 
 This was tested against a pretend Rithmic server, not the real one. Before trusting it, compare prices, delta and single prints with a platform you already use.
 
 ## How the screen is organized
 - **At the top**: chart, heatmap or TPO, then indicators, settings, alerts and replay, then the market, its price and the timeframe. Hold the pointer on an icon to see its name.
-- **On the left**: the drawing tools. **At the bottom**: workspaces, side panels, the sound button, the clock and the trading hours.
-- **Workspaces** remember their charts, side panels and settings, and save themselves. Press **+** for a ready-made one. Click the open one again to
+- **On the left**: the drawing tools. **At the bottom**: workspaces, the parts of the screen, the sound button, the clock and the trading hours.
+- **Workspaces** remember their charts, parts and settings, and save themselves. Press **+** for a ready-made one. Click the open one again to
   rename, copy, delete or save it to a file.
-- **Layout** puts up to four charts on screen. Drag the lines between them to resize. All charts show the same
-  market; each has its own view, timeframe, indicators and settings.
-- **DOM, Tape, Events, News and Journal** can be switched on or off, dragged by their title to another place, and
-  resized at the edge. Arrows and × appear when your pointer is on a panel.
+- **Every part is separate**: charts, heatmaps, TPO, DOM, Tape, Events, News, Order panel, Journal and Indicators. Switch them on or off at the
+  bottom, or press **+** to add one. A workspace holds up to six charts, all of the same market, each with its own view, timeframe, indicators and settings.
+- **Move a part** by dragging its title. A mark shows where it will go: beside, above or below another one, in place of it, or along the whole edge.
+  Drag the lines between them to resize.
+- The **Order panel** is for your notes and limits. It cannot buy or sell.
 - **The clock** at the bottom right: press it to choose a time zone. Next to it, **RTH** shows the day session only and **ETH** all hours.
 
 ## Moving a chart
@@ -184,13 +166,13 @@ called spoofing. Rithmic also has an order-by-order feed. Tidemark does not use 
 ## Alerts
 Press **Alerts** to choose what you want to be told about, with a message on screen, a sound, or a desktop notification.
 Reaching a key level rings too, unless you turn it off. For a price alert, right-click a chart or type the price. It goes off once, when the price touches or passes it, and only for the
-market that is open. The same alert at the same price is held back for 30 seconds. Alerts need the page to be open.
+market that is open. The same alert at the same price is held back for 30 seconds. Alerts need Tidemark to be open.
 The speaker at the bottom right turns every sound off or on. **Settings**, *Sound* has the volume, which alerts ring, and whether messages show on the screen.
 
 ## Recording and replay
 With Rithmic, everything you see is saved minute by minute in the folder `recordings` on your computer: order book, trades and
-events. Set `record = no` in `config.ini` to turn it off. Delete a folder in there to remove a recording. Recording stops by itself when less
-than 2 GB of disk space is left. The simulated market is only recorded with `python app.py --record`, and is always labeled simulated.
+events. Set `record = no` in `config.ini` in your folder to turn it off. Delete a folder in there to remove a recording. Recording stops by itself when less
+than 2 GB of disk space is left. The simulated market is not recorded.
 
 Press **Replay**, pick a day and hour, and press Play. You can go from a quarter of the speed to 10 times, drag to any moment, or step one
 change at a time (left and right arrow, space to play). The order book is rebuilt from the recorded changes, and nothing from later is used.
@@ -209,7 +191,7 @@ recordings it asks: if you had entered then, what came first, the target or the 
 It needs days of recorded real data to be useful. On the simulated market it says nothing about the real one, and the two are never mixed.
 
 ## Journal
-Press **Journal** at the top. **I bought** and **I sold** write down a trade at the last price, and **I closed it** ends it. Or right-click the chart at the place
+Press **Journal** at the bottom. **I bought** and **I sold** write down a trade at the last price, and **I closed it** ends it. Or right-click the chart at the place
 where you got in or out. These are notes to yourself. Nothing is sent to your broker, and Tidemark does not see your real trades.
 
 - Each trade keeps its result, how far it went for you and against you, and your note. Click it to change the numbers.
@@ -256,12 +238,12 @@ All of these are in the **Indicators** window too, each with a switch and its ow
 ## Your own indicators
 Open **Indicators**, then add a ready-made one or choose **Write your own**. "What you can use" lists every
 function. Indicators run in a sealed-off worker without network access and are stopped after 3 seconds.
-Everything you set up is saved in your browser. Save a workspace to a file as a backup.
+Everything you set up is saved in `settings` in your folder. Save a workspace to a file as a backup.
 
 ## News events
 This week's economic calendar is downloaded from Forex Factory's public file every 4 hours and drawn on the charts.
 It has times, forecasts and previous values, and usually no actual results. It is not a live headline feed.
-You can add your own events. Turn the download off with `python app.py --no-news`.
+You can add your own events.
 
 ## Limits
 - Past order books are not available from Rithmic. Only the time the app was running is recorded.
@@ -275,4 +257,8 @@ You can add your own events. Turn the download off with `python app.py --no-news
 - One market at a time: changing it changes every chart.
 - Rithmic can limit simultaneous logins, so another open platform may conflict.
 
-The typefaces are Open Sans and IBM Plex Sans Condensed, free to use under the license in `static/fonts/LICENSE.txt`.
+The typefaces are Open Sans and IBM Plex Sans Condensed, free to use under the license in `ui/fonts/LICENSE.txt`.
+
+## For developers
+Tidemark is written in Rust, with [Tauri](https://tauri.app) for its window. The screens are plain JavaScript without a build step.
+[docs/CODE.md](docs/CODE.md) says what is where, how to run it and how to test it.

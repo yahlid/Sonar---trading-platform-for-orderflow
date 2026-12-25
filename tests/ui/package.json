@@ -1,0 +1,14 @@
+{
+  "name": "tidemark-screen-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=4",
+    "format": "prettier --write \"../../ui/**/*.js\" \"*.js\"",
+    "check": "prettier --check \"../../ui/**/*.js\" \"*.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.63.0",
+    "prettier": "3.10.3"
+  }
+}

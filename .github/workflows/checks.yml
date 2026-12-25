@@ -1,0 +1,31 @@
+# Opens the real screens in a browser and clicks through them. Also checks how the code is written.
+name: Screens
+on:
+  push:
+    branches: [main, tauri]
+    paths: ["**.rs", "**.toml", "Cargo.lock", "ui/**", "tests/ui/**", ".prettierrc.json", ".github/workflows/checks.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tests/ui
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Layout of the code
+        run: npm run check && cargo fmt --check
+      - name: The program without its window
+        run: cargo build --locked -p tidemark-server
+      - run: npx playwright install --with-deps chromium
+      - name: Click through the screens
+        run: npm test
