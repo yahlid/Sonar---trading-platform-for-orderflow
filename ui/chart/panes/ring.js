@@ -1,4 +1,4 @@
-/* The ring at the right of the CVD: how far buyers or sellers are ahead. */
+/* The ring beside the CVD, in the middle of the room there is: how far buyers or sellers are ahead. */
 
 import { font, text } from '../../common/canvas.js';
 import { signed } from '../../common/format.js';
@@ -13,8 +13,8 @@ const TOP = -Math.PI / 2,
 export function drawRing(g, { x, w, y, h }, now, most, color) {
   const r = Math.min((w - 14) / 2, (h - 14) / 2, 46);
   if (r < 21) return false;
-  const cx = x + w - r - 7,
-    cy = y + h / 2 + r * 0.1,
+  const cx = x + w / 2,
+    cy = y + h / 2 + r * 0.15, // open below, so its middle is a little higher than its center
     arc = (from, to, c, a) => {
       g.globalAlpha = a;
       g.strokeStyle = c;

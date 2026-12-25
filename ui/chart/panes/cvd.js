@@ -12,7 +12,7 @@ import { countFrom, deltaTo } from '../../market/cvd.js';
 import { current } from '../../market/order-book.js';
 import { chart, options } from '../../state.js';
 import { palette } from '../../theme/palettes.js';
-import { nowMs } from '../../time/zones.js';
+import { TIME, nowMs } from '../../time/zones.js';
 
 const colorOf = v => (v >= 0 ? palette.cvdUp : palette.cvdDown);
 
@@ -73,7 +73,7 @@ export function cvdPane({ g, W, pw, ax, y0, h }, pts, ahead, splits = [], free =
   const now = pts.at(-1)[1],
     most = Math.max(Math.abs(r.low), Math.abs(r.high)),
     [x, w] = free || [ax, AXIS],
-    ring = options.cvdRing && drawRing(g, { x, w, y: y0, h }, now, most, colorOf(now));
+    ring = options.cvdRing && drawRing(g, { x, w, y: y0, h: free ? h + TIME : h }, now, most, colorOf(now));
   if (free || !ring) drawScale(v, now);
 }
 
