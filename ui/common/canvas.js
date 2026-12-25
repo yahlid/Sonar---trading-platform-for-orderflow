@@ -76,7 +76,12 @@ export const boxed = (b, x, y, m = 0) => x >= b.x - m && x <= b.x + b.w + m && y
 
 export const onPath = (pts, x, y, m = 5) => pts.some((q, i) => i && offLine(pts[i - 1], q, x, y) < m);
 
-export const spotAt = (x, y) => chart.spots.filter(s => s.hit(x, y)).sort((a, b) => a.rank - b.rank)[0];
+/* What belongs to a price can lie lower than the chart ends. It is not drawn there, so the panes below count only their own. */
+export function spotAt(x, y) {
+  const pane = chart.panes.find(p => y >= p.y && y < p.y + p.h),
+    here = chart.spots.filter(s => (!pane || s.id === pane.id) && s.hit(x, y));
+  return here.sort((a, b) => a.rank - b.rank)[0];
+}
 
 /* ---- shared overlays ---- */
 /* Bubbles first; the numbers are returned as a function, so that they can be written on top of everything else. */

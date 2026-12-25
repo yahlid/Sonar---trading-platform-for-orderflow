@@ -59,6 +59,23 @@ test('a double-click opens the settings of what is there', async t => {
   }
 });
 
+test('what is on the chart is not found in the panes below it', async t => {
+  const page = await open(t);
+  await page.evaluate(() => {
+    Object.assign(app.state.options, { view: 'bars', volume: true, delta: true, cvd: true, stats: true });
+    app.toolbar.resetView();
+  });
+  await drawn(page);
+  const found = await page.evaluate(async () => {
+    const { spot, spotAt } = await import('/ui/common/canvas.js'),
+      { chart } = app.state;
+    spot('everywhere', 0, () => true);
+    return [chart.panes.map(p => p.id), chart.panes.map(p => spotAt(200, p.y + p.h / 2)?.id), spotAt(200, 100).id];
+  });
+  assert.deepEqual(found[1], found[0]);
+  assert.equal(found[2], 'everywhere');
+});
+
 test('the ready-made indicators run', async t => {
   const page = await open(t),
     names = await page.evaluate(() => {
