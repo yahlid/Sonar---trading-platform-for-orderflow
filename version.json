@@ -1,8 +1,6 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "new": [
-    "Right-click the chart to buy or sell at market, or with a limit or stop at that price. Pick 1, 2, 5, 10 or 15 contracts, or type your own.",
-    "Flatten all is in the same menu.",
-    "All of it is practice, like the trading panel. No real order is ever sent."
+    "Fixed: practice trades from an earlier start no longer float beside the candles on the simulated market. They stay in your journal."
   ]
 }

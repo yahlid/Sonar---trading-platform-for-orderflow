@@ -5,6 +5,7 @@ export const market = {
   tick: 0.25,
   root: '',
   contract: '',
+  run: '', // the name of an invented market. Every start and every change of the market makes a new one, with other prices
   day: [570, 960],
   trades: [],
   minutes: [],

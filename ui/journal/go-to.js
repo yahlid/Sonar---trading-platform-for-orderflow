@@ -72,6 +72,7 @@ function openLoaded(trade, t) {
     !trade.of &&
     market.contract === trade.contract &&
     trade.sim === (market.status === 'demo') &&
+    trade.run === market.run &&
     market.book[0]?.t <= t &&
     t <= market.ms;
   if (here) replayLoaded();

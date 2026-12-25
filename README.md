@@ -204,6 +204,7 @@ broker account is not involved. It works on live prices, simulated prices and in
 - **Cancel** removes waiting orders, **Cancel and Flat** also closes the position. With **Link pending orders** the first waiting order that fills removes the others.
 - A market order gets the prices that really wait in the book. A limit order fills when the price goes through it, or when as many contracts traded there as waited before you.
   Real fills can be worse: your orders are not in the real book, and there is no delay.
+- The simulated market is made up again at every start and every change of the market. Trades from before stay in the journal, but not on the chart, since its prices are new.
 - Finished trades go to the journal as practice. An open position is gone when you close Flowdex.
 
 ## Journal

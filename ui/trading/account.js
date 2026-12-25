@@ -32,9 +32,16 @@ const accounts = new Map(),
 
 export function account() {
   const [all, key] = playback.now ? [replays, playback.now] : [accounts, market.contract];
+  // the same market made up anew has other prices, so nothing of before can stay open in it
+  const old = !playback.now && accounts.get(key);
+  if (old && old.run !== market.run) {
+    if (old.lots.length || old.orders.length)
+      desk.say = 'The simulated market started again with other prices, so the open position and orders are gone.';
+    all.delete(key);
+  }
   if (!all.has(key)) {
     const s = newAccount(piece => finished(s, piece));
-    Object.assign(s, { ms: market.ms, done: [], sim: isSim() });
+    Object.assign(s, { ms: market.ms, done: [], sim: isSim(), run: market.run });
     all.set(key, s);
   }
   return all.get(key);
@@ -72,7 +79,7 @@ function finished(s, { side, n, p1, t1, p2, t2 }) {
   const t = {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
     ...{ root: tradedRoot(), contract: market.contract, tick: market.tick },
-    ...{ kind: 'practice', paper: true, sim: s.sim, of: playback.now?.of || '' },
+    ...{ kind: 'practice', paper: true, sim: s.sim, of: playback.now?.of || '', run: s.sim ? market.run : '' },
     ...{ side, n, stop: 0, t1, p1, t2, p2, best: null, worst: null, note: '' },
   };
   Object.assign(t, travel(t, t2, p2));

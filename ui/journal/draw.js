@@ -1,10 +1,9 @@
 /* Your trades on the charts. */
 
-import { isSim, kindNow, openTrade, result, ticksOf, trades } from './trades.js';
+import { kindNow, onThese, openTrade, result, ticksOf, trades } from './trades.js';
 import { font, rect, seg, text } from '../common/canvas.js';
 import { ink } from '../common/colors.js';
 import { clamp } from '../common/math.js';
-import { market } from '../market/data.js';
 import { playback } from '../replay/replay.js';
 import { chart, options, settings } from '../state.js';
 import { palette } from '../theme/palettes.js';
@@ -24,10 +23,7 @@ export function drawTrades(g) {
 
 /* In replay nothing shows before its time. */
 const isHere = (t, now) =>
-  t.contract === market.contract &&
-  (t.paper ? t.sim === isSim() : t.kind === kindNow()) &&
-  t.t1 <= now &&
-  !(t.of && playback.now && t.of !== playback.now.of);
+  onThese(t) && (t.paper || t.kind === kindNow()) && t.t1 <= now && !(t.of && playback.now && t.of !== playback.now.of);
 
 const colorOf = t => (t.side > 0 ? palette.tagUp : palette.tagDown);
 

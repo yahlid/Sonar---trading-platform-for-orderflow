@@ -50,6 +50,7 @@ export function receive(m) {
   if (m.type === 'init') {
     const same = market.contract === m.contract;
     if (!same) setTimeout(renderJournal);
+    if (!playback.now) market.run = m.run || '';
     Object.assign(market, {
       tick: m.tick,
       root: m.root,

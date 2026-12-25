@@ -87,6 +87,8 @@ pub struct Market {
     pub fresh: Ms,
     /// Goes up when everybody has to load everything again.
     pub epoch: u64,
+    /// An invented market has a name of its own, because the next one has other prices. Empty for a real one.
+    pub run: String,
     /// While one update of the book still arrives in several parts, nothing is recorded until this moment.
     hold_until: Ms,
     /// Trades nobody was told about yet, and trades since the last recorded step.
@@ -118,6 +120,7 @@ impl Market {
             note: String::new(),
             fresh: time::now(),
             epoch: 0,
+            run: String::new(),
             hold_until: 0,
             unsent: Vec::new(),
             tape: Vec::new(),

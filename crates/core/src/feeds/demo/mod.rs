@@ -74,6 +74,7 @@ fn begin(m: &mut Market) -> Simulator {
         m.snap(ms + 500);
     }
     m.take_unsent();
+    m.run = format!("{now}-{}", m.id);
     m.status = Status::Demo;
     m.note = "Simulated prices, not a real market".to_string();
     m.reload();

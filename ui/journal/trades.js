@@ -28,8 +28,14 @@ export let bookSay = '';
 export let bookPick = null;
 export const groupOf = t => (t.kind === 'live' ? 'live' : t.sim ? 'sim' : 'practice'); // each has its own list and total
 
+/* Was it on these prices? Invented prices are different every time, so a trade on them only fits the market it was made in. */
+export const onThese = t =>
+  t.contract === market.contract &&
+  t.sim === isSim() &&
+  (!t.sim || ((playback.now?.of || '') === t.of && (!!t.of || t.run === market.run)));
+
 /* Are the prices of this moment invented? */
-export const isSim = () => (playback.now ? !!playback.now.src.simulated : market.status === 'demo');
+export const isSim = () => (playback.now ? !!playback.now.src.simulated : !!market.run);
 
 const practising = () => !!playback.now || market.status === 'demo';
 
@@ -50,12 +56,7 @@ export const money = t => (t.t2 ? ticksOf(t) * (TICK_VALUE[t.root] || 0) * t.n -
 
 export const openTrade = () =>
   trades.find(
-    t =>
-      !t.t2 &&
-      t.t1 <= nowMs() + 1 &&
-      t.contract === market.contract &&
-      t.kind === kindNow() &&
-      t.of === (playback.now?.of || ''),
+    t => !t.t2 && t.t1 <= nowMs() + 1 && onThese(t) && t.kind === kindNow() && t.of === (playback.now?.of || ''),
   );
 
 function goodTrade(t) {
@@ -70,6 +71,7 @@ function goodTrade(t) {
     sim: !!t.sim,
     paper: !!t.paper, // filled in the trading panel, not written down
     of: String(t.of || ''),
+    run: String(t.run || ''),
     side: t.side < 0 ? -1 : 1,
     n: Math.max(1, Math.round(num(t.n, 1))),
     stop: num(t.stop, 0),
@@ -127,6 +129,7 @@ export function gotIn(side, when = nowMs(), p = chart.last?.[1]) {
       tick: market.tick,
       kind: kindNow(),
       sim: isSim(),
+      run: market.run,
       of: playback.now?.of || '',
       side,
       n: settings.book.n,

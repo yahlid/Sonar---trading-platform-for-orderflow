@@ -5,7 +5,7 @@ members = ["app", "crates/core", "crates/server", "tools/rithmic-test"]
 default-members = ["app", "crates/core", "crates/server"]
 
 [workspace.package]
-version = "2.2.0"
+version = "2.2.1"
 edition = "2021"
 license = "MIT"
 

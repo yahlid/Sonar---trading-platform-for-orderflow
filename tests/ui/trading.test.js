@@ -318,3 +318,31 @@ test('the right-click menu buys and sells at market and at that price', async t 
   assert.equal((await state(page)).n, 0);
   assert.deepEqual(await orders(), []);
 });
+
+test('trades on simulated prices only show on the market they were made in', async t => {
+  const page = await open(t),
+    seen = () =>
+      page.evaluate(async () => {
+        const { onThese, trades } = await import('/ui/journal/trades.js');
+        return trades.filter(onThese).length;
+      }),
+    run = () => page.evaluate(() => app.market.market.run),
+    change = async root => {
+      const was = await run();
+      await page.selectOption('#symbol', root);
+      await page.waitForFunction(was => app.market.market.run !== was && app.state.chart.last, was);
+    };
+  await page.evaluate(() => {
+    app.state.settings.desk.oco = false;
+    app.desk.atMarket(1, 1);
+    app.desk.flat();
+    app.desk.atMarket(1, 1);
+  });
+  assert.ok((await seen()) > 0);
+  await change('ES');
+  await change('NQ'); // made up again, with other prices
+  assert.equal(await seen(), 0);
+  const { n, say } = await state(page);
+  assert.equal(n, 0);
+  assert.match(say, /started again/);
+});
