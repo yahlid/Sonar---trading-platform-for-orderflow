@@ -157,3 +157,37 @@
   line-height: 1.35;
   min-height: 2.7em;
 }
+
+/* Its part of the right-click menu, and the second menu beside a line. */
+#pop .about {
+  padding: 0 9px 3px;
+}
+#pop .fly {
+  position: fixed;
+  z-index: 21;
+  display: grid;
+  gap: 1px;
+  padding: 6px;
+  background: var(--panel);
+  border-radius: 4px;
+  box-shadow: 0 10px 30px #0009;
+}
+#pop .fly > button {
+  text-align: left;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+#pop .fly > button:hover,
+#pop.menu > button[aria-expanded='true'] {
+  background: var(--line);
+}
+#pop .fly form {
+  display: flex;
+  gap: 5px;
+  padding: 5px 0 0;
+}
+#pop .fly input {
+  flex: 1;
+  min-width: 0;
+  width: 70px;
+}

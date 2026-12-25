@@ -42,7 +42,7 @@ A line only ever goes one way: `core` does not use `server`, and `server` does n
 | `drawings` | Drawing tools. `tools/` has one file per group of tools, `settings/` their windows |
 | `indicators` | Ready-made and own indicators. Own code runs in a closed worker |
 | `panels` | DOM, tape, events, news, list of indicators |
-| `trading` | Practice trading. `fills.js` decides what fills and only calculates, `account.js` follows the market, `panel.js` is the panel, `draw.js` and `hand.js` the lines on the chart |
+| `trading` | Practice trading. `fills.js` decides what fills and only calculates, `account.js` follows the market, `panel.js` is the panel, `menu.js` its part of the right-click menu, `draw.js` and `hand.js` the lines on the chart |
 | `journal` | Notes, limits and journal |
 | `tiles` | How the parts of the screen are arranged, moved and resized |
 | `settings` | The settings window, the small window of one tool, the color window |

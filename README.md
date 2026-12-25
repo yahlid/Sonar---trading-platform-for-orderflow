@@ -197,6 +197,8 @@ Press **Trading** at the bottom. It works like the order panel of a trading plat
 broker account is not involved. It works on live prices, simulated prices and in Replay.
 - **MKT** buys or sells now, **BID** and **ASK** join the best price. For **LMT**, **STP** and **STP LMT** press the button, then click the price on the chart. Esc forgets it.
 - **Qty** is a number of contracts. **Risk $** takes as many as fit that loss at your SL. You can trade MNQ while the chart shows NQ.
+- **Right-click the chart** to buy or sell at market, or with a limit or stop at that price: point at a line and choose how many. **Flatten all** closes everything.
+  Switch it off in Settings, Trading.
 - **OCO Strategy** gives every new position an SL and a TP, and if you want, a stop that goes to your entry (**BE**) or follows the price (**Trail**). Distances are in ticks, points or money.
 - On the chart, drag a line to move an order and press **X** to remove it. **TS** lets the stop follow the price, **BE** puts it at your entry, and the X of the position closes it.
 - **Cancel** removes waiting orders, **Cancel and Flat** also closes the position. With **Link pending orders** the first waiting order that fills removes the others.

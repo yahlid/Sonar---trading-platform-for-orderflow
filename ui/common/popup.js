@@ -8,6 +8,7 @@ import { clamp } from './math.js';
 export let popFrom = null;
 export function closePop(refocus) {
   if ($('pop').hidden) return;
+  closeFly();
   $('pop').hidden = true;
   $('pop').replaceChildren();
   popFrom?.setAttribute?.('aria-expanded', false);
@@ -18,6 +19,7 @@ export function closePop(refocus) {
 /* The top of a menu, to drag it out of the way. */
 function holdOf(p) {
   const hold = make('div', { className: 'hold', title: 'Drag to move' });
+  hold.addEventListener('pointerdown', closeFly);
   dragBy(hold, p);
   return hold;
 }
@@ -56,6 +58,63 @@ export const item = (label, f, props) =>
     props,
   );
 
+/* ---- a second menu beside a line of the first one ---- */
+const more = new WeakMap(); // the lines that have one, and what makes its content
+let fly = null, // the open one: { row, box }
+  wait = 0;
+
+function closeFly() {
+  clearTimeout(wait);
+  fly?.row.setAttribute('aria-expanded', false);
+  fly?.box.remove();
+  fly = null;
+}
+
+function openFly(row, focus) {
+  if (fly?.row !== row) {
+    closeFly();
+    const box = make('div', { className: 'fly' }, ...more.get(row)()),
+      r = row.getBoundingClientRect();
+    $('pop').append(box);
+    row.setAttribute('aria-expanded', true);
+    fly = { row, box };
+    const right = r.right + 6,
+      x = right + box.offsetWidth <= innerWidth - 8 ? right : r.left - box.offsetWidth - 6;
+    box.style.left = Math.max(8, x) + 'px';
+    box.style.top = clamp(r.top - 6, 8, Math.max(8, innerHeight - box.offsetHeight - 8)) + 'px';
+  }
+  if (focus) fly.box.querySelector('button').focus();
+}
+
+/* Gives a menu line its second menu. It opens when the pointer rests on the line, with a click, or with the right arrow key. */
+export function withMore(row, items) {
+  more.set(row, items);
+  row.setAttribute('aria-haspopup', 'menu');
+  row.setAttribute('aria-expanded', false);
+  row.onclick = e => openFly(row, !e.detail);
+  return row;
+}
+
+/* On the way to the second menu the pointer may cross other lines, so changes wait a moment. */
+function hoverMore(e) {
+  if (e.pointerType === 'touch') return;
+  clearTimeout(wait);
+  const row = e.target.closest('[aria-haspopup=menu]');
+  if (fly?.box.contains(e.target) || (row && fly?.row === row)) return;
+  if (more.has(row)) wait = setTimeout(() => row.isConnected && openFly(row), fly ? 220 : 80);
+  else if (fly) wait = setTimeout(closeFly, 220);
+}
+
+function arrowMore(e) {
+  if (e.key === 'ArrowRight' && more.has(e.target)) openFly(e.target, true);
+  else if (e.key === 'ArrowLeft' && fly?.box.contains(e.target) && !e.target.matches('input')) {
+    const { row } = fly;
+    closeFly();
+    row.focus();
+  } else return;
+  e.preventDefault();
+}
+
 export const rule = () => make('hr');
 
 export const title = s => make('strong', { textContent: s });
@@ -86,6 +145,9 @@ export function setPopAt(value) {
 }
 
 export function setUpPopup() {
+  $('pop').addEventListener('pointerover', hoverMore);
+  $('pop').addEventListener('keydown', arrowMore);
+  $('pop').addEventListener('scroll', closeFly);
   addEventListener(
     'pointerdown',
     e => {

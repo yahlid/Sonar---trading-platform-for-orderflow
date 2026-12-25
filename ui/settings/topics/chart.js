@@ -326,6 +326,7 @@ const trading = {
   in: EVERY,
   help: 'For the Trading panel and the trades in your journal. The panel is for practice: Flowdex never sends a real order.',
   rows: () => [
+    check('menuOrders', 'Buy and sell in the right-click menu', 'For practice. No real order is sent'),
     head('Alerts'),
     check('alertLines', 'Alert lines'),
     head('Profit and loss'),

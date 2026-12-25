@@ -1,9 +1,8 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "new": [
-    "Practice trading panel on the right: market, limit and stop orders, SL, TP, breakeven and trailing stop. No real order is ever sent.",
-    "Your orders and position stand on the chart. Drag a line to move it, press X to remove it.",
-    "Volume profile in new colors. Choose total volume, total trades or delta for each side.",
-    "Big trades are green and red rings, and the largest ones are filled."
+    "Right-click the chart to buy or sell at market, or with a limit or stop at that price. Pick 1, 2, 5, 10 or 15 contracts, or type your own.",
+    "Flatten all is in the same menu.",
+    "All of it is practice, like the trading panel. No real order is ever sent."
   ]
 }

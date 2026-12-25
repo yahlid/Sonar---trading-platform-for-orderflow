@@ -17,6 +17,8 @@ import {
 } from './fills.js';
 import { toTicks, tradedRoot, worth } from './setup.js';
 import { at, dollars, isSim, money, noteTrades, trades, travel } from '../journal/trades.js';
+import { toast } from '../common/toasts.js';
+import { isShown } from '../tiles/arrange.js';
 import { market } from '../market/data.js';
 import { current } from '../market/order-book.js';
 import { playback } from '../replay/replay.js';
@@ -42,8 +44,10 @@ export const desk = {
   say: '', // the line under the buttons
   arm: null, // an order that waits for a price: { side, kind }
 };
+/* Said in the panel, or in the corner while the panel is not on the screen. */
 const tell = words => {
   desk.say = words;
+  if (words && !isShown('desk')) toast(true, 'Practice trading', words, 4000);
   redraw();
   return false;
 };
@@ -185,10 +189,10 @@ const stopFits = (side, p) =>
   (p - last()) * side > 0 ||
   tell(`A ${side > 0 ? 'buy' : 'sell'} stop has to be ${side > 0 ? 'above' : 'below'} the price.`);
 
-export function place(side, kind, p) {
+export function place(side, kind, p, amount = 0) {
   if (!ready()) return;
   if (kind !== 'lmt' && !stopFits(side, p)) return;
-  let n = wanted();
+  let n = amount || wanted();
   if (!n) return;
   const s = account();
   if (kind === 'lmt') {

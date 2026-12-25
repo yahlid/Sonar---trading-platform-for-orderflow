@@ -26,6 +26,7 @@ import { chartTemplates } from './templates.js';
 import { keyOf, topicsHere } from './topics.js';
 import { openSettings } from './window.js';
 import { active, chart, charts, options, redraw, settings } from '../state.js';
+import { orderLines, tradeMenu } from '../trading/menu.js';
 import { clock, dayName } from '../time/zones.js';
 
 const counted = (what, n, thing) => `${what} ${n} ${thing}${n === 1 ? '' : 's'}`;
@@ -79,7 +80,11 @@ const tradeLines = (here, p) =>
       ];
 
 /* The menu of the plus button beside the price. */
-export const plusMenu = at => priceLines(pointAt(at.x, at.y, { ctrlKey: settings.tools.magnet }));
+export function plusMenu(at) {
+  const here = pointAt(at.x, at.y, { ctrlKey: settings.tools.magnet }),
+    trade = orderLines(here.p);
+  return [...trade, ...(trade.length ? [rule()] : []), ...priceLines(here)];
+}
 
 /* ---- the menu on a right click ---- */
 export function chartMenu(c, at) {
@@ -89,10 +94,12 @@ export function chartMenu(c, at) {
     n = indsOn().length,
     drawn = drawingList().length,
     spot = { x: popAt.x, y: popAt.y },
-    time = onChart && v.X;
+    time = onChart && v.X,
+    trade = here ? tradeMenu(here.p) : [];
   return [
     line('reset', 'Reset chart view', resetView, 'Alt+R'),
     rule(),
+    ...(trade.length ? [...trade, rule()] : []),
     mouse.copied && time && line('', 'Paste the drawing', pasteDrawing, 'Ctrl+V'),
     ...(here ? priceLines(here) : []),
     rule(),

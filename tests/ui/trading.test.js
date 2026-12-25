@@ -279,3 +279,42 @@ test('in a replay you trade the prices of that moment, and going back undoes it'
     });
   assert.deepEqual(got, [2, 0, 2, true, 2, 0, true]);
 });
+
+test('the right-click menu buys and sells at market and at that price', async t => {
+  const page = await open(t);
+  await page.click('#deskButton'); // works without the panel too
+  await holdStill(page);
+  await drawn(page);
+  const at = d =>
+      page.evaluate(d => {
+        const c = app.state.chart,
+          box = c.cv.getBoundingClientRect();
+        return [box.x + 300, box.y + c.geo.Y(c.last[1] + d)];
+      }, d),
+    choose = async (d, line, size) => {
+      await page.mouse.click(...(await at(d)), { button: 'right' });
+      await page.hover(`#pop > button:has-text("${line}")`);
+      await page.click(`#pop .fly button:has-text("${size}")`);
+      assert.equal(await page.isVisible('#pop'), false);
+    },
+    orders = () => page.evaluate(() => app.desk.account().orders.map(o => [o.kind, o.side, o.n].join(' ')));
+  await page.evaluate(() => (app.state.settings.desk.oco = false));
+  await choose(50, 'limit', 'Sell 5 ');
+  await choose(60, 'stop', 'Buy 2 ');
+  await choose(-50, 'limit', 'Buy 10 ');
+  await choose(-60, 'stop', 'Sell 1 ');
+  assert.deepEqual(await orders(), ['lmt -1 5', 'stp 1 2', 'lmt 1 10', 'stp -1 1']);
+
+  await page.mouse.click(...(await at(30)), { button: 'right' });
+  await page.focus('#pop > button:has-text("Sell NQ at market")');
+  await page.keyboard.press('ArrowRight');
+  await page.fill('#pop .fly input', '3');
+  await page.keyboard.press('Enter');
+  const { n, side } = await state(page);
+  assert.deepEqual([n, side], [3, -1]);
+
+  await page.mouse.click(...(await at(30)), { button: 'right' });
+  await page.click('text="Flatten all"');
+  assert.equal((await state(page)).n, 0);
+  assert.deepEqual(await orders(), []);
+});

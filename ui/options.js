@@ -267,6 +267,7 @@ export const DEFAULTS = {
   padTop: 8,
   padBottom: 8,
   padRight: 8,
+  menuOrders: true,
   exMarks: true,
   exLabels: true,
   alertLines: true,
